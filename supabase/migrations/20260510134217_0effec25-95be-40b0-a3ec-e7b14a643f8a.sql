@@ -1,0 +1,1 @@
+DELETE FROM public.user_roles WHERE user_id='4b6fc478-fe81-49a6-bd7e-62c912673fd6' AND role='student';
