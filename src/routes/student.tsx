@@ -178,11 +178,12 @@ function StudentPage() {
             {/* Quick actions */}
             <div className="glass-panel rounded-3xl p-6">
               <h3 className="font-display font-bold mb-4">Acesso Rápido</h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 {[
                   { label: "Studio ao Vivo", path: "/studio", icon: "🎙️" },
                   { label: "Afinador", path: "/tools/tuner", icon: "🎵" },
                   { label: "Metrônomo", path: "/tools/metronome", icon: "🥁" },
+                  { label: "Treino de Ritmo", path: "/tools/rhythm-training", icon: "👏" },
                   { label: "Comunidade", path: "/community", icon: "💬" },
                 ].map(a => (
                   <Link key={a.label} to={a.path} search={{ school: tenant?.slug }}

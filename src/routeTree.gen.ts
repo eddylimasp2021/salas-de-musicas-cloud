@@ -31,6 +31,7 @@ import { Route as AiRouteImport } from './routes/ai'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsTunerRouteImport } from './routes/tools/tuner'
+import { Route as ToolsRhythmTrainingRouteImport } from './routes/tools/rhythm-training'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
 import { Route as JoinInviteCodeRouteImport } from './routes/join.$inviteCode'
 import { Route as EscolaSchoolSlugRouteImport } from './routes/escola/$schoolSlug'
@@ -146,6 +147,11 @@ const ToolsTunerRoute = ToolsTunerRouteImport.update({
   path: '/tools/tuner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsRhythmTrainingRoute = ToolsRhythmTrainingRouteImport.update({
+  id: '/tools/rhythm-training',
+  path: '/tools/rhythm-training',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsMetronomeRoute = ToolsMetronomeRouteImport.update({
   id: '/tools/metronome',
   path: '/tools/metronome',
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
+  '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/tuner': typeof ToolsTunerRoute
 }
 export interface FileRoutesByTo {
@@ -221,6 +228,7 @@ export interface FileRoutesByTo {
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
+  '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/tuner': typeof ToolsTunerRoute
 }
 export interface FileRoutesById {
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
+  '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/tuner': typeof ToolsTunerRoute
 }
 export interface FileRouteTypes {
@@ -280,6 +289,7 @@ export interface FileRouteTypes {
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
     | '/tools/metronome'
+    | '/tools/rhythm-training'
     | '/tools/tuner'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
     | '/tools/metronome'
+    | '/tools/rhythm-training'
     | '/tools/tuner'
   id:
     | '__root__'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
     | '/tools/metronome'
+    | '/tools/rhythm-training'
     | '/tools/tuner'
   fileRoutesById: FileRoutesById
 }
@@ -364,6 +376,7 @@ export interface RootRouteChildren {
   EscolaSchoolSlugRoute: typeof EscolaSchoolSlugRoute
   JoinInviteCodeRoute: typeof JoinInviteCodeRoute
   ToolsMetronomeRoute: typeof ToolsMetronomeRoute
+  ToolsRhythmTrainingRoute: typeof ToolsRhythmTrainingRoute
   ToolsTunerRoute: typeof ToolsTunerRoute
 }
 
@@ -523,6 +536,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsTunerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/rhythm-training': {
+      id: '/tools/rhythm-training'
+      path: '/tools/rhythm-training'
+      fullPath: '/tools/rhythm-training'
+      preLoaderRoute: typeof ToolsRhythmTrainingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/metronome': {
       id: '/tools/metronome'
       path: '/tools/metronome'
@@ -589,6 +609,7 @@ const rootRouteChildren: RootRouteChildren = {
   EscolaSchoolSlugRoute: EscolaSchoolSlugRoute,
   JoinInviteCodeRoute: JoinInviteCodeRoute,
   ToolsMetronomeRoute: ToolsMetronomeRoute,
+  ToolsRhythmTrainingRoute: ToolsRhythmTrainingRoute,
   ToolsTunerRoute: ToolsTunerRoute,
 }
 export const routeTree = rootRouteImport
