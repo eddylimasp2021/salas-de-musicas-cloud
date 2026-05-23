@@ -1,3 +1,6 @@
 project_id = "chavzxjmmdyvamctgbem"
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.evaluate-webhook-alerts]
+verify_jwt = false

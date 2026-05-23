@@ -5,19 +5,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 const cryptoProvider = Stripe.createCryptoProvider();
 
 serve(async (req) => {
+  const startedAt = Date.now();
   const url = new URL(req.url);
   const tenantId = url.searchParams.get("tenant");
   if (!tenantId) return new Response("Missing tenant query param", { status: 400 });
 
   const signature = req.headers.get("Stripe-Signature");
-  if (!signature) return new Response("No signature", { status: 400 });
-
-  const body = await req.text();
-
   const supabaseAdmin = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
   );
+
+  const logAttempt = async (entry: Record<string, unknown>) => {
+    try {
+      await supabaseAdmin.from("webhook_logs").insert({ tenant_id: tenantId, ...entry });
+    } catch (e) { console.error("log insert failed", e); }
+  };
+
+  if (!signature) {
+    await logAttempt({ status: "failed", signature_valid: false, error_message: "Missing Stripe-Signature header", http_status: 400 });
+    return new Response("No signature", { status: 400 });
+  }
+
+  const body = await req.text();
 
   const { data: tenant } = await supabaseAdmin
     .from("tenants")
@@ -26,6 +36,7 @@ serve(async (req) => {
     .single();
 
   if (!tenant?.stripe_secret_key || !tenant?.stripe_webhook_secret) {
+    await logAttempt({ status: "failed", signature_valid: false, error_message: "Tenant Stripe not configured", http_status: 400 });
     return new Response("Tenant Stripe not configured", { status: 400 });
   }
 
@@ -37,10 +48,13 @@ serve(async (req) => {
       body, signature, tenant.stripe_webhook_secret, undefined, cryptoProvider
     );
   } catch (err) {
-    console.error("Webhook signature verification failed:", (err as Error).message);
+    const msg = (err as Error).message;
+    console.error("Webhook signature verification failed:", msg);
+    await logAttempt({ status: "failed", signature_valid: false, error_message: `Signature invalid: ${msg}`, http_status: 400 });
     return new Response(`Webhook Error: ${(err as Error).message}`, { status: 400 });
   }
 
+  let handlerError: string | null = null;
   try {
     switch (event.type) {
       case "checkout.session.completed": {
@@ -106,8 +120,20 @@ serve(async (req) => {
       }
     }
   } catch (err) {
+    handlerError = (err as Error).message;
     console.error("Handler error:", err);
   }
+
+  await logAttempt({
+    event_id: event.id,
+    event_type: event.type,
+    signature_valid: true,
+    status: handlerError ? "failed" : "processed",
+    error_message: handlerError,
+    payload: event.data.object as any,
+    http_status: 200,
+    processing_ms: Date.now() - startedAt,
+  });
 
   return new Response(JSON.stringify({ received: true }), { status: 200 });
 });

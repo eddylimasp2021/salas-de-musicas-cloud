@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { BarChart, Users, CheckCircle2, XCircle, CreditCard, ShieldAlert, Activity, DollarSign, ListOrdered, Clock, Building2, Trash2, RefreshCw, HardDrive, Cloud, Download, DatabaseBackup, CheckCheck, AlertTriangle, Settings, Wallet } from "lucide-react";
+import { BarChart, Users, CheckCircle2, XCircle, CreditCard, ShieldAlert, Activity, DollarSign, ListOrdered, Clock, Building2, Trash2, RefreshCw, HardDrive, Cloud, Download, DatabaseBackup, CheckCheck, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin")({
@@ -296,7 +296,6 @@ function AdminDashboard() {
               ["schools", `Escolas (${schools.length})`],
               ["approvals", `Aprovações (${approvals.filter(a => a.status === "pending").length})`],
               ["subscriptions", "Assinaturas"],
-              ["payment-config", "Config. Pagamentos"],
               ["logs", "Auditoria"],
               ["backup", "💾 Backup"],
             ].map(([val, label]) => (
@@ -524,124 +523,6 @@ function AdminDashboard() {
               </div>
             </div>
           </TabsContent>
-
-          {/* Payment Configuration Tab */}
-          <TabsContent value="payment-config" className="animate-slide-up" style={{ animationDelay: '0.2s' }}>
-            <div className="space-y-6">
-              <div className="glass-panel rounded-3xl p-8">
-                <div className="mb-6">
-                  <h3 className="font-display text-xl font-bold flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-primary" /> Configurações de Pagamento por Escola
-                  </h3>
-                  <p className="text-muted-foreground text-sm mt-1">Gerencie as configurações do Stripe e métodos de pagamento para cada escola individualmente.</p>
-                </div>
-                
-                <div className="space-y-4">
-                  {schools.map((school: any) => (
-                    <div key={school.id} className="glass-panel rounded-2xl p-6 hover:border-primary/30 transition-all">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: school.theme_color || '#8B5CF6', opacity: 0.8 }}>
-                            <Building2 className="h-5 w-5 text-white" />
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-lg">{school.name}</h4>
-                            <p className="text-sm text-muted-foreground">{school.slug}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className={school.stripe_secret_key ? 
-                            (school.stripe_charges_enabled ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30") 
-                            : "bg-slate-500/15 text-slate-400 border-slate-500/30"}>
-                            {school.stripe_secret_key ? 
-                              (school.stripe_charges_enabled ? "✅ Ativo" : "⚠️ Configurado") 
-                              : "❌ Não configurado"}
-                          </Badge>
-                          <Button size="sm" variant="outline" onClick={() => window.open(`/payments-setup?school=${school.slug}`, '_blank')}>
-                            <Settings className="h-4 w-4 mr-1" /> Configurar
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${school.stripe_charges_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
-                          <span className="text-muted-foreground">Cobranças:</span>
-                          <span className={school.stripe_charges_enabled ? 'text-green-400' : 'text-red-400'}>
-                            {school.stripe_charges_enabled ? 'Ativas' : 'Inativas'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${school.stripe_payouts_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
-                          <span className="text-muted-foreground">Repasses:</span>
-                          <span className={school.stripe_payouts_enabled ? 'text-green-400' : 'text-red-400'}>
-                            {school.stripe_payouts_enabled ? 'Ativos' : 'Inativos'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${school.pix_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
-                          <span className="text-muted-foreground">PIX:</span>
-                          <span className={school.pix_enabled ? 'text-green-400' : 'text-red-400'}>
-                            {school.pix_enabled ? 'Ativo' : 'Inativo'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${school.card_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
-                          <span className="text-muted-foreground">Cartão:</span>
-                          <span className={school.card_enabled ? 'text-green-400' : 'text-red-400'}>
-                            {school.card_enabled ? 'Ativo' : 'Inativo'}
-                          </span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex gap-2 mt-4">
-                        <Button size="sm" variant="outline" onClick={() => window.open(`/payments?school=${school.slug}`, '_blank')}>
-                          <Wallet className="h-4 w-4 mr-1" /> Ver Pagamentos
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => window.open(`/dashboard?school=${school.slug}`, '_blank')}>
-                          <RefreshCw className="h-4 w-4 mr-1" /> Abrir Dashboard
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                  
-                  {schools.length === 0 && (
-                    <div className="text-center py-12">
-                      <CreditCard className="w-16 h-16 text-primary/20 mx-auto mb-4" />
-                      <div className="text-lg font-medium text-foreground">Nenhuma escola encontrada</div>
-                      <div className="text-muted-foreground text-sm mt-2">Adicione escolas para gerenciar suas configurações de pagamento.</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Quick Actions */}
-              <div className="glass-panel rounded-3xl p-8">
-                <h3 className="font-display text-xl font-bold mb-6">Ações Rápidas</h3>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <Button variant="outline" className="h-auto p-4 flex items-start gap-3" onClick={() => window.open('/payments-setup', '_blank')}>
-                    <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
-                      <Settings className="h-5 w-5 text-blue-400" />
-                    </div>
-                    <div className="text-left">
-                      <div className="font-medium">Configurar Stripe Global</div>
-                      <div className="text-sm text-muted-foreground">Configurações para todas as escolas</div>
-                    </div>
-                  </Button>
-                  <Button variant="outline" className="h-auto p-4 flex items-start gap-3" onClick={() => window.open('/payments', '_blank')}>
-                    <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center flex-shrink-0">
-                      <Wallet className="h-5 w-5 text-green-400" />
-                    </div>
-                    <div className="text-left">
-                      <div className="font-medium">Ver Todos os Pagamentos</div>
-                      <div className="text-sm text-muted-foreground">Visão geral das transações</div>
-                    </div>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </TabsContent>
-
           {/* Audit Logs Tab */}
           <TabsContent value="logs" className="animate-slide-up" style={{ animationDelay: '0.2s' }}>
             <div className="glass-panel rounded-3xl overflow-hidden">

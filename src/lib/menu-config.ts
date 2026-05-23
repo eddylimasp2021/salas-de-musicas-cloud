@@ -1,6 +1,6 @@
 import {
   Mic2, Sparkles, BookOpen, Calendar, Users2, PenTool, CreditCard, Award,
-  RadioReceiver, Activity, Rocket, Send, ShieldAlert, Users, Building2, Wallet, Settings,
+  RadioReceiver, Activity, Rocket, Send, ShieldAlert, Users, Building2, Wallet, Settings, Webhook, Receipt,
 } from "lucide-react";
 
 export type Role = "student" | "teacher" | "admin";
@@ -26,6 +26,8 @@ export const MENU_ITEMS: MenuItem[] = [
   { icon: CreditCard, title: "Assinaturas", desc: "Planos e pagamentos", path: "/billing", color: "bg-green-500/10 text-green-400", roles: ["student", "teacher", "admin"], requiresSchool: true },
   { icon: Wallet, title: "Pagamentos", desc: "Aprovados e pendentes em tempo real", path: "/payments", color: "bg-emerald-500/10 text-emerald-300", roles: ["teacher", "admin"], requiresSchool: true },
   { icon: Settings, title: "Config. Stripe", desc: "Conectar PIX e cartão da escola", path: "/payments-setup", color: "bg-fuchsia-500/10 text-fuchsia-300", roles: ["teacher", "admin"], requiresSchool: true },
+  { icon: Webhook, title: "Logs Webhook", desc: "Tentativas e erros do Stripe", path: "/webhook-logs", color: "bg-indigo-500/10 text-indigo-300", roles: ["teacher", "admin"], requiresSchool: true },
+  { icon: Receipt, title: "Meus Pagamentos", desc: "Recibos e histórico de assinaturas", path: "/my-payments", color: "bg-sky-500/10 text-sky-300", roles: ["student", "teacher", "admin"] },
   { icon: Award, title: "Certificados", desc: "Emitir e verificar diplomas", path: "/certificates", color: "bg-amber-500/10 text-amber-400", roles: ["student", "teacher", "admin"], requiresSchool: true },
   { icon: RadioReceiver, title: "Afinador", desc: "Detecção de frequência em tempo real", path: "/tools/tuner", color: "bg-teal-500/10 text-teal-400", roles: ["student", "teacher", "admin"] },
   { icon: Activity, title: "Metrônomo", desc: "BPM customizado e ritmos variados", path: "/tools/metronome", color: "bg-indigo-500/10 text-indigo-400", roles: ["student", "teacher", "admin"] },

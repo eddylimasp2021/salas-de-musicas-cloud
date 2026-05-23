@@ -10,11 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WhiteboardRouteImport } from './routes/whiteboard'
+import { Route as WebhookLogsRouteImport } from './routes/webhook-logs'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as SchoolsRouteImport } from './routes/schools'
 import { Route as PaymentsSetupRouteImport } from './routes/payments-setup'
 import { Route as PaymentsRouteImport } from './routes/payments'
+import { Route as MyPaymentsRouteImport } from './routes/my-payments'
 import { Route as InvitesRouteImport } from './routes/invites'
 import { Route as ExperimentalRouteImport } from './routes/experimental'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -32,10 +34,16 @@ import { Route as ToolsTunerRouteImport } from './routes/tools/tuner'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
 import { Route as JoinInviteCodeRouteImport } from './routes/join.$inviteCode'
 import { Route as EscolaSchoolSlugRouteImport } from './routes/escola/$schoolSlug'
+import { Route as AdminSchoolSlugRouteImport } from './routes/admin/$schoolSlug'
 
 const WhiteboardRoute = WhiteboardRouteImport.update({
   id: '/whiteboard',
   path: '/whiteboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WebhookLogsRoute = WebhookLogsRouteImport.update({
+  id: '/webhook-logs',
+  path: '/webhook-logs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StudioRoute = StudioRouteImport.update({
@@ -61,6 +69,11 @@ const PaymentsSetupRoute = PaymentsSetupRouteImport.update({
 const PaymentsRoute = PaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyPaymentsRoute = MyPaymentsRouteImport.update({
+  id: '/my-payments',
+  path: '/my-payments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvitesRoute = InvitesRouteImport.update({
@@ -148,10 +161,15 @@ const EscolaSchoolSlugRoute = EscolaSchoolSlugRouteImport.update({
   path: '/escola/$schoolSlug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSchoolSlugRoute = AdminSchoolSlugRouteImport.update({
+  id: '/$schoolSlug',
+  path: '/$schoolSlug',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/ai': typeof AiRoute
   '/audit': typeof AuditRoute
   '/auth': typeof AuthRoute
@@ -163,12 +181,15 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/experimental': typeof ExperimentalRoute
   '/invites': typeof InvitesRoute
+  '/my-payments': typeof MyPaymentsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
+  '/webhook-logs': typeof WebhookLogsRoute
   '/whiteboard': typeof WhiteboardRoute
+  '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
@@ -176,7 +197,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/ai': typeof AiRoute
   '/audit': typeof AuditRoute
   '/auth': typeof AuthRoute
@@ -188,12 +209,15 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/experimental': typeof ExperimentalRoute
   '/invites': typeof InvitesRoute
+  '/my-payments': typeof MyPaymentsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
+  '/webhook-logs': typeof WebhookLogsRoute
   '/whiteboard': typeof WhiteboardRoute
+  '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
@@ -202,7 +226,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/ai': typeof AiRoute
   '/audit': typeof AuditRoute
   '/auth': typeof AuthRoute
@@ -214,12 +238,15 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/experimental': typeof ExperimentalRoute
   '/invites': typeof InvitesRoute
+  '/my-payments': typeof MyPaymentsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
+  '/webhook-logs': typeof WebhookLogsRoute
   '/whiteboard': typeof WhiteboardRoute
+  '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
@@ -241,12 +268,15 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/experimental'
     | '/invites'
+    | '/my-payments'
     | '/payments'
     | '/payments-setup'
     | '/schools'
     | '/student'
     | '/studio'
+    | '/webhook-logs'
     | '/whiteboard'
+    | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
     | '/tools/metronome'
@@ -266,12 +296,15 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/experimental'
     | '/invites'
+    | '/my-payments'
     | '/payments'
     | '/payments-setup'
     | '/schools'
     | '/student'
     | '/studio'
+    | '/webhook-logs'
     | '/whiteboard'
+    | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
     | '/tools/metronome'
@@ -291,12 +324,15 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/experimental'
     | '/invites'
+    | '/my-payments'
     | '/payments'
     | '/payments-setup'
     | '/schools'
     | '/student'
     | '/studio'
+    | '/webhook-logs'
     | '/whiteboard'
+    | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
     | '/tools/metronome'
@@ -305,7 +341,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AiRoute: typeof AiRoute
   AuditRoute: typeof AuditRoute
   AuthRoute: typeof AuthRoute
@@ -317,11 +353,13 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   ExperimentalRoute: typeof ExperimentalRoute
   InvitesRoute: typeof InvitesRoute
+  MyPaymentsRoute: typeof MyPaymentsRoute
   PaymentsRoute: typeof PaymentsRoute
   PaymentsSetupRoute: typeof PaymentsSetupRoute
   SchoolsRoute: typeof SchoolsRoute
   StudentRoute: typeof StudentRoute
   StudioRoute: typeof StudioRoute
+  WebhookLogsRoute: typeof WebhookLogsRoute
   WhiteboardRoute: typeof WhiteboardRoute
   EscolaSchoolSlugRoute: typeof EscolaSchoolSlugRoute
   JoinInviteCodeRoute: typeof JoinInviteCodeRoute
@@ -336,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: '/whiteboard'
       fullPath: '/whiteboard'
       preLoaderRoute: typeof WhiteboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/webhook-logs': {
+      id: '/webhook-logs'
+      path: '/webhook-logs'
+      fullPath: '/webhook-logs'
+      preLoaderRoute: typeof WebhookLogsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/studio': {
@@ -371,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/payments'
       preLoaderRoute: typeof PaymentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-payments': {
+      id: '/my-payments'
+      path: '/my-payments'
+      fullPath: '/my-payments'
+      preLoaderRoute: typeof MyPaymentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invites': {
@@ -492,12 +544,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EscolaSchoolSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/$schoolSlug': {
+      id: '/admin/$schoolSlug'
+      path: '/$schoolSlug'
+      fullPath: '/admin/$schoolSlug'
+      preLoaderRoute: typeof AdminSchoolSlugRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminSchoolSlugRoute: typeof AdminSchoolSlugRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminSchoolSlugRoute: AdminSchoolSlugRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   AiRoute: AiRoute,
   AuditRoute: AuditRoute,
   AuthRoute: AuthRoute,
@@ -509,11 +578,13 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   ExperimentalRoute: ExperimentalRoute,
   InvitesRoute: InvitesRoute,
+  MyPaymentsRoute: MyPaymentsRoute,
   PaymentsRoute: PaymentsRoute,
   PaymentsSetupRoute: PaymentsSetupRoute,
   SchoolsRoute: SchoolsRoute,
   StudentRoute: StudentRoute,
   StudioRoute: StudioRoute,
+  WebhookLogsRoute: WebhookLogsRoute,
   WhiteboardRoute: WhiteboardRoute,
   EscolaSchoolSlugRoute: EscolaSchoolSlugRoute,
   JoinInviteCodeRoute: JoinInviteCodeRoute,
@@ -523,3 +594,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

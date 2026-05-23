@@ -360,6 +360,62 @@ export type Database = {
           },
         ]
       }
+      tenant_alert_settings: {
+        Row: {
+          cooldown_minutes: number
+          created_at: string
+          default_failure_pct: number
+          default_p95_ms: number
+          email_enabled: boolean
+          evaluation_window_minutes: number
+          min_event_count: number
+          notify_email: string | null
+          notify_webhook_url: string | null
+          per_event_thresholds: Json
+          tenant_id: string
+          updated_at: string
+          webhook_enabled: boolean
+        }
+        Insert: {
+          cooldown_minutes?: number
+          created_at?: string
+          default_failure_pct?: number
+          default_p95_ms?: number
+          email_enabled?: boolean
+          evaluation_window_minutes?: number
+          min_event_count?: number
+          notify_email?: string | null
+          notify_webhook_url?: string | null
+          per_event_thresholds?: Json
+          tenant_id: string
+          updated_at?: string
+          webhook_enabled?: boolean
+        }
+        Update: {
+          cooldown_minutes?: number
+          created_at?: string
+          default_failure_pct?: number
+          default_p95_ms?: number
+          email_enabled?: boolean
+          evaluation_window_minutes?: number
+          min_event_count?: number
+          notify_email?: string | null
+          notify_webhook_url?: string | null
+          per_event_thresholds?: Json
+          tenant_id?: string
+          updated_at?: string
+          webhook_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_alert_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_members: {
         Row: {
           created_at: string
@@ -467,6 +523,98 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      webhook_alert_history: {
+        Row: {
+          channels: string[]
+          details: Json | null
+          email_status: string | null
+          event_type: string
+          id: string
+          metric: string
+          notified_at: string
+          tenant_id: string
+          threshold: number
+          value: number
+          webhook_status: string | null
+        }
+        Insert: {
+          channels?: string[]
+          details?: Json | null
+          email_status?: string | null
+          event_type: string
+          id?: string
+          metric: string
+          notified_at?: string
+          tenant_id: string
+          threshold: number
+          value: number
+          webhook_status?: string | null
+        }
+        Update: {
+          channels?: string[]
+          details?: Json | null
+          email_status?: string | null
+          event_type?: string
+          id?: string
+          metric?: string
+          notified_at?: string
+          tenant_id?: string
+          threshold?: number
+          value?: number
+          webhook_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_alert_history_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhook_logs: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          event_id: string | null
+          event_type: string | null
+          http_status: number | null
+          id: string
+          payload: Json | null
+          processing_ms: number | null
+          signature_valid: boolean
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          http_status?: number | null
+          id?: string
+          payload?: Json | null
+          processing_ms?: number | null
+          signature_valid?: boolean
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          event_id?: string | null
+          event_type?: string | null
+          http_status?: number | null
+          id?: string
+          payload?: Json | null
+          processing_ms?: number | null
+          signature_valid?: boolean
+          status?: string
+          tenant_id?: string
         }
         Relationships: []
       }
