@@ -380,7 +380,7 @@ function AdminDashboard() {
                       <TableCell className="text-muted-foreground">{new Date(school.created_at).toLocaleDateString('pt-BR')}</TableCell>
                       <TableCell className="text-right pr-8">
                         <div className="flex justify-end gap-2">
-                          <Button size="sm" variant="outline" className="gap-2 text-xs" onClick={() => window.open(`/dashboard?school=${school.slug}`, '_blank')}>
+                          <Button size="sm" variant="outline" className="gap-2 text-xs" onClick={() => navigate({ to: "/dashboard", search: { school: school.slug } })}>
                             <RefreshCw className="h-3.5 w-3.5" /> Abrir
                           </Button>
                           <Button size="icon" variant="outline" className="h-8 w-8 text-destructive border-destructive/20 hover:bg-destructive/10" onClick={() => handleDeleteSchool(school.id, school.name)}>

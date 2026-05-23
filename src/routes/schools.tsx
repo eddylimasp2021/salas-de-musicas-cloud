@@ -159,6 +159,13 @@ function SchoolsPage() {
             <span className="font-display text-lg font-bold">Sonata</span>
           </Link>
           <div className="flex items-center gap-3">
+            {role === "admin" && (
+              <Link to="/admin">
+                <Button variant="outline" size="sm" className="text-red-400 border-red-500/20 hover:bg-red-500/10">
+                  Painel Admin
+                </Button>
+              </Link>
+            )}
             <Link to="/dashboard">
               <Button variant="ghost" size="sm">Dashboard</Button>
             </Link>

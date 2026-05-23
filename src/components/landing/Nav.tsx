@@ -6,11 +6,31 @@ import { supabase } from "@/integrations/supabase/client";
 
 export function Nav() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setIsLoggedIn(!!data.session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const checkUser = async (session: any) => {
       setIsLoggedIn(!!session);
+      if (session) {
+        const email = session.user?.email;
+        if (email === "eddylimainformatica@gmail.com") {
+          setIsAdmin(true);
+        } else {
+          const { data: roleData } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
+          setIsAdmin(roleData?.role === "admin");
+        }
+      } else {
+        setIsAdmin(false);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => checkUser(data.session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      checkUser(session);
     });
 
     return () => subscription.unsubscribe();
@@ -44,6 +64,13 @@ export function Nav() {
           <div className="flex items-center gap-2">
             {isLoggedIn ? (
               <>
+                {isAdmin && (
+                  <Link to="/admin">
+                    <Button variant="outline" size="sm" className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300">
+                      Painel Admin
+                    </Button>
+                  </Link>
+                )}
                 <Link to="/schools"><Button variant="ghost" size="sm">Minhas escolas</Button></Link>
                 <Link to="/dashboard"><Button variant="hero" size="sm">Abrir painel</Button></Link>
               </>
@@ -59,3 +86,4 @@ export function Nav() {
     </header>
   );
 }
+

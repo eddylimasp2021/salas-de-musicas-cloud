@@ -170,17 +170,17 @@ function Dashboard() {
           <div className="flex items-center gap-3">
             {role === "admin" && (
               <Link to="/audit">
-                <Button variant="outline" size="sm" className="hidden sm:flex gap-2">
+                <Button variant="outline" size="sm" className="flex gap-2">
                   <ClipboardCheck className="h-4 w-4" />
-                  Auditoria
+                  <span className="hidden sm:inline">Auditoria</span>
                 </Button>
               </Link>
             )}
             {role === "admin" && (
               <Link to="/admin">
-                <Button variant="outline" size="sm" className="hidden sm:flex gap-2">
+                <Button variant="outline" size="sm" className="flex gap-2 text-red-400 border-red-500/20 hover:bg-red-500/10">
                   <ShieldAlert className="h-4 w-4" />
-                  Admin
+                  <span className="hidden sm:inline">Admin</span>
                 </Button>
               </Link>
             )}
