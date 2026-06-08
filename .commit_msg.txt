@@ -1,1 +1,1 @@
-feat: billing and payments improvements - active subscription banner, cancel dialog, yearly toggle, premium my-payments
+feat: dashboard with bar charts, sparklines, revenue stats, upcoming events, pending payments, CSV export
