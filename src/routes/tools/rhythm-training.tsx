@@ -258,6 +258,24 @@ function RhythmTrainingPage() {
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const beginnerTimerRef = useRef<any>(null);
   const beginnerBeatExpectedRef = useRef<number[]>([]);
+  const beginnerBeatRef = useRef(-1); // mirror of beginnerBeat for TAP handler (avoids stale closure)
+
+  // Move completed-lesson side-effect OUT of render into an effect
+  useEffect(() => {
+    if (beginnerPhase === "result" && beginnerLesson) {
+      const totalTargets = beginnerLesson.pattern.filter(b => b === 1).length;
+      const hits = beginnerTaps.filter(t => t.ok).length;
+      const pct = totalTargets > 0 ? Math.round((hits / totalTargets) * 100) : 0;
+      if (pct >= 50 && !completedLessons.includes(beginnerLesson.id)) {
+        setCompletedLessons(p => [...p, beginnerLesson.id]);
+        toast.success(beginnerLesson.step < 5
+          ? `✅ Lição ${beginnerLesson.step} concluída! Próxima desbloqueada.`
+          : "🏆 Você completou todas as 5 lições! Agora vá para Exercícios!"
+        );
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beginnerPhase]);
 
   // ── User Stats (loaded from Supabase / localStorage fallback) ──────────────
   const [accuracy, setAccuracy] = useState(0);
@@ -793,49 +811,61 @@ function RhythmTrainingPage() {
                     <div className="flex gap-3">
                       <Button
                         onClick={() => {
-                          // Watch phase — play the pattern with big pulsing bubble
+                          // WATCH phase: show pattern with big pulsing bubble
                           setBeginnerPhase("watch");
+                          beginnerBeatRef.current = -1;
                           setBeginnerBeat(-1);
+                          setBeginnerTaps([]);
+                          setBeginnerScore(0);
                           const ivMs = (60 / beginnerLesson.bpm) * 1000;
-                          let beatIdx = 0;
                           if (beginnerTimerRef.current) clearInterval(beginnerTimerRef.current);
-                          beginnerTimerRef.current = setInterval(() => {
-                            if (beatIdx < beginnerLesson.beats) {
-                              const active = beginnerLesson.pattern[beatIdx] === 1;
-                              setBeginnerBeat(beatIdx);
+
+                          // Chain of beats using setTimeout for accurate timing
+                          let watchStep = 0;
+                          const runWatchBeat = () => {
+                            if (watchStep < beginnerLesson.beats) {
+                              const active = beginnerLesson.pattern[watchStep] === 1;
+                              setBeginnerBeat(watchStep);
+                              beginnerBeatRef.current = watchStep;
                               setBeginnerPulse(active);
                               if (active) playSound(660, "sine", 0.12);
-                              else playSound(330, "sine", 0.03);
-                              setTimeout(() => setBeginnerPulse(false), ivMs * 0.35);
-                              beatIdx++;
+                              else playSound(220, "sine", 0.02);
+                              setTimeout(() => setBeginnerPulse(false), ivMs * 0.3);
+                              watchStep++;
+                              beginnerTimerRef.current = setTimeout(runWatchBeat, ivMs);
                             } else {
-                              clearInterval(beginnerTimerRef.current);
+                              // Watch finished — short pause then switch to PLAY phase
                               setBeginnerBeat(-1);
-                              // Small pause then go to play
-                              setTimeout(() => {
+                              beginnerBeatRef.current = -1;
+                              beginnerTimerRef.current = setTimeout(() => {
                                 setBeginnerPhase("play");
-                                const now = Date.now();
-                                beginnerBeatExpectedRef.current = beginnerLesson.pattern.map((_, idx) => now + 800 + idx * ivMs);
-                                setBeginnerBeat(-1);
+                                // Reset expected times array
+                                beginnerBeatExpectedRef.current = new Array(beginnerLesson.beats).fill(0);
                                 let pBeat = 0;
-                                beginnerTimerRef.current = setInterval(() => {
+                                const runPlayBeat = () => {
                                   if (pBeat < beginnerLesson.beats) {
+                                    // ✨ Set expected time exactly when the beat fires
+                                    beginnerBeatExpectedRef.current[pBeat] = Date.now();
                                     setBeginnerBeat(pBeat);
+                                    beginnerBeatRef.current = pBeat;
                                     const isActive = beginnerLesson.pattern[pBeat] === 1;
-                                    if (isActive) setBeginnerPulse(true);
-                                    setTimeout(() => setBeginnerPulse(false), ivMs * 0.35);
-                                    if (isActive) playSound(440, "sine", 0.04);
+                                    if (isActive) { setBeginnerPulse(true); playSound(440, "sine", 0.04); }
+                                    setTimeout(() => setBeginnerPulse(false), ivMs * 0.3);
                                     pBeat++;
+                                    beginnerTimerRef.current = setTimeout(runPlayBeat, ivMs);
                                   } else {
-                                    clearInterval(beginnerTimerRef.current);
-                                    setTimeout(() => {
-                                      setBeginnerPhase("result");
-                                    }, 600);
+                                    setBeginnerBeat(-1);
+                                    beginnerBeatRef.current = -1;
+                                    beginnerTimerRef.current = setTimeout(() => setBeginnerPhase("result"), 500);
                                   }
-                                }, ivMs);
-                              }, 1200);
+                                };
+                                // 1 beat of silence before play starts (preparation)
+                                beginnerTimerRef.current = setTimeout(runPlayBeat, ivMs);
+                              }, 1000);
                             }
-                          }, ivMs);
+                          };
+                          // Start watch after short lead-in
+                          beginnerTimerRef.current = setTimeout(runWatchBeat, 400);
                         }}
                         className="flex-1 bg-violet-600 hover:bg-violet-700 rounded-xl gap-2 py-3 font-bold"
                       >
@@ -896,27 +926,30 @@ function RhythmTrainingPage() {
                     {beginnerPhase === "play" && (
                       <button
                         onClick={() => {
-                          if (beginnerBeat < 0 || beginnerBeat >= beginnerLesson.beats) return;
-                          const expected = beginnerBeatExpectedRef.current[beginnerBeat];
+                          // Use ref to avoid stale closure on current beat
+                          const curBeat = beginnerBeatRef.current;
+                          if (curBeat < 0 || curBeat >= beginnerLesson.beats) return;
+                          const expected = beginnerBeatExpectedRef.current[curBeat];
+                          if (!expected) return; // beat not yet fired
                           const diff = Date.now() - expected;
                           const absDiff = Math.abs(diff);
-                          const isTarget = beginnerLesson.pattern[beginnerBeat] === 1;
+                          const isTarget = beginnerLesson.pattern[curBeat] === 1;
                           playSound(520, "triangle", 0.08);
                           let fb = "";
                           let ok = false;
                           if (isTarget) {
-                            if (absDiff <= beginnerLesson.tolerance * 0.4) { fb = "🎯 Perfeito!"; ok = true; }
-                            else if (absDiff <= beginnerLesson.tolerance * 0.7) { fb = "✅ Muito bom!"; ok = true; }
+                            if (absDiff <= beginnerLesson.tolerance * 0.35) { fb = "🎯 Perfeito!"; ok = true; }
+                            else if (absDiff <= beginnerLesson.tolerance * 0.65) { fb = "✅ Muito bom!"; ok = true; }
                             else if (absDiff <= beginnerLesson.tolerance) { fb = diff < 0 ? "⬆️ Um pouco antes — quase!" : "⬇️ Um pouco depois — quase!"; ok = true; }
                             else { fb = diff < 0 ? "⏩ Adiantado demais" : "⏪ Atrasado demais"; }
                           } else {
                             fb = "❌ Aqui não — espere o próximo ●";
                           }
                           setBeginnerFeedback(fb);
-                          setTimeout(() => setBeginnerFeedback(""), 900);
-                          const pts = ok ? (absDiff <= beginnerLesson.tolerance * 0.4 ? 100 : absDiff <= beginnerLesson.tolerance * 0.7 ? 70 : 40) : 0;
+                          setTimeout(() => setBeginnerFeedback(""), 1000);
+                          const pts = ok ? (absDiff <= beginnerLesson.tolerance * 0.35 ? 100 : absDiff <= beginnerLesson.tolerance * 0.65 ? 70 : 40) : 0;
                           setBeginnerScore(p => p + pts);
-                          setBeginnerTaps(p => [...p, { beat: beginnerBeat, diff, ok }]);
+                          setBeginnerTaps(p => [...p, { beat: curBeat, diff, ok }]);
                         }}
                         className="w-full bg-gradient-to-r from-violet-600 to-blue-600 hover:opacity-90 active:scale-95 transition-all text-white font-bold py-6 rounded-2xl shadow-2xl shadow-violet-900/50 text-xl uppercase tracking-widest"
                       >
@@ -926,20 +959,12 @@ function RhythmTrainingPage() {
                   </div>
                 )}
 
-                {/* RESULT phase */}
+                {/* RESULT phase — side effects handled by useEffect above */}
                 {beginnerPhase === "result" && (() => {
                   const totalTargets = beginnerLesson.pattern.filter(b => b === 1).length;
                   const hits = beginnerTaps.filter(t => t.ok).length;
                   const pct = totalTargets > 0 ? Math.round((hits / totalTargets) * 100) : 0;
                   const passed = pct >= 50;
-                  if (passed && !completedLessons.includes(beginnerLesson.id)) {
-                    setCompletedLessons(p => [...p, beginnerLesson.id]);
-                    if (beginnerLesson.step < 5) {
-                      toast.success(`✅ Lição ${beginnerLesson.step} concluída! Próxima desbloqueada.`);
-                    } else {
-                      toast.success("🏆 Você completou todas as 5 lições! Agora vá para Exercícios!");
-                    }
-                  }
                   return (
                     <div className="text-center space-y-5">
                       <div className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl ${
@@ -954,17 +979,23 @@ function RhythmTrainingPage() {
                       </div>
                       {/* feedback per tap */}
                       <div className="flex flex-wrap justify-center gap-1.5">
+                        {beginnerTaps.length === 0 && (
+                          <span className="text-xs text-zinc-500 italic">Nenhum toque registrado — clique TAP! na próxima vez.</span>
+                        )}
                         {beginnerTaps.map((t, i) => (
                           <span key={i} className={`text-[10px] px-2 py-1 rounded-lg border font-mono ${
                             t.ok ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-red-500/10 text-red-400 border-red-500/20"
                           }`}>
-                            #{t.beat+1} {t.diff > 0 ? "+" : ""}{t.diff}ms
+                            #{t.beat+1} {t.diff > 0 ? "+" : ""}{Math.round(t.diff)}ms {t.ok ? "✓" : "✗"}
                           </span>
                         ))}
                       </div>
                       <div className="flex gap-3">
-                        <Button variant="outline" onClick={() => { setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0); setBeginnerBeat(-1); }}
-                          className="flex-1 border-white/10 text-white hover:bg-white/5 rounded-xl gap-2">
+                        <Button variant="outline" onClick={() => {
+                          if (beginnerTimerRef.current) clearTimeout(beginnerTimerRef.current);
+                          setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0);
+                          setBeginnerBeat(-1); beginnerBeatRef.current = -1;
+                        }} className="flex-1 border-white/10 text-white hover:bg-white/5 rounded-xl gap-2">
                           <RotateCcw className="w-4 h-4" /> Tentar de Novo
                         </Button>
                         {passed && (
@@ -972,7 +1003,8 @@ function RhythmTrainingPage() {
                             const nextIdx = BEGINNER_LESSONS.findIndex(l => l.id === beginnerLesson.id) + 1;
                             if (nextIdx < BEGINNER_LESSONS.length) {
                               setBeginnerLesson(BEGINNER_LESSONS[nextIdx]);
-                              setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0); setBeginnerBeat(-1);
+                              setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0);
+                              setBeginnerBeat(-1); beginnerBeatRef.current = -1;
                             } else {
                               setBeginnerLesson(null);
                             }
