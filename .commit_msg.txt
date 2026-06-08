@@ -1,1 +1,1 @@
-feat: rhythm training - challenge of the day, pulse visualizer, supabase history, new expert exercises
+feat: billing and payments improvements - active subscription banner, cancel dialog, yearly toggle, premium my-payments
