@@ -34,14 +34,15 @@ function VideoFeedbackPage() {
   const [streamActive, setStreamActive] = useState(false);
 
   // Submissions state
-  const [submissions, setSubmissions] = useState<any[]>([{ id: "1", title: "Exercício de Palhetada Alternada", date: new Date().toISOString(), status: "pending" }]);
+  const [submissions, setSubmissions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [sessionUser, setSessionUser] = useState<any>(null);
 
   // Review state
+  const [activeReview, setActiveReview] = useState<any>(null);
   const reviewVideoRef = useRef<HTMLVideoElement>(null);
-  const [comments, setComments] = useState<{ id: string, time: number, text: string }[]>([
-    { id: "1", time: 12.5, text: "Cuidado com o dedo mindinho levantado." }
-  ]);
+  const [comments, setComments] = useState<{ id: string, time: number, text: string }[]>([]);
   const [newComment, setNewComment] = useState("");
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -51,12 +52,22 @@ function VideoFeedbackPage() {
   }, []);
 
   const fetchInit = async () => {
+    setLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
-      // In a real app, check user role in tenants. Using mock role for now based on if they have a school.
+      setSessionUser(session.user);
       const { data: profile } = await supabase.from("profiles").select("role").eq("id", session.user.id).single();
       if (profile?.role) setRole(profile.role);
+      
+      // Fetch submissions
+      const { data: vids } = await supabase
+        .from("video_reviews")
+        .select("*")
+        .order("created_at", { ascending: false });
+      
+      if (vids) setSubmissions(vids);
     }
+    setLoading(false);
   };
 
   const startCamera = async () => {
@@ -115,6 +126,74 @@ function VideoFeedbackPage() {
     }
   }, [recordedChunks, isRecording]);
 
+  const handleUpload = async () => {
+    if (!sessionUser || recordedChunks.length === 0) return;
+    setIsUploading(true);
+    
+    try {
+      const blob = new Blob(recordedChunks, { type: "video/webm" });
+      const fileName = `${sessionUser.id}_${Date.now()}.webm`;
+      
+      // 1. Upload to Storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from("videos")
+        .upload(fileName, blob, { contentType: "video/webm" });
+        
+      if (uploadError) throw uploadError;
+      
+      const { data: { publicUrl } } = supabase.storage.from("videos").getPublicUrl(fileName);
+      
+      // 2. Insert into DB
+      const { error: dbError } = await supabase.from("video_reviews").insert({
+        student_id: sessionUser.id,
+        title: `Prática de ${new Date().toLocaleDateString()}`,
+        video_url: publicUrl,
+        status: "pending",
+        comments: []
+      });
+      
+      if (dbError) throw dbError;
+      
+      toast.success("Vídeo enviado com sucesso!");
+      setVideoUrl(null);
+      setRecordedChunks([]);
+      setActiveTab("submissions");
+      fetchInit(); // reload list
+    } catch (err: any) {
+      toast.error("Erro ao enviar: " + err.message);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDelete = async (id: string, videoUrl: string) => {
+    if (!confirm("Tem certeza que deseja excluir este vídeo?")) return;
+    
+    try {
+      // Try to extract filename from URL and delete from storage
+      const urlParts = videoUrl.split("/");
+      const fileName = urlParts[urlParts.length - 1];
+      if (fileName) {
+        await supabase.storage.from("videos").remove([fileName]);
+      }
+      
+      const { error } = await supabase.from("video_reviews").delete().eq("id", id);
+      if (error) throw error;
+      
+      toast.success("Vídeo excluído.");
+      if (activeReview?.id === id) setActiveTab("submissions");
+      fetchInit();
+    } catch (err: any) {
+      toast.error("Erro ao excluir: " + err.message);
+    }
+  };
+
+  const openReview = (sub: any) => {
+    setActiveReview(sub);
+    setComments(sub.comments || []);
+    setActiveTab("review");
+  };
+
   // Handle Review video time update
   const handleTimeUpdate = () => {
     if (reviewVideoRef.current) {
@@ -128,11 +207,27 @@ function VideoFeedbackPage() {
     }
   };
 
-  const addComment = () => {
-    if (!newComment.trim() || !reviewVideoRef.current) return;
-    setComments([...comments, { id: Date.now().toString(), time: reviewVideoRef.current.currentTime, text: newComment }]);
+  const addComment = async () => {
+    if (!newComment.trim() || !reviewVideoRef.current || !activeReview) return;
+    
+    const updatedComments = [...comments, { id: Date.now().toString(), time: reviewVideoRef.current.currentTime, text: newComment }];
+    setComments(updatedComments);
     setNewComment("");
+    
+    // Save to DB
+    await supabase.from("video_reviews").update({ comments: updatedComments }).eq("id", activeReview.id);
+    
     reviewVideoRef.current.play(); // Auto resume after comment
+  };
+
+  const markAsReviewed = async () => {
+    if (!activeReview) return;
+    const { error } = await supabase.from("video_reviews").update({ status: "reviewed" }).eq("id", activeReview.id);
+    if (!error) {
+      toast.success("Marcado como corrigido!");
+      setActiveReview({ ...activeReview, status: "reviewed" });
+      fetchInit(); // refresh background list
+    }
   };
 
   const jumpToTime = (time: number) => {
@@ -218,8 +313,9 @@ function VideoFeedbackPage() {
                       <Button onClick={() => { setVideoUrl(null); setRecordedChunks([]); startCamera(); }} variant="outline" className="border-white/10 text-zinc-300">
                         Gravar de novo
                       </Button>
-                      <Button className="bg-indigo-600 hover:bg-indigo-700 gap-2">
-                        <Upload className="w-4 h-4" /> Enviar para Avaliação
+                      <Button onClick={handleUpload} disabled={isUploading} className="bg-indigo-600 hover:bg-indigo-700 gap-2">
+                        {isUploading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Upload className="w-4 h-4" />} 
+                        {isUploading ? "Enviando..." : "Enviar para Avaliação"}
                       </Button>
                     </>
                   ) : (
@@ -244,7 +340,9 @@ function VideoFeedbackPage() {
         {/* SUBMISSIONS TAB */}
         {activeTab === "submissions" && (
           <div className="animate-slide-up">
-            {submissions.length === 0 ? (
+            {loading ? (
+              <div className="flex justify-center p-12"><div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" /></div>
+            ) : submissions.length === 0 ? (
               <div className="bg-[#0b0f26] border border-white/5 rounded-3xl p-16 text-center">
                 <div className="w-20 h-20 bg-indigo-500/10 rounded-full flex items-center justify-center mx-auto mb-6 text-indigo-400">
                   <FileVideo className="w-10 h-10" />
@@ -260,23 +358,30 @@ function VideoFeedbackPage() {
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {submissions.map((sub) => (
-                  <div key={sub.id} onClick={() => setActiveTab("review")} className="bg-[#0b0f26] border border-white/5 hover:border-indigo-500/30 transition-all rounded-3xl overflow-hidden group cursor-pointer">
-                    <div className="aspect-video bg-zinc-900 relative">
+                  <div key={sub.id} className="bg-[#0b0f26] border border-white/5 hover:border-indigo-500/30 transition-all rounded-3xl overflow-hidden group cursor-pointer flex flex-col">
+                    <div onClick={() => openReview(sub)} className="aspect-video bg-zinc-900 relative">
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
                         <div className="w-12 h-12 rounded-full bg-indigo-600 flex items-center justify-center text-white">
                           <Play className="w-5 h-5 fill-white ml-1" />
                         </div>
                       </div>
-                      <img src="https://images.unsplash.com/photo-1510915361894-db8b60106cb1?q=80&w=600&auto=format&fit=crop" className="w-full h-full object-cover opacity-60" />
+                      <video src={sub.video_url} className="w-full h-full object-cover opacity-60" preload="metadata" />
                       
                       <div className="absolute top-3 right-3 bg-yellow-500/90 text-black text-[10px] font-bold px-2 py-1 rounded-md uppercase">
                         {sub.status === "pending" ? "Aguardando Review" : "Avaliado"}
                       </div>
                     </div>
-                    <div className="p-5">
-                      <h4 className="font-bold text-base">{sub.title}</h4>
-                      <div className="flex items-center gap-2 text-xs text-zinc-500 mt-2">
-                        <Clock className="w-3.5 h-3.5" /> Enviado hoje
+                    <div className="p-5 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="font-bold text-base">{sub.title}</h4>
+                        <div className="flex items-center gap-2 text-xs text-zinc-500 mt-2">
+                          <Clock className="w-3.5 h-3.5" /> {new Date(sub.created_at).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <div className="mt-4 pt-4 border-t border-white/5 flex justify-end">
+                        <button onClick={(e) => { e.stopPropagation(); handleDelete(sub.id, sub.video_url); }} className="text-red-400 hover:text-red-300 p-2 rounded-lg hover:bg-red-400/10 transition-colors">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -287,7 +392,7 @@ function VideoFeedbackPage() {
         )}
 
         {/* REVIEW TAB */}
-        {activeTab === "review" && (
+        {activeTab === "review" && activeReview && (
           <div className="animate-slide-up">
             <div className="grid lg:grid-cols-3 gap-6">
               
@@ -299,8 +404,8 @@ function VideoFeedbackPage() {
                     onTimeUpdate={handleTimeUpdate}
                     onLoadedMetadata={handleLoadedMetadata}
                     controls 
-                    className="w-full aspect-video bg-black object-cover"
-                    src="https://www.w3schools.com/html/mov_bbb.mp4" // mock video
+                    className="w-full aspect-video bg-black object-contain"
+                    src={activeReview.video_url}
                   />
                   {/* Timeline markers overlay */}
                   <div className="absolute bottom-12 left-0 right-0 h-1 bg-transparent pointer-events-none mx-4">
@@ -315,10 +420,10 @@ function VideoFeedbackPage() {
                 </div>
 
                 <div className="flex gap-4">
-                  <Button className="flex-1 bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-90 font-bold py-6 rounded-2xl gap-2">
-                    <CheckCircle2 className="w-5 h-5" /> Marcar como Corrigido
+                  <Button onClick={markAsReviewed} disabled={activeReview.status === "reviewed"} className="flex-1 bg-gradient-to-r from-indigo-600 to-blue-600 hover:opacity-90 font-bold py-6 rounded-2xl gap-2">
+                    <CheckCircle2 className="w-5 h-5" /> {activeReview.status === "reviewed" ? "Já Corrigido" : "Marcar como Corrigido"}
                   </Button>
-                  <Button variant="outline" className="flex-1 border-white/10 hover:bg-white/5 py-6 rounded-2xl gap-2 text-zinc-300">
+                  <Button onClick={() => setActiveTab("record")} variant="outline" className="flex-1 border-white/10 hover:bg-white/5 py-6 rounded-2xl gap-2 text-zinc-300">
                     <Camera className="w-5 h-5" /> Gravar Vídeo Resposta
                   </Button>
                 </div>
