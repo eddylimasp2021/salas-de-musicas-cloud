@@ -1,1 +1,1 @@
-feat: notification center - global bell, realtime supabase, types, mark as read
+feat: schools page - search, color themes, inline edit, stats per school, delete confirm, apply teacher CTA

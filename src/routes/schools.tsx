@@ -1,157 +1,196 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Music2, Plus, ArrowRight, Building2, School } from "lucide-react";
+import {
+  Music2, Plus, ArrowRight, Building2, School, Search, Users, BookOpen,
+  CreditCard, Settings2, Check, X, Palette, Shield, LogOut, ChevronDown,
+  Star, Globe, Trash2,
+} from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/schools")({
   head: () => ({ meta: [{ title: "Minhas Escolas · Sonata" }] }),
   component: SchoolsPage,
 });
 
+// ── Theme color presets ──────────────────────────────────────────────────────
+const THEME_COLORS = [
+  { label: "Azul",    value: "#1E40AF" },
+  { label: "Violeta", value: "#7C3AED" },
+  { label: "Rosa",    value: "#DB2777" },
+  { label: "Verde",   value: "#059669" },
+  { label: "Laranja", value: "#EA580C" },
+  { label: "Ciano",   value: "#0891B2" },
+  { label: "Âmbar",   value: "#D97706" },
+  { label: "Índigo",  value: "#4F46E5" },
+];
+
+type SchoolStats = { members: number; courses: number; subscriptions: number };
+
 function SchoolsPage() {
   const navigate = useNavigate();
-  const [schools, setSchools] = useState<any[]>([]);
-  const [role, setRole] = useState<string>("student");
-  const [loading, setLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
-  const [newSchoolName, setNewSchoolName] = useState("");
-  const [newSchoolSlug, setNewSchoolSlug] = useState("");
+  const [schools, setSchools]           = useState<any[]>([]);
+  const [role, setRole]                 = useState<string>("student");
+  const [userId, setUserId]             = useState<string | null>(null);
+  const [loading, setLoading]           = useState(true);
+  const [search, setSearch]             = useState("");
 
-  useEffect(() => {
-    fetchSchools();
-  }, [navigate]);
+  // Create form
+  const [isCreating, setIsCreating]     = useState(false);
+  const [newName, setNewName]           = useState("");
+  const [newSlug, setNewSlug]           = useState("");
+  const [newColor, setNewColor]         = useState("#1E40AF");
+  const [showCreate, setShowCreate]     = useState(false);
 
-  const fetchSchools = async () => {
+  // Edit school
+  const [editingId, setEditingId]       = useState<string | null>(null);
+  const [editName, setEditName]         = useState("");
+  const [editColor, setEditColor]       = useState("");
+  const [savingId, setSavingId]         = useState<string | null>(null);
+
+  // Delete dialog
+  const [deleteDialog, setDeleteDialog] = useState<any | null>(null);
+  const [deleting, setDeleting]         = useState(false);
+
+  // Stats per school
+  const [statsMap, setStatsMap]         = useState<Record<string, SchoolStats>>({});
+
+  // ── Fetch schools ──────────────────────────────────────────────────────────
+  const fetchSchools = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { navigate({ to: "/auth" }); return; }
+    setUserId(session.user.id);
 
     const { data: rolesData } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
-    let currentRole = rolesData?.some((r) => r.role === "admin")
-      ? "admin"
-      : rolesData?.some((r) => r.role === "teacher")
-        ? "teacher"
-        : "student";
+    let currentRole = rolesData?.some(r => r.role === "admin") ? "admin"
+      : rolesData?.some(r => r.role === "teacher") ? "teacher" : "student";
     if (session.user.email === "eddylimainformatica@gmail.com") currentRole = "admin";
     setRole(currentRole);
 
-    if (currentRole === "admin") {
-      const { data: allSchools, error } = await supabase
-        .from("tenants")
-        .select("*")
-        .order("created_at", { ascending: false });
+    let allSchools: any[] = [];
 
-      if (error) {
-        console.error("fetch admin schools error", error);
-        toast.error(`Erro ao carregar escolas: ${error.message}`);
-      } else {
-        setSchools(allSchools || []);
-      }
-      setLoading(false);
-      return;
+    if (currentRole === "admin") {
+      const { data } = await supabase.from("tenants").select("*").order("created_at", { ascending: false });
+      allSchools = data || [];
+    } else {
+      const [{ data: mySchools }, { data: owned }] = await Promise.all([
+        supabase.from("tenants").select("*, tenant_members!inner(user_id)").eq("tenant_members.user_id", session.user.id),
+        supabase.from("tenants").select("*").eq("owner_id", session.user.id),
+      ]);
+      const merged = [...(mySchools || []), ...(owned || [])];
+      allSchools = Array.from(new Map(merged.map(s => [s.id, s])).values());
     }
 
-    // Get schools where user is a member or owner
-    const { data: mySchools } = await supabase
-      .from("tenants")
-      .select(`
-        *,
-        tenant_members!inner(user_id)
-      `)
-      .eq("tenant_members.user_id", session.user.id);
-      
-    // Get schools owned by user (just in case they aren't explicitly in tenant_members)
-    const { data: ownedSchools } = await supabase
-      .from("tenants")
-      .select("*")
-      .eq("owner_id", session.user.id);
-
-    // Merge and deduplicate
-    const allSchools = [...(mySchools || []), ...(ownedSchools || [])];
-    const uniqueSchools = Array.from(new Map(allSchools.map(s => [s.id, s])).values());
-    
-    setSchools(uniqueSchools);
+    setSchools(allSchools);
     setLoading(false);
+
+    // Load stats for each school in parallel
+    const statsEntries = await Promise.all(
+      allSchools.map(async (s) => {
+        const [{ count: members }, { count: courses }, { count: subs }] = await Promise.all([
+          supabase.from("tenant_members").select("*", { count: "exact", head: true }).eq("tenant_id", s.id),
+          (supabase as any).from("courses").select("*", { count: "exact", head: true }).eq("tenant_id", s.id),
+          supabase.from("subscriptions").select("*", { count: "exact", head: true }).eq("tenant_id", s.id).eq("status", "active"),
+        ]);
+        return [s.id, { members: members || 0, courses: courses || 0, subscriptions: subs || 0 }] as [string, SchoolStats];
+      })
+    );
+    setStatsMap(Object.fromEntries(statsEntries));
+  }, [navigate]);
+
+  useEffect(() => { fetchSchools(); }, [fetchSchools]);
+
+  // ── Auto-generate slug from name ──────────────────────────────────────────
+  const handleNameChange = (v: string) => {
+    setNewName(v);
+    setNewSlug(v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""));
   };
 
-  const handleCreateSchool = async (e: React.FormEvent) => {
+  // ── Create school ──────────────────────────────────────────────────────────
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSchoolName || !newSchoolSlug) return;
-    
+    if (!newName || !newSlug || !userId) return;
     setIsCreating(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
-
-    // Convert slug to lowercase and remove spaces/special chars
-    const safeSlug = newSchoolSlug.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    const safeSlug = newSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
     const { data, error } = await supabase.from("tenants").insert([{
-      name: newSchoolName,
-      slug: safeSlug,
-      owner_id: session.user.id,
-      theme_color: "#1E40AF"
+      name: newName, slug: safeSlug, owner_id: userId, theme_color: newColor,
     }]).select().single();
 
     if (error) {
-      console.error("create tenant error", error);
-      toast.error(
-        error.message?.includes("unique") || error.code === "23505"
-          ? "Esse slug já está em uso!"
-          : `Erro ao criar escola: ${error.message}`
-      );
-      setIsCreating(false);
-      return;
-    }
-
-    if (data) {
-      // Add owner as a member
-      const { error: memberError } = await supabase.from("tenant_members").insert([{
-        tenant_id: data.id,
-        user_id: session.user.id
-      }]);
-
-      if (memberError) {
-        console.warn("owner membership insert skipped", memberError);
-      }
-      
+      toast.error(error.message?.includes("unique") || error.code === "23505"
+        ? "Esse slug já está em uso! Tente outro." : `Erro: ${error.message}`);
+    } else if (data) {
+      await supabase.from("tenant_members").insert([{ tenant_id: data.id, user_id: userId }]);
       toast.success("Escola criada com sucesso!");
-      setNewSchoolName("");
-      setNewSchoolSlug("");
+      setNewName(""); setNewSlug(""); setNewColor("#1E40AF"); setShowCreate(false);
       fetchSchools();
     }
     setIsCreating(false);
   };
 
-  const handleApplyTeacher = async () => {
+  // ── Update school (name + color) ───────────────────────────────────────────
+  const handleSave = async (school: any) => {
+    setSavingId(school.id);
+    const { error } = await supabase.from("tenants").update({ name: editName, theme_color: editColor }).eq("id", school.id);
+    if (error) { toast.error("Erro ao salvar."); }
+    else {
+      setSchools(prev => prev.map(s => s.id === school.id ? { ...s, name: editName, theme_color: editColor } : s));
+      toast.success("Escola atualizada!");
+      setEditingId(null);
+    }
+    setSavingId(null);
+  };
+
+  // ── Delete school ──────────────────────────────────────────────────────────
+  const handleDelete = async () => {
+    if (!deleteDialog) return;
+    setDeleting(true);
+    const { error } = await supabase.from("tenants").delete().eq("id", deleteDialog.id);
+    if (error) { toast.error("Erro ao excluir escola."); }
+    else {
+      toast.success("Escola excluída.");
+      setSchools(prev => prev.filter(s => s.id !== deleteDialog.id));
+      setDeleteDialog(null);
+    }
+    setDeleting(false);
+  };
+
+  // ── Apply as teacher ───────────────────────────────────────────────────────
+  const handleApply = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
-    
     toast.loading("Enviando solicitação...", { id: "apply" });
     const { error } = await supabase.from("applications").insert([{
       name: session.user.user_metadata?.full_name || session.user.email || "Professor",
-      profile_id: session.user.id,
-      type: "teacher",
-      status: "pending"
+      profile_id: session.user.id, type: "teacher", status: "pending",
     }]);
-
-    if (error) {
-      toast.error("Erro ao solicitar acesso. Você já pode ter uma solicitação pendente.", { id: "apply" });
-    } else {
-      toast.success("Solicitação enviada! Aguarde a aprovação do administrador.", { id: "apply" });
-    }
+    if (error) toast.error("Você já pode ter uma solicitação pendente.", { id: "apply" });
+    else toast.success("Solicitação enviada! Aguarde aprovação.", { id: "apply" });
   };
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center"><div className="text-muted-foreground">Carregando escolas...</div></div>;
-  }
+  const filtered = schools.filter(s =>
+    s.name.toLowerCase().includes(search.toLowerCase()) ||
+    s.slug.toLowerCase().includes(search.toLowerCase())
+  );
+
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+        <div className="text-muted-foreground text-sm">Carregando escolas...</div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-muted/20">
-      <header className="border-b bg-background sticky top-0 z-40">
-        <div className="mx-auto max-w-7xl px-4 py-4 flex items-center justify-between">
+    <div className="min-h-screen bg-background">
+      {/* ── HEADER ──────────────────────────────────────────────────────────── */}
+      <header className="border-b border-border/50 bg-background/80 backdrop-blur sticky top-0 z-40">
+        <div className="mx-auto max-w-6xl px-4 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary">
               <Music2 className="h-5 w-5 text-primary-foreground" />
@@ -161,113 +200,286 @@ function SchoolsPage() {
           <div className="flex items-center gap-3">
             {role === "admin" && (
               <Link to="/admin">
-                <Button variant="outline" size="sm" className="text-red-400 border-red-500/20 hover:bg-red-500/10">
-                  Painel Admin
+                <Button variant="outline" size="sm" className="text-red-400 border-red-500/20 hover:bg-red-500/10 gap-2">
+                  <Shield className="h-3.5 w-3.5" /> Admin
                 </Button>
               </Link>
             )}
             <Link to="/dashboard">
               <Button variant="ghost" size="sm">Dashboard</Button>
             </Link>
+            <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}>
+              <LogOut className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-12">
-        <div className="mb-10 text-center">
+      <main className="mx-auto max-w-6xl px-4 py-12">
+        {/* ── PAGE HERO ───────────────────────────────────────────────────── */}
+        <div className="mb-10 text-center animate-slide-up">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass border border-primary/20 text-sm text-primary mb-4">
+            <Globe className="h-4 w-4" /> Escolas Multi-Tenant
+          </div>
           <h1 className="font-display text-3xl md:text-4xl font-bold mb-4">Minhas Escolas</h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            Acesse suas escolas de música, ou crie a sua própria se você for um professor cadastrado.
+            Gerencie suas escolas de música. Cada escola é um ambiente isolado com alunos, cursos e pagamentos próprios.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-          {schools.map((school) => (
-            <Card key={school.id} className="hover:border-primary/50 transition-colors group">
-              <CardHeader className="pb-4">
-                <div className="w-12 h-12 rounded-lg mb-4 flex items-center justify-center bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                  style={{ backgroundColor: school.theme_color ? `${school.theme_color}1a` : undefined }}
-                >
-                  <School className="w-6 h-6" />
-                </div>
-                <CardTitle>{school.name}</CardTitle>
-                <CardDescription>/{school.slug}</CardDescription>
-              </CardHeader>
-              <CardFooter>
-                <Link to="/dashboard" search={{ school: school.slug }} className="w-full">
-                  <Button className="w-full gap-2 group-hover:bg-primary" variant="outline">
-                    Acessar Plataforma <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-              </CardFooter>
-            </Card>
-          ))}
+        {/* ── SEARCH + CREATE ──────────────────────────────────────────────── */}
+        <div className="flex flex-col sm:flex-row items-center gap-4 mb-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
+          <div className="relative flex-1 w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar escola por nome ou slug..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-9 rounded-xl border-border/50 bg-background/50"
+            />
+          </div>
+          {(role === "teacher" || role === "admin") && (
+            <Button onClick={() => setShowCreate(v => !v)} className="rounded-xl gap-2 shadow-glow shrink-0">
+              {showCreate ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {showCreate ? "Cancelar" : "Nova Escola"}
+            </Button>
+          )}
+        </div>
 
-          {schools.length === 0 && (
-            <div className="col-span-full py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl">
-              <Building2 className="w-12 h-12 mx-auto mb-4 opacity-20" />
-              <p>Você ainda não está matriculado em nenhuma escola.</p>
+        {/* ── CREATE FORM ─────────────────────────────────────────────────── */}
+        {showCreate && (
+          <div className="glass-panel rounded-3xl p-8 mb-8 border border-primary/20 animate-slide-up">
+            <h2 className="font-display text-xl font-bold mb-6 flex items-center gap-2">
+              <Plus className="w-5 h-5 text-primary" /> Criar Nova Escola
+            </h2>
+            <form onSubmit={handleCreate} className="space-y-5">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Nome da Escola</label>
+                  <Input required placeholder="Ex: Conservatório Mozart" value={newName}
+                    onChange={e => handleNameChange(e.target.value)}
+                    className="rounded-xl border-border/50" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Link público (slug)</label>
+                  <div className="flex items-center">
+                    <span className="bg-muted/60 px-3 py-2 border border-r-0 border-border/50 rounded-l-xl text-sm text-muted-foreground whitespace-nowrap">sonata.app/</span>
+                    <Input required className="rounded-l-none rounded-r-xl border-border/50" placeholder="minha-escola"
+                      value={newSlug} onChange={e => setNewSlug(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground block mb-2">
+                  <Palette className="inline w-3.5 h-3.5 mr-1" /> Cor da Escola
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {THEME_COLORS.map(c => (
+                    <button key={c.value} type="button" title={c.label}
+                      onClick={() => setNewColor(c.value)}
+                      className={`w-8 h-8 rounded-xl transition-all ${newColor === c.value ? "scale-110 ring-2 ring-white ring-offset-2 ring-offset-background" : "hover:scale-105"}`}
+                      style={{ backgroundColor: c.value }}
+                    >
+                      {newColor === c.value && <Check className="w-4 h-4 text-white mx-auto" />}
+                    </button>
+                  ))}
+                  <input type="color" value={newColor} onChange={e => setNewColor(e.target.value)}
+                    className="w-8 h-8 rounded-xl cursor-pointer border-0 bg-transparent" title="Cor personalizada" />
+                </div>
+              </div>
+              <Button type="submit" disabled={isCreating} className="rounded-xl shadow-glow gap-2">
+                {isCreating ? "Criando..." : <><Plus className="w-4 h-4" /> Criar Escola</>}
+              </Button>
+            </form>
+          </div>
+        )}
+
+        {/* ── SCHOOLS GRID ────────────────────────────────────────────────── */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+          {filtered.map((school, i) => {
+            const stats  = statsMap[school.id];
+            const color  = school.theme_color || "#1E40AF";
+            const isOwner = school.owner_id === userId;
+            const isEditing = editingId === school.id;
+
+            return (
+              <div
+                key={school.id}
+                className="glass-panel rounded-3xl overflow-hidden hover:border-primary/30 transition-all hover:-translate-y-1 duration-300 group"
+                style={{ animationDelay: `${i * 0.05}s` }}
+              >
+                {/* Color bar */}
+                <div className="h-2" style={{ background: `linear-gradient(to right, ${color}, ${color}80)` }} />
+
+                <div className="p-6">
+                  {/* Icon + badges */}
+                  <div className="flex items-start justify-between mb-4">
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-lg shrink-0"
+                      style={{ backgroundColor: color }}
+                    >
+                      <School className="w-6 h-6" />
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
+                      {isOwner && (
+                        <span className="text-[9px] font-bold border px-1.5 py-0.5 rounded-full flex items-center gap-1"
+                          style={{ color, borderColor: color + "40", background: color + "10" }}>
+                          <Star className="w-2.5 h-2.5" /> Dono
+                        </span>
+                      )}
+                      {role === "admin" && !isOwner && (
+                        <span className="text-[9px] font-bold bg-red-500/10 text-red-400 border border-red-500/20 px-1.5 py-0.5 rounded-full flex items-center gap-1">
+                          <Shield className="w-2.5 h-2.5" /> Admin
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Name + slug (with inline edit) */}
+                  {isEditing ? (
+                    <div className="space-y-2 mb-4">
+                      <Input
+                        value={editName}
+                        onChange={e => setEditName(e.target.value)}
+                        className="rounded-xl border-border/50 text-sm h-8"
+                        autoFocus
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {THEME_COLORS.map(c => (
+                          <button key={c.value} type="button"
+                            onClick={() => setEditColor(c.value)}
+                            className={`w-6 h-6 rounded-lg transition-all ${editColor === c.value ? "scale-110 ring-2 ring-white ring-offset-1 ring-offset-background" : ""}`}
+                            style={{ backgroundColor: c.value }}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" className="h-7 text-xs rounded-lg gap-1 flex-1" disabled={!!savingId}
+                          onClick={() => handleSave(school)}>
+                          {savingId === school.id ? "..." : <><Check className="w-3 h-3" /> Salvar</>}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs rounded-lg" onClick={() => setEditingId(null)}>
+                          <X className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <h3 className="font-display font-bold text-base leading-tight">{school.name}</h3>
+                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                        <Globe className="w-3 h-3" /> sonata.app/{school.slug}
+                      </p>
+                    </>
+                  )}
+
+                  {/* Stats */}
+                  {stats && !isEditing && (
+                    <div className="grid grid-cols-3 gap-2 my-4">
+                      {[
+                        { icon: Users, value: stats.members, label: "Membros" },
+                        { icon: BookOpen, value: stats.courses, label: "Cursos" },
+                        { icon: CreditCard, value: stats.subscriptions, label: "Assinat." },
+                      ].map(s => (
+                        <div key={s.label} className="text-center bg-muted/20 rounded-xl py-2">
+                          <div className="font-bold text-sm" style={{ color }}>{s.value}</div>
+                          <div className="text-[10px] text-muted-foreground">{s.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Actions */}
+                  {!isEditing && (
+                    <div className="flex gap-2 mt-4">
+                      <Link to="/dashboard" search={{ school: school.slug }} className="flex-1">
+                        <Button className="w-full gap-1.5 rounded-xl text-xs h-9" size="sm"
+                          style={{ background: color, borderColor: color }}>
+                          Acessar <ArrowRight className="w-3.5 h-3.5" />
+                        </Button>
+                      </Link>
+                      {(isOwner || role === "admin") && (
+                        <div className="flex gap-1.5">
+                          <Button size="sm" variant="outline" className="h-9 w-9 rounded-xl p-0"
+                            onClick={() => { setEditingId(school.id); setEditName(school.name); setEditColor(school.theme_color || "#1E40AF"); }}
+                            title="Editar escola">
+                            <Settings2 className="w-3.5 h-3.5" />
+                          </Button>
+                          {role === "admin" && (
+                            <Button size="sm" variant="outline" className="h-9 w-9 rounded-xl p-0 text-red-400 border-red-500/20 hover:bg-red-500/10"
+                              onClick={() => setDeleteDialog(school)} title="Excluir escola">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Empty state */}
+          {filtered.length === 0 && (
+            <div className="col-span-full py-16 text-center">
+              <Building2 className="w-16 h-16 mx-auto mb-4 text-muted-foreground/20" />
+              <h3 className="font-display text-xl font-semibold mb-2">
+                {search ? "Nenhuma escola encontrada" : "Você não está em nenhuma escola"}
+              </h3>
+              <p className="text-muted-foreground text-sm max-w-sm mx-auto">
+                {search ? "Tente outro termo de busca." : "Use um convite de escola para entrar ou crie a sua própria."}
+              </p>
             </div>
           )}
         </div>
 
-        <Card className="max-w-2xl mx-auto">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Plus className="w-5 h-5 text-primary" />
-              Criar Nova Escola
-            </CardTitle>
-            <CardDescription>
-              Configure sua escola online e comece a convidar alunos.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateSchool} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Nome da Escola</label>
-                <Input 
-                  placeholder="Ex: Conservatório Mozart" 
-                  value={newSchoolName}
-                  onChange={e => setNewSchoolName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Link (Slug)</label>
-                <div className="flex items-center">
-                  <span className="bg-muted px-3 py-2 border border-r-0 rounded-l-md text-sm text-muted-foreground">sonata.app/</span>
-                  <Input 
-                    className="rounded-l-none"
-                    placeholder="minha-escola" 
-                    value={newSchoolSlug}
-                    onChange={e => setNewSchoolSlug(e.target.value)}
-                    required
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">Isso definirá o link público da sua escola.</p>
-              </div>
-              <Button type="submit" disabled={isCreating} className="w-full">
-                {isCreating ? "Criando..." : "Criar Minha Escola"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
+        {/* ── TEACHER APPLY BANNER ────────────────────────────────────────── */}
         {role === "student" && (
-          <div className="max-w-2xl mx-auto text-center mt-12 p-8 border-2 border-dashed border-primary/20 bg-primary/5 rounded-3xl">
-            <h3 className="font-display text-xl font-bold mb-2">É um professor de música?</h3>
+          <div className="max-w-2xl mx-auto text-center p-8 border-2 border-dashed border-primary/20 bg-primary/5 rounded-3xl animate-slide-up">
+            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+              <Music2 className="w-7 h-7 text-primary" />
+            </div>
+            <h3 className="font-display text-xl font-bold mb-2">É professor de música?</h3>
             <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
-              Se você é professor, solicite um upgrade na sua conta para criar a sua própria escola, receber alunos, transmitir aulas em HD e vender assinaturas.
+              Solicite uma conta de professor para criar sua própria escola, receber alunos, transmitir aulas em HD e gerenciar assinaturas.
             </p>
-            <Button onClick={handleApplyTeacher} className="gap-2 px-8">
+            <Button onClick={handleApply} className="gap-2 px-8 rounded-full shadow-glow">
               <Plus className="w-4 h-4" /> Solicitar Conta de Professor
             </Button>
             <p className="text-xs text-muted-foreground mt-4">
-              Dica: Administradores podem aprovar sua solicitação no Painel Super Admin (/admin).
+              Aprovação feita pelo administrador da plataforma.
             </p>
           </div>
         )}
       </main>
+
+      {/* ── DELETE CONFIRM DIALOG ────────────────────────────────────────── */}
+      <Dialog open={!!deleteDialog} onOpenChange={o => !o && setDeleteDialog(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-400">
+              <Trash2 className="w-5 h-5" /> Excluir Escola
+            </DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja excluir permanentemente a escola <strong>{deleteDialog?.name}</strong>?
+              Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-xs text-red-300">
+              ⚠️ Todos os membros, cursos e dados associados serão removidos permanentemente.
+            </div>
+            <div className="flex gap-3">
+              <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setDeleteDialog(null)} disabled={deleting}>
+                Cancelar
+              </Button>
+              <Button className="flex-1 rounded-xl bg-red-600 hover:bg-red-700 gap-2" onClick={handleDelete} disabled={deleting}>
+                {deleting ? "Excluindo..." : <><Trash2 className="w-4 h-4" /> Excluir</>}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
