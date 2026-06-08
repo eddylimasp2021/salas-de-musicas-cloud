@@ -1,0 +1,1 @@
+feat: rhythm training - challenge of the day, pulse visualizer, supabase history, new expert exercises
