@@ -1,7 +1,7 @@
 import {
   Mic2, Sparkles, BookOpen, Calendar, Users2, PenTool, CreditCard, Award,
   RadioReceiver, Activity, Rocket, Send, ShieldAlert, Users, Building2, Wallet, Settings, Webhook, Receipt,
-  Footprints, Video,
+  Footprints, Video, Music,
 } from "lucide-react";
 
 export type Role = "student" | "teacher" | "admin";
@@ -32,6 +32,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { icon: Award, title: "Certificados", desc: "Emitir e verificar diplomas", path: "/certificates", color: "bg-amber-500/10 text-amber-400", roles: ["student", "teacher", "admin"], requiresSchool: true },
   { icon: RadioReceiver, title: "Afinador", desc: "Detecção de frequência em tempo real", path: "/tools/tuner", color: "bg-teal-500/10 text-teal-400", roles: ["student", "teacher", "admin"] },
   { icon: Activity, title: "Metrônomo", desc: "BPM customizado e ritmos variados", path: "/tools/metronome", color: "bg-indigo-500/10 text-indigo-400", roles: ["student", "teacher", "admin"] },
+  { icon: Music, title: "Smart Player", desc: "Partituras e tablaturas interativas com áudio", path: "/tools/smart-player", color: "bg-amber-500/10 text-amber-400", badge: "PREMIUM", roles: ["student", "teacher", "admin"] },
   { icon: Footprints, title: "Treino de Ritmo", desc: "Desenvolva seu senso rítmico com exercícios interativos", path: "/tools/rhythm-training", color: "bg-violet-500/10 text-violet-400", badge: "NOVO", roles: ["student", "teacher", "admin"] },
   { icon: Video, title: "Video Review", desc: "Envie vídeos de prática e receba correções personalizadas", path: "/video-feedback", color: "bg-indigo-500/10 text-indigo-400", badge: "PREMIUM", roles: ["student", "teacher", "admin"], requiresSchool: true },
   { icon: Rocket, title: "Lab Experimental", desc: "IA, áudio 3D e Jam Session", path: "/experimental", color: "bg-violet-500/10 text-violet-400", badge: "BETA", roles: ["student", "teacher", "admin"] },
