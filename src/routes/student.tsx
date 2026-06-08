@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import {
   ArrowLeft, BookOpen, Award, Calendar, Music2, Star,
   Target, TrendingUp, Download, Edit3, Save, X, User2,
-  PlayCircle, Clock, CheckCircle2, Flame,
+  PlayCircle, Clock, CheckCircle2, Flame, Plus, Trash2,
+  BarChart3, PenLine, Trophy, Zap,
 } from "lucide-react";
 
 export const Route = createFileRoute("/student")({
@@ -30,6 +31,16 @@ function StudentPage() {
   const [editForm, setEditForm] = useState({ display_name: "", bio: "", instrument: "", music_style: "" });
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+
+  // Practice diary state
+  const [practiceLog, setPracticeLog]     = useState<any[]>([]);
+  const [newEntry, setNewEntry]           = useState({ minutes: "", notes: "", instrument: "" });
+  const [addingEntry, setAddingEntry]     = useState(false);
+  const [savingEntry, setSavingEntry]     = useState(false);
+  const [weeklyMinutes, setWeeklyMinutes] = useState<number[]>([0,0,0,0,0,0,0]);
+  const [goalMinutes, setGoalMinutes]     = useState(30);
+  const [editGoal, setEditGoal]           = useState(false);
+  const [goalInput, setGoalInput]         = useState("30");
 
   useEffect(() => { fetchAll(); }, [search.school]);
 
@@ -55,16 +66,20 @@ function StudentPage() {
     }
     if (t) {
       setTenant(t);
-      const [{ data: g }, { data: c }, { data: certs }, { data: ev }] = await Promise.all([
+      const [{ data: g }, { data: c }, { data: certs }, { data: ev }, { data: logs }, { data: goal }] = await Promise.all([
         (supabase as any).from("gamification_profiles").select("*").eq("user_id", session.user.id).eq("tenant_id", t.id).maybeSingle(),
         (supabase as any).from("courses").select("*").eq("tenant_id", t.id).limit(6),
         (supabase as any).from("certificates").select("*").eq("user_id", session.user.id).eq("tenant_id", t.id),
         (supabase as any).from("calendar_events").select("*").eq("tenant_id", t.id).gte("start_time", new Date().toISOString()).order("start_time").limit(5),
+        (supabase as any).from("practice_diary").select("*").eq("user_id", session.user.id).eq("tenant_id", t.id).order("practiced_at", { ascending: false }).limit(20),
+        (supabase as any).from("practice_goals").select("*").eq("user_id", session.user.id).eq("tenant_id", t.id).maybeSingle(),
       ]);
       if (g) setGamification(g);
       if (c) setCourses(c);
       if (certs) setCertificates(certs);
       if (ev) setEvents(ev);
+      if (logs) { setPracticeLog(logs); const now = Date.now(); const week = Array(7).fill(0); logs.forEach((l: any) => { const d = Math.floor((now - new Date(l.practiced_at).getTime()) / 86400000); if (d < 7) week[6 - d] += Number(l.minutes || 0); }); setWeeklyMinutes(week); }
+      if (goal?.daily_goal_minutes) { setGoalMinutes(goal.daily_goal_minutes); setGoalInput(String(goal.daily_goal_minutes)); }
     }
     setLoading(false);
   };
@@ -89,9 +104,65 @@ function StudentPage() {
     { id: "overview", label: "📊 Visão Geral" },
     { id: "courses", label: "📚 Cursos" },
     { id: "schedule", label: "📅 Agenda" },
+    { id: "practice", label: "🎯 Prática" },
     { id: "achievements", label: "🏆 Conquistas" },
     { id: "profile", label: "🎵 Perfil" },
   ];
+
+  // Practice diary handlers
+  const savePracticeEntry = async () => {
+    const mins = parseInt(newEntry.minutes);
+    if (!mins || mins <= 0 || !userId || !tenant) return;
+    setSavingEntry(true);
+    try {
+      const { data, error } = await (supabase as any).from("practice_diary").insert([{
+        user_id: userId, tenant_id: tenant.id,
+        minutes: mins, notes: newEntry.notes, instrument: newEntry.instrument || profile?.instrument || "",
+        practiced_at: new Date().toISOString(),
+      }]).select().single();
+      if (!error && data) {
+        setPracticeLog(prev => [data, ...prev]);
+        setWeeklyMinutes(prev => { const w = [...prev]; w[6] += mins; return w; });
+        toast.success(`+${mins} min registrados! Bom trabalho! 🎵`);
+        setNewEntry({ minutes: "", notes: "", instrument: "" });
+        setAddingEntry(false);
+      } else {
+        toast.error("Erro ao salvar. A tabela practice_diary pode não existir.");
+      }
+    } catch (_) {
+      toast.error("Tabela de diário não encontrada. Crie a tabela practice_diary no Supabase.");
+    }
+    setSavingEntry(false);
+  };
+
+  const deleteEntry = async (id: string) => {
+    try {
+      await (supabase as any).from("practice_diary").delete().eq("id", id);
+      setPracticeLog(prev => prev.filter(l => l.id !== id));
+      toast.success("Entrada removida.");
+    } catch (_) {}
+  };
+
+  const saveGoal = async () => {
+    const g = parseInt(goalInput);
+    if (!g || g <= 0) return;
+    setGoalMinutes(g); setEditGoal(false);
+    try {
+      await (supabase as any).from("practice_goals").upsert([{
+        user_id: userId, tenant_id: tenant?.id, daily_goal_minutes: g,
+      }], { onConflict: "user_id,tenant_id" });
+      toast.success("Meta atualizada!");
+    } catch (_) {}
+  };
+
+  const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const getLast7Days = () => Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (6 - i)); return WEEKDAYS[d.getDay()];
+  });
+  const maxWeekMin = Math.max(...weeklyMinutes, 1);
+  const todayMinutes = weeklyMinutes[6];
+  const totalWeekMinutes = weeklyMinutes.reduce((a, b) => a + b, 0);
+  const goalAchievedToday = todayMinutes >= goalMinutes;
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -281,6 +352,177 @@ function StudentPage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* PRACTICE DIARY */}
+        {activeTab === "practice" && (
+          <div className="space-y-6 animate-slide-up">
+
+            {/* Header + add button */}
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl font-bold">Diário de Prática</h2>
+              <Button size="sm" className="rounded-full gap-2 shadow-glow" onClick={() => setAddingEntry(v => !v)}>
+                {addingEntry ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {addingEntry ? "Cancelar" : "Registrar Prática"}
+              </Button>
+            </div>
+
+            {/* Add entry form */}
+            {addingEntry && (
+              <div className="glass-panel rounded-3xl p-6 border border-primary/20 animate-slide-up">
+                <h3 className="font-semibold mb-4 flex items-center gap-2"><PenLine className="w-4 h-4 text-primary" /> Nova Sessão de Prática</h3>
+                <div className="grid md:grid-cols-3 gap-4 mb-4">
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1.5">Duração (minutos) *</label>
+                    <Input type="number" min="1" max="480" placeholder="30"
+                      value={newEntry.minutes} onChange={e => setNewEntry({ ...newEntry, minutes: e.target.value })}
+                      className="rounded-xl border-border/50" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1.5">Instrumento</label>
+                    <Input placeholder={profile?.instrument || "Ex: Violão"}
+                      value={newEntry.instrument} onChange={e => setNewEntry({ ...newEntry, instrument: e.target.value })}
+                      className="rounded-xl border-border/50" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground block mb-1.5">O que praticou?</label>
+                    <Input placeholder="Ex: Acordes, escalas, música..."
+                      value={newEntry.notes} onChange={e => setNewEntry({ ...newEntry, notes: e.target.value })}
+                      className="rounded-xl border-border/50" />
+                  </div>
+                </div>
+                <Button onClick={savePracticeEntry} disabled={savingEntry || !newEntry.minutes} className="rounded-xl gap-2">
+                  {savingEntry ? "Salvando..." : <><CheckCircle2 className="w-4 h-4" /> Salvar Sessão</>}
+                </Button>
+              </div>
+            )}
+
+            {/* Stats + goal row */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { label: "Hoje", value: `${todayMinutes}min`, sub: goalAchievedToday ? "Meta atingida! 🎉" : `Meta: ${goalMinutes}min`, color: goalAchievedToday ? "text-green-400" : "text-blue-400", bg: goalAchievedToday ? "bg-green-500/10" : "bg-blue-500/10", icon: goalAchievedToday ? Trophy : Target },
+                { label: "Esta semana", value: `${totalWeekMinutes}min`, sub: `${Math.round(totalWeekMinutes / 60 * 10) / 10}h total`, color: "text-violet-400", bg: "bg-violet-500/10", icon: BarChart3 },
+                { label: "Sessões (30d)", value: practiceLog.length.toString(), sub: "registros", color: "text-amber-400", bg: "bg-amber-500/10", icon: PenLine },
+                { label: "Meta diária", value: `${goalMinutes}min`, sub: "clique para editar", color: "text-cyan-400", bg: "bg-cyan-500/10", icon: Zap },
+              ].map((s, i) => (
+                <div key={s.label}
+                  className={`glass-panel rounded-2xl p-4 cursor-pointer hover:border-primary/30 transition-all ${i === 3 ? "hover:bg-cyan-500/5" : ""}`}
+                  onClick={i === 3 ? () => setEditGoal(true) : undefined}
+                >
+                  <div className={`w-8 h-8 rounded-xl ${s.bg} flex items-center justify-center mb-3`}>
+                    <s.icon className={`w-4 h-4 ${s.color}`} />
+                  </div>
+                  <div className={`text-xl font-display font-bold ${s.color}`}>{s.value}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">{s.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Edit goal inline */}
+            {editGoal && (
+              <div className="flex items-center gap-3 glass-panel rounded-2xl p-4 border border-cyan-500/20 animate-slide-up">
+                <Target className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span className="text-sm">Meta diária de prática:</span>
+                <Input type="number" min="5" max="480" className="w-24 h-8 rounded-xl text-sm"
+                  value={goalInput} onChange={e => setGoalInput(e.target.value)} />
+                <span className="text-sm text-muted-foreground">min/dia</span>
+                <Button size="sm" className="h-8 rounded-xl gap-1" onClick={saveGoal}>
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Salvar
+                </Button>
+                <Button size="sm" variant="ghost" className="h-8 rounded-xl" onClick={() => setEditGoal(false)}>
+                  <X className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            )}
+
+            {/* Today's goal progress bar */}
+            <div className="glass-panel rounded-2xl p-5">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Progresso de Hoje</span>
+                <span className="text-sm font-bold text-primary">{todayMinutes}/{goalMinutes} min</span>
+              </div>
+              <div className="h-3 bg-white/5 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-700 ${goalAchievedToday ? "bg-gradient-to-r from-green-500 to-emerald-400" : "bg-gradient-primary"}`}
+                  style={{ width: `${Math.min(100, (todayMinutes / goalMinutes) * 100)}%` }}
+                />
+              </div>
+              {goalAchievedToday && (
+                <p className="text-xs text-green-400 mt-2 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Meta do dia concluída! Continue praticando para superar seu recorde.
+                </p>
+              )}
+            </div>
+
+            {/* Weekly bar chart */}
+            <div className="glass-panel rounded-3xl p-6">
+              <h3 className="font-semibold text-sm flex items-center gap-2 mb-4">
+                <BarChart3 className="w-4 h-4 text-primary" /> Prática nos Últimos 7 Dias
+              </h3>
+              <div className="flex items-end gap-2 h-20">
+                {weeklyMinutes.map((v, i) => (
+                  <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                    <span className="text-[9px] text-muted-foreground">{v > 0 ? `${v}` : ""}</span>
+                    <div
+                      className={`w-full rounded-t-lg transition-all duration-700 ${v >= goalMinutes ? "bg-green-500" : "bg-primary/60"}`}
+                      style={{ height: `${Math.max(4, (v / maxWeekMin) * 64)}px` }}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex mt-2">
+                {getLast7Days().map(d => (
+                  <span key={d} className="flex-1 text-center text-[10px] text-muted-foreground">{d}</span>
+                ))}
+              </div>
+              <div className="flex items-center gap-4 mt-3 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded-sm bg-green-500" /> Meta atingida</div>
+                <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded-sm bg-primary/60" /> Abaixo da meta</div>
+                <div className="flex items-center gap-1"><div className="w-2.5 h-2.5 rounded-sm border border-border/40" /> Sem prática</div>
+              </div>
+            </div>
+
+            {/* Log entries list */}
+            <div>
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-muted-foreground" /> Histórico de Sessões
+              </h3>
+              {practiceLog.length === 0 ? (
+                <div className="glass-panel rounded-2xl p-12 text-center">
+                  <Music2 className="w-12 h-12 text-primary/20 mx-auto mb-4" />
+                  <p className="text-muted-foreground">Nenhuma sessão registrada ainda.</p>
+                  <p className="text-sm text-muted-foreground mt-1">Clique em "Registrar Prática" para começar seu diário musical!</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {practiceLog.map((entry: any) => (
+                    <div key={entry.id} className="flex items-center gap-4 glass-panel rounded-xl px-4 py-3 hover:border-primary/20 transition-colors group">
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                        <Music2 className="w-4 h-4 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-sm">{entry.minutes} minutos</span>
+                          {entry.instrument && <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full">{entry.instrument}</span>}
+                        </div>
+                        {entry.notes && <p className="text-xs text-muted-foreground mt-0.5 truncate">{entry.notes}</p>}
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          {new Date(entry.practiced_at).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => deleteEntry(entry.id)}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-400"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

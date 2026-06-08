@@ -1,1 +1,1 @@
-feat: schools page - search, color themes, inline edit, stats per school, delete confirm, apply teacher CTA
+feat: student area - practice diary tab, weekly chart, daily goal, session history, delete entry
