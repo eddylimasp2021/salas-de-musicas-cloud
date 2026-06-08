@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WhiteboardRouteImport } from './routes/whiteboard'
 import { Route as WebhookLogsRouteImport } from './routes/webhook-logs'
+import { Route as VideoFeedbackRouteImport } from './routes/video-feedback'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as SchoolsRouteImport } from './routes/schools'
@@ -45,6 +46,11 @@ const WhiteboardRoute = WhiteboardRouteImport.update({
 const WebhookLogsRoute = WebhookLogsRouteImport.update({
   id: '/webhook-logs',
   path: '/webhook-logs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoFeedbackRoute = VideoFeedbackRouteImport.update({
+  id: '/video-feedback',
+  path: '/video-feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StudioRoute = StudioRouteImport.update({
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
+  '/video-feedback': typeof VideoFeedbackRoute
   '/webhook-logs': typeof WebhookLogsRoute
   '/whiteboard': typeof WhiteboardRoute
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
+  '/video-feedback': typeof VideoFeedbackRoute
   '/webhook-logs': typeof WebhookLogsRoute
   '/whiteboard': typeof WhiteboardRoute
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
@@ -252,6 +260,7 @@ export interface FileRoutesById {
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
+  '/video-feedback': typeof VideoFeedbackRoute
   '/webhook-logs': typeof WebhookLogsRoute
   '/whiteboard': typeof WhiteboardRoute
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
@@ -283,6 +292,7 @@ export interface FileRouteTypes {
     | '/schools'
     | '/student'
     | '/studio'
+    | '/video-feedback'
     | '/webhook-logs'
     | '/whiteboard'
     | '/admin/$schoolSlug'
@@ -312,6 +322,7 @@ export interface FileRouteTypes {
     | '/schools'
     | '/student'
     | '/studio'
+    | '/video-feedback'
     | '/webhook-logs'
     | '/whiteboard'
     | '/admin/$schoolSlug'
@@ -341,6 +352,7 @@ export interface FileRouteTypes {
     | '/schools'
     | '/student'
     | '/studio'
+    | '/video-feedback'
     | '/webhook-logs'
     | '/whiteboard'
     | '/admin/$schoolSlug'
@@ -371,6 +383,7 @@ export interface RootRouteChildren {
   SchoolsRoute: typeof SchoolsRoute
   StudentRoute: typeof StudentRoute
   StudioRoute: typeof StudioRoute
+  VideoFeedbackRoute: typeof VideoFeedbackRoute
   WebhookLogsRoute: typeof WebhookLogsRoute
   WhiteboardRoute: typeof WhiteboardRoute
   EscolaSchoolSlugRoute: typeof EscolaSchoolSlugRoute
@@ -394,6 +407,13 @@ declare module '@tanstack/react-router' {
       path: '/webhook-logs'
       fullPath: '/webhook-logs'
       preLoaderRoute: typeof WebhookLogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-feedback': {
+      id: '/video-feedback'
+      path: '/video-feedback'
+      fullPath: '/video-feedback'
+      preLoaderRoute: typeof VideoFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/studio': {
@@ -604,6 +624,7 @@ const rootRouteChildren: RootRouteChildren = {
   SchoolsRoute: SchoolsRoute,
   StudentRoute: StudentRoute,
   StudioRoute: StudioRoute,
+  VideoFeedbackRoute: VideoFeedbackRoute,
   WebhookLogsRoute: WebhookLogsRoute,
   WhiteboardRoute: WhiteboardRoute,
   EscolaSchoolSlugRoute: EscolaSchoolSlugRoute,
