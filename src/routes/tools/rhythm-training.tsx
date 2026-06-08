@@ -31,6 +31,80 @@ import {
   Award,
 } from "lucide-react";
 
+// ── Beginner Lessons ─────────────────────────────────────────────────────────
+const BEGINNER_LESSONS = [
+  {
+    id: "feel",
+    step: 1,
+    emoji: "💓",
+    title: "Sinta o Pulso",
+    subtitle: "O ritmo começa no coração",
+    bpm: 60,
+    beats: 8,
+    pattern: [1,1,1,1,1,1,1,1],
+    instruction: "Olhe a bolha pulsar. Não precisa fazer nada — apenas SINTA o tempo. Respire fundo.",
+    taskLabel: "Agora bata junto com a bolha. Toque no tempo certo!",
+    tip: "Imagine seu coração batendo. Cada batida é 1 tempo.",
+    tolerance: 350,
+  },
+  {
+    id: "steady",
+    step: 2,
+    emoji: "⏱️",
+    title: "Mantenha o Tempo",
+    subtitle: "Batidas iguais, sempre",
+    bpm: 70,
+    beats: 8,
+    pattern: [1,1,1,1,1,1,1,1],
+    instruction: "Agora o desafio: manter 8 batidas IGUAIS sem apressar nem atrasar.",
+    taskLabel: "Bata 8 vezes no tempo. A bolha mostra o ritmo!",
+    tip: "Pense numa marcha militar: 1-2-3-4, 1-2-3-4. Sempre igual.",
+    tolerance: 280,
+  },
+  {
+    id: "half",
+    step: 3,
+    emoji: "✂️",
+    title: "Divida o Tempo",
+    subtitle: "Bata só nas partes fortes",
+    bpm: 80,
+    beats: 8,
+    pattern: [1,0,1,0,1,0,1,0],
+    instruction: "O sistema toca 8 vezes. Você bate só nas 4 iluminadas! (1, 3, 5, 7)",
+    taskLabel: "Bata apenas nas posições acesas (de 2 em 2)!",
+    tip: "É como só bater no 1 e 3 de uma música. Ouça antes de tentar!",
+    tolerance: 260,
+  },
+  {
+    id: "rest",
+    step: 4,
+    emoji: "🤫",
+    title: "Pausas e Silêncio",
+    subtitle: "O que NÃO se toca também é ritmo",
+    bpm: 75,
+    beats: 8,
+    pattern: [1,0,0,1,1,0,0,1],
+    instruction: "Agora há pausas! Bata nos pontos iluminados e AGUENTE nas partes escuras.",
+    taskLabel: "Bata só onde brilha — segure nas pausas!",
+    tip: "Silêncio é parte do ritmo. Contar mentalmente (1-2-3-4) ajuda muito!",
+    tolerance: 240,
+  },
+  {
+    id: "swing",
+    step: 5,
+    emoji: "🎸",
+    title: "Variações Simples",
+    subtitle: "Ritmos reais de música",
+    bpm: 85,
+    beats: 8,
+    pattern: [1,0,1,1,0,1,0,1],
+    instruction: "Um padrão real de música! Ouça bem antes — é irregullar mas tem lógica.",
+    taskLabel: "Repita o padrão: bata onde brilhasse!",
+    tip: "Não tente memorizar os números — ouça o som e sinta o groove!",
+    tolerance: 220,
+  },
+];
+
 export const Route = createFileRoute("/tools/rhythm-training")({
   validateSearch: (search: Record<string, unknown>): { school?: string } => {
     return { school: search.school as string | undefined };
@@ -171,7 +245,19 @@ function RhythmTrainingPage() {
   const [tenant, setTenant] = useState<any>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"exercises" | "challenge" | "history" | "stats">("exercises");
+  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats">("beginner");
+
+  // ── Beginner mode state ───────────────────────────────────────────────────
+  const [beginnerLesson, setBeginnerLesson] = useState<typeof BEGINNER_LESSONS[0] | null>(null);
+  const [beginnerPhase, setBeginnerPhase]   = useState<"intro" | "watch" | "play" | "result">("intro");
+  const [beginnerBeat, setBeginnerBeat]     = useState(-1);       // current beat index being shown
+  const [beginnerPulse, setBeginnerPulse]   = useState(false);    // big bubble pulse flash
+  const [beginnerTaps, setBeginnerTaps]     = useState<{beat:number; diff:number; ok:boolean}[]>([]);
+  const [beginnerFeedback, setBeginnerFeedback] = useState("");   // live feedback text
+  const [beginnerScore, setBeginnerScore]   = useState(0);
+  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const beginnerTimerRef = useRef<any>(null);
+  const beginnerBeatExpectedRef = useRef<number[]>([]);
 
   // ── User Stats (loaded from Supabase / localStorage fallback) ──────────────
   const [accuracy, setAccuracy] = useState(0);
@@ -579,10 +665,11 @@ function RhythmTrainingPage() {
       <main className="max-w-7xl mx-auto px-6 py-8">
 
         {/* TABS */}
-        <div className="flex gap-1 bg-white/5 border border-white/5 rounded-2xl p-1 mb-8 w-fit">
+        <div className="flex flex-wrap gap-1 bg-white/5 border border-white/5 rounded-2xl p-1 mb-8">
           {[
+            { id: "beginner", label: "🎓 Iniciante", icon: HelpCircle },
             { id: "exercises", label: "Exercícios", icon: Music },
-            { id: "challenge", label: "Desafio do Dia", icon: Zap },
+            { id: "challenge", label: "Desafio", icon: Zap },
             { id: "history", label: "Histórico", icon: Clock },
             { id: "stats", label: "Conquistas", icon: Trophy },
           ].map((tab) => {
@@ -603,6 +690,304 @@ function RhythmTrainingPage() {
             );
           })}
         </div>
+
+        {/* ── BEGINNER TAB ──────────────────────────────────────────────────── */}
+        {activeTab === "beginner" && (
+          <div className="animate-slide-up max-w-3xl mx-auto">
+
+            {/* Lesson list OR lesson player */}
+            {!beginnerLesson ? (
+              <>
+                <div className="text-center mb-8">
+                  <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-2 rounded-full text-green-400 text-sm font-semibold mb-4">
+                    <HelpCircle className="w-4 h-4" /> Para quem nunca estudou ritmo
+                  </div>
+                  <h2 className="text-2xl font-bold mb-2">Aprenda Ritmo do Zero</h2>
+                  <p className="text-zinc-400 text-sm max-w-lg mx-auto">
+                    5 lições curtas e progressivas. Cada lição você vê o ritmo pulsando na tela e tenta imitar. Sem teoria — só prática!
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  {BEGINNER_LESSONS.map((lesson, i) => {
+                    const done = completedLessons.includes(lesson.id);
+                    const locked = i > 0 && !completedLessons.includes(BEGINNER_LESSONS[i-1].id);
+                    return (
+                      <div
+                        key={lesson.id}
+                        className={`flex items-center gap-5 p-5 rounded-3xl border transition-all ${
+                          done ? "border-green-500/30 bg-green-500/5" :
+                          locked ? "border-white/5 bg-black/20 opacity-50" :
+                          "border-violet-500/30 bg-[#0b0f26] hover:border-violet-400/50 cursor-pointer hover:bg-[#0f1433]"
+                        }`}
+                        onClick={() => {
+                          if (!locked) {
+                            setBeginnerLesson(lesson);
+                            setBeginnerPhase("intro");
+                            setBeginnerTaps([]);
+                            setBeginnerBeat(-1);
+                            setBeginnerPulse(false);
+                            setBeginnerFeedback("");
+                            setBeginnerScore(0);
+                          }
+                        }}
+                      >
+                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${
+                          done ? "bg-green-500/10" : locked ? "bg-black/30" : "bg-violet-500/10"
+                        }`}>{lesson.emoji}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[10px] text-zinc-500">Lição {lesson.step} de 5</span>
+                            {done && <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full font-bold">✓ Concluída</span>}
+                            {locked && <span className="text-[10px] bg-white/5 text-zinc-500 px-2 py-0.5 rounded-full">🔒 Bloqueada</span>}
+                          </div>
+                          <h3 className="font-bold text-base mt-0.5">{lesson.title}</h3>
+                          <p className="text-zinc-400 text-xs mt-0.5">{lesson.subtitle}</p>
+                          <p className="text-zinc-500 text-[11px] mt-1">{lesson.tip}</p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-lg font-bold text-violet-400">{lesson.bpm}</div>
+                          <div className="text-[10px] text-zinc-500">BPM</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {completedLessons.length === BEGINNER_LESSONS.length && (
+                  <div className="mt-8 p-6 rounded-3xl bg-gradient-to-r from-violet-900/30 to-blue-900/20 border border-violet-500/30 text-center">
+                    <div className="text-4xl mb-3">🎉</div>
+                    <h3 className="font-bold text-lg">Parabéns! Você completou todas as lições!</h3>
+                    <p className="text-zinc-400 text-sm mt-1 mb-4">Agora você já tem percepção rítmica básica. Vá para os Exercícios!</p>
+                    <Button onClick={() => setActiveTab("exercises")} className="bg-violet-600 hover:bg-violet-700 rounded-xl gap-2">
+                      <Music className="w-4 h-4" /> Ir para Exercícios
+                    </Button>
+                  </div>
+                )}
+              </>
+            ) : (
+              /* ── LESSON PLAYER ─────────────────────────────────────── */
+              <div>
+                {/* Lesson header */}
+                <div className="flex items-center gap-3 mb-6">
+                  <button onClick={() => { setBeginnerLesson(null); if (beginnerTimerRef.current) clearInterval(beginnerTimerRef.current); }}
+                    className="text-zinc-400 hover:text-white transition-colors">
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <div className="text-2xl">{beginnerLesson.emoji}</div>
+                  <div>
+                    <h2 className="font-bold text-lg leading-none">{beginnerLesson.title}</h2>
+                    <p className="text-zinc-400 text-xs mt-0.5">Lição {beginnerLesson.step} de 5 · {beginnerLesson.bpm} BPM</p>
+                  </div>
+                </div>
+
+                {/* INTRO phase */}
+                {beginnerPhase === "intro" && (
+                  <div className="text-center space-y-6">
+                    <div className="bg-[#0b0f26] border border-white/5 rounded-3xl p-8">
+                      <p className="text-zinc-300 text-sm leading-relaxed mb-4">{beginnerLesson.instruction}</p>
+                      <div className="bg-violet-500/10 border border-violet-500/20 rounded-2xl px-5 py-3 inline-block">
+                        <p className="text-violet-300 text-xs">💡 {beginnerLesson.tip}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-3">
+                      <Button
+                        onClick={() => {
+                          // Watch phase — play the pattern with big pulsing bubble
+                          setBeginnerPhase("watch");
+                          setBeginnerBeat(-1);
+                          const ivMs = (60 / beginnerLesson.bpm) * 1000;
+                          let beatIdx = 0;
+                          if (beginnerTimerRef.current) clearInterval(beginnerTimerRef.current);
+                          beginnerTimerRef.current = setInterval(() => {
+                            if (beatIdx < beginnerLesson.beats) {
+                              const active = beginnerLesson.pattern[beatIdx] === 1;
+                              setBeginnerBeat(beatIdx);
+                              setBeginnerPulse(active);
+                              if (active) playSound(660, "sine", 0.12);
+                              else playSound(330, "sine", 0.03);
+                              setTimeout(() => setBeginnerPulse(false), ivMs * 0.35);
+                              beatIdx++;
+                            } else {
+                              clearInterval(beginnerTimerRef.current);
+                              setBeginnerBeat(-1);
+                              // Small pause then go to play
+                              setTimeout(() => {
+                                setBeginnerPhase("play");
+                                const now = Date.now();
+                                beginnerBeatExpectedRef.current = beginnerLesson.pattern.map((_, idx) => now + 800 + idx * ivMs);
+                                setBeginnerBeat(-1);
+                                let pBeat = 0;
+                                beginnerTimerRef.current = setInterval(() => {
+                                  if (pBeat < beginnerLesson.beats) {
+                                    setBeginnerBeat(pBeat);
+                                    const isActive = beginnerLesson.pattern[pBeat] === 1;
+                                    if (isActive) setBeginnerPulse(true);
+                                    setTimeout(() => setBeginnerPulse(false), ivMs * 0.35);
+                                    if (isActive) playSound(440, "sine", 0.04);
+                                    pBeat++;
+                                  } else {
+                                    clearInterval(beginnerTimerRef.current);
+                                    setTimeout(() => {
+                                      setBeginnerPhase("result");
+                                    }, 600);
+                                  }
+                                }, ivMs);
+                              }, 1200);
+                            }
+                          }, ivMs);
+                        }}
+                        className="flex-1 bg-violet-600 hover:bg-violet-700 rounded-xl gap-2 py-3 font-bold"
+                      >
+                        <Play className="w-4 h-4 fill-current" /> Ver o Ritmo e Tentar
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* WATCH / PLAY phase — big bubble */}
+                {(beginnerPhase === "watch" || beginnerPhase === "play") && (
+                  <div className="text-center space-y-6">
+                    <div className={`text-sm font-semibold px-4 py-2 rounded-full inline-block ${
+                      beginnerPhase === "watch" ? "bg-amber-500/10 text-amber-400 border border-amber-500/20" : "bg-green-500/10 text-green-400 border border-green-500/20"
+                    }`}>
+                      {beginnerPhase === "watch" ? "👀 OBSERVE — aprenda o ritmo" : "👇 SUA VEZ — toque abaixo!"}
+                    </div>
+
+                    {/* BIG PULSING BUBBLE */}
+                    <div className="relative flex items-center justify-center my-6">
+                      <div
+                        className="rounded-full transition-all duration-75 flex items-center justify-center"
+                        style={{
+                          width: beginnerPulse ? 180 : 120,
+                          height: beginnerPulse ? 180 : 120,
+                          background: beginnerPulse
+                            ? "radial-gradient(circle, #7c3aed 0%, #3b82f6 60%, transparent 100%)"
+                            : "radial-gradient(circle, rgba(124,58,237,0.2) 0%, transparent 70%)",
+                          boxShadow: beginnerPulse ? "0 0 60px rgba(124,58,237,0.8), 0 0 120px rgba(59,130,246,0.4)" : "none",
+                        }}
+                      >
+                        <span className="text-3xl font-bold text-white select-none">
+                          {beginnerBeat >= 0 ? beginnerBeat + 1 : ""}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Pattern dots */}
+                    <div className="flex justify-center gap-2">
+                      {beginnerLesson.pattern.map((b, i) => (
+                        <div key={i}
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold transition-all ${
+                            i === beginnerBeat && b === 1 ? "bg-violet-500 scale-125 shadow-[0_0_16px_rgba(139,92,246,0.8)]" :
+                            i === beginnerBeat ? "bg-zinc-500 scale-110" :
+                            b === 1 ? "bg-violet-900/50 border border-violet-500/20" : "bg-zinc-800"
+                          }`}>
+                          {b === 1 ? "●" : "○"}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Feedback text */}
+                    {beginnerFeedback && (
+                      <div className="text-base font-bold text-yellow-300 animate-bounce">{beginnerFeedback}</div>
+                    )}
+
+                    {/* TAP button (play phase only) */}
+                    {beginnerPhase === "play" && (
+                      <button
+                        onClick={() => {
+                          if (beginnerBeat < 0 || beginnerBeat >= beginnerLesson.beats) return;
+                          const expected = beginnerBeatExpectedRef.current[beginnerBeat];
+                          const diff = Date.now() - expected;
+                          const absDiff = Math.abs(diff);
+                          const isTarget = beginnerLesson.pattern[beginnerBeat] === 1;
+                          playSound(520, "triangle", 0.08);
+                          let fb = "";
+                          let ok = false;
+                          if (isTarget) {
+                            if (absDiff <= beginnerLesson.tolerance * 0.4) { fb = "🎯 Perfeito!"; ok = true; }
+                            else if (absDiff <= beginnerLesson.tolerance * 0.7) { fb = "✅ Muito bom!"; ok = true; }
+                            else if (absDiff <= beginnerLesson.tolerance) { fb = diff < 0 ? "⬆️ Um pouco antes — quase!" : "⬇️ Um pouco depois — quase!"; ok = true; }
+                            else { fb = diff < 0 ? "⏩ Adiantado demais" : "⏪ Atrasado demais"; }
+                          } else {
+                            fb = "❌ Aqui não — espere o próximo ●";
+                          }
+                          setBeginnerFeedback(fb);
+                          setTimeout(() => setBeginnerFeedback(""), 900);
+                          const pts = ok ? (absDiff <= beginnerLesson.tolerance * 0.4 ? 100 : absDiff <= beginnerLesson.tolerance * 0.7 ? 70 : 40) : 0;
+                          setBeginnerScore(p => p + pts);
+                          setBeginnerTaps(p => [...p, { beat: beginnerBeat, diff, ok }]);
+                        }}
+                        className="w-full bg-gradient-to-r from-violet-600 to-blue-600 hover:opacity-90 active:scale-95 transition-all text-white font-bold py-6 rounded-2xl shadow-2xl shadow-violet-900/50 text-xl uppercase tracking-widest"
+                      >
+                        TAP! 👇
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* RESULT phase */}
+                {beginnerPhase === "result" && (() => {
+                  const totalTargets = beginnerLesson.pattern.filter(b => b === 1).length;
+                  const hits = beginnerTaps.filter(t => t.ok).length;
+                  const pct = totalTargets > 0 ? Math.round((hits / totalTargets) * 100) : 0;
+                  const passed = pct >= 50;
+                  if (passed && !completedLessons.includes(beginnerLesson.id)) {
+                    setCompletedLessons(p => [...p, beginnerLesson.id]);
+                    if (beginnerLesson.step < 5) {
+                      toast.success(`✅ Lição ${beginnerLesson.step} concluída! Próxima desbloqueada.`);
+                    } else {
+                      toast.success("🏆 Você completou todas as 5 lições! Agora vá para Exercícios!");
+                    }
+                  }
+                  return (
+                    <div className="text-center space-y-5">
+                      <div className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl ${
+                        passed ? "bg-green-500/20 border-2 border-green-500" : "bg-orange-500/20 border-2 border-orange-500"
+                      }`}>{passed ? "🎉" : "💪"}</div>
+                      <div>
+                        <h3 className="font-bold text-xl">{passed ? "Muito bem!" : "Continue tentando!"}</h3>
+                        <p className="text-zinc-400 text-sm mt-1">
+                          Você acertou {hits} de {totalTargets} batidas ({pct}%)
+                        </p>
+                        {!passed && <p className="text-zinc-500 text-xs mt-2">Precisa de 50% para avançar. Pratique mais!</p>}
+                      </div>
+                      {/* feedback per tap */}
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {beginnerTaps.map((t, i) => (
+                          <span key={i} className={`text-[10px] px-2 py-1 rounded-lg border font-mono ${
+                            t.ok ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-red-500/10 text-red-400 border-red-500/20"
+                          }`}>
+                            #{t.beat+1} {t.diff > 0 ? "+" : ""}{t.diff}ms
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex gap-3">
+                        <Button variant="outline" onClick={() => { setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0); setBeginnerBeat(-1); }}
+                          className="flex-1 border-white/10 text-white hover:bg-white/5 rounded-xl gap-2">
+                          <RotateCcw className="w-4 h-4" /> Tentar de Novo
+                        </Button>
+                        {passed && (
+                          <Button onClick={() => {
+                            const nextIdx = BEGINNER_LESSONS.findIndex(l => l.id === beginnerLesson.id) + 1;
+                            if (nextIdx < BEGINNER_LESSONS.length) {
+                              setBeginnerLesson(BEGINNER_LESSONS[nextIdx]);
+                              setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0); setBeginnerBeat(-1);
+                            } else {
+                              setBeginnerLesson(null);
+                            }
+                          }} className="flex-1 bg-violet-600 hover:bg-violet-700 rounded-xl gap-2">
+                            {beginnerLesson.step < 5 ? <><Zap className="w-4 h-4" /> Próxima Lição</> : <><Trophy className="w-4 h-4" /> Ver Conquistas</>}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ── EXERCISES TAB ─────────────────────────────────────────────────── */}
         {activeTab === "exercises" && (

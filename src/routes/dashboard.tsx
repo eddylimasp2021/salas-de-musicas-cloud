@@ -412,6 +412,38 @@ function Dashboard() {
 
         {/* MODULE GRID */}
         <h2 className="font-display text-xl font-bold mb-4 animate-slide-up" style={{ animationDelay: "0.2s" }}>Módulos da Plataforma</h2>
+
+        {/* 🥁 RHYTHM TRAINING HIGHLIGHT BANNER */}
+        <div className="mb-5 animate-slide-up" style={{ animationDelay: "0.22s" }}>
+          <Link
+            to="/tools/rhythm-training"
+            search={{ school: tenant?.slug }}
+            className="flex flex-col sm:flex-row items-center gap-5 p-5 rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-900/20 to-blue-900/10 hover:border-violet-400/60 hover:from-violet-900/30 transition-all group relative overflow-hidden block"
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-violet-600/5 to-blue-600/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="w-16 h-16 rounded-2xl bg-violet-500/20 flex items-center justify-center text-3xl shrink-0 group-hover:scale-110 transition-transform">
+              🥁
+            </div>
+            <div className="flex-1 text-center sm:text-left">
+              <div className="flex items-center justify-center sm:justify-start gap-2 mb-1">
+                <span className="font-display font-bold text-base">Treino de Ritmo</span>
+                <span className="text-[9px] font-bold bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">NOVO • INICIANTE</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Aprenda percepção rítmica do zero com 5 lições guiadas. Bolha visual, imitação de padrões e feedback em tempo real!
+              </p>
+              <div className="flex flex-wrap gap-3 mt-2 justify-center sm:justify-start">
+                {["🎓 Lição do Zero", "👀 Ver e Imitar", "🎯 Feedback Imediato", "📈 Exercícios Progressivos"].map(t => (
+                  <span key={t} className="text-[10px] text-violet-300 bg-violet-500/10 border border-violet-500/20 px-2 py-0.5 rounded-full">{t}</span>
+                ))}
+              </div>
+            </div>
+            <div className="shrink-0 text-violet-400 group-hover:translate-x-1 transition-transform">
+              <ArrowRight className="w-5 h-5" />
+            </div>
+          </Link>
+        </div>
+
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-10 animate-slide-up" style={{ animationDelay: "0.25s" }}>
           {tools.map((t) => (
             <Link to={t.path} search={{ school: tenant?.slug }} key={t.title} onClick={(e) => handleNavClick(e, t)} className="text-left glass-panel rounded-2xl p-5 hover:border-primary/40 hover:-translate-y-1 transition-all duration-300 group block relative overflow-hidden">
@@ -425,6 +457,7 @@ function Dashboard() {
             </Link>
           ))}
         </div>
+
 
         {/* BOTTOM WIDGETS ROW */}
         <div className="grid md:grid-cols-3 gap-6 animate-slide-up" style={{ animationDelay: "0.3s" }}>
