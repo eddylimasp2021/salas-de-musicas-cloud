@@ -10,6 +10,7 @@ import {
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { NotificationCenter } from "@/components/NotificationCenter";
 
 function NotFoundComponent() {
   return (
@@ -165,6 +166,10 @@ function RootComponent() {
       <div className="flex flex-col min-h-screen">
         <Outlet />
         <SonataFooter />
+      </div>
+      {/* Global floating notification bell — top-right corner */}
+      <div className="fixed top-4 right-4 z-[9999]">
+        <NotificationCenter />
       </div>
       <Toaster />
     </QueryClientProvider>

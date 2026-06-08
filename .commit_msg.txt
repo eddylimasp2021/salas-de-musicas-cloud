@@ -1,1 +1,1 @@
-feat: dashboard with bar charts, sparklines, revenue stats, upcoming events, pending payments, CSV export
+feat: notification center - global bell, realtime supabase, types, mark as read
