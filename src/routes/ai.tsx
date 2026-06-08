@@ -1,305 +1,290 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Sparkles, ArrowLeft, Mic, Trophy, Target, History, Play, Square, Award } from "lucide-react";
+import { Sparkles, ArrowLeft, Clock, PlayCircle, Target, Activity, Music, Dumbbell } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/ai")({
   validateSearch: (search: Record<string, unknown>): { school?: string } => {
     return { school: search.school as string | undefined };
   },
-  component: AIPage,
+  head: () => ({ meta: [{ title: "AI Practice Coach · Sonata" }] }),
+  component: AIPracticeCoachPage,
 });
 
-function AIPage() {
+type FocusArea = "misto" | "ritmo" | "repertorio" | "tecnica";
+
+type RoutineItem = {
+  id: string;
+  title: string;
+  duration: number; // in minutes
+  type: "warmup" | "rhythm" | "repertoire" | "technique";
+  icon: any;
+  color: string;
+  path: string;
+};
+
+function AIPracticeCoachPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   
-  const [tenant, setTenant] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<any>(null);
-  
-  // Gamification state
-  const [xp, setXp] = useState(0);
-  const [level, setLevel] = useState(1);
-  const [sessions, setSessions] = useState<any[]>([]);
+  const [timeAvailable, setTimeAvailable] = useState<number>(30);
+  const [focus, setFocus] = useState<FocusArea>("misto");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [routine, setRoutine] = useState<RoutineItem[] | null>(null);
 
-  // Practice state
-  const [isPracticing, setIsPracticing] = useState(false);
-  const [practiceTime, setPracticeTime] = useState(0);
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    setRoutine(null);
+    toast.loading("IA analisando seu perfil e montando o treino perfeito...", { id: "ai-gen" });
 
-  useEffect(() => {
-    fetchData();
-  }, [search.school]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate({ to: "/auth" }); return; }
-
-    let currentTenant = null;
-    if (search.school) {
-      const { data: t } = await supabase.from("tenants").select("*").eq("slug", search.school).maybeSingle();
-      currentTenant = t;
-    }
-
-    if (currentTenant) {
-      setTenant(currentTenant);
-      
-      // Fetch or create gamification profile
-      let { data: gamification } = await (supabase as any).from("gamification_profiles")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .eq("tenant_id", currentTenant.id)
-        .maybeSingle();
-
-      if (!gamification) {
-        // Create if doesn't exist
-        const { data: newGami } = await (supabase as any).from("gamification_profiles").insert([{
-          user_id: session.user.id,
-          tenant_id: currentTenant.id,
-          xp: 0,
-          level: 1
-        }]).select().single();
-        gamification = newGami;
-      }
-      
-      if (gamification) {
-        setXp(gamification.xp);
-        setLevel(gamification.level);
-      }
-
-      // Fetch past sessions
-      const { data: pastSessions } = await (supabase as any).from("ai_practice_sessions")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .eq("tenant_id", currentTenant.id)
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      if (pastSessions) setSessions(pastSessions);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isPracticing) {
-      interval = setInterval(() => setPracticeTime(t => t + 1), 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isPracticing]);
-
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-    const s = (seconds % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
-  };
-
-  const handleStopPractice = async () => {
-    setIsPracticing(false);
-    
-    if (practiceTime < 5) {
-      toast.error("Prática muito curta para análise!");
-      setPracticeTime(0);
-      return;
-    }
-
-    toast.loading("IA Sonata analisando sua performance...", { id: "analysis" });
-    
-    // Simulate AI processing delay
+    // Simulate AI generation delay
     await new Promise(r => setTimeout(r, 2000));
 
-    // Generate random AI feedback
-    const feedbacks = [
-      "Ótima afinação! Tente manter o tempo um pouco mais constante nas passagens rápidas.",
-      "Você manteve um ritmo perfeito. A articulação das notas também melhorou bastante.",
-      "Notei uma leve hesitação na mudança de acordes. Continue praticando as transições lentas.",
-      "Excelente dinâmica! A expressividade musical está muito presente."
-    ];
-    const randomFeedback = feedbacks[Math.floor(Math.random() * feedbacks.length)];
-    const score = Math.floor(Math.random() * 20) + 80; // 80 to 100
-    const earnedXp = Math.floor(practiceTime * 1.5) + score; // Base XP formula
+    // Basic logic to split time
+    let items: RoutineItem[] = [];
+    
+    // Always 5 mins warmup
+    const warmupTime = 5;
+    let remainingTime = timeAvailable - warmupTime;
+    
+    items.push({
+      id: "1",
+      title: "Afinação e Aquecimento Articular",
+      duration: warmupTime,
+      type: "warmup",
+      icon: Activity,
+      color: "bg-teal-500",
+      path: "/tools/tuner"
+    });
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session && tenant) {
-      // Save session
-      const { data: newSession } = await (supabase as any).from("ai_practice_sessions").insert([{
-        user_id: session.user.id,
-        tenant_id: tenant.id,
-        duration_minutes: Math.ceil(practiceTime / 60),
-        ai_feedback: randomFeedback,
-        score: score
-      }]).select().single();
-
-      if (newSession) setSessions([newSession, ...sessions]);
-
-      // Update XP
-      const newXp = xp + earnedXp;
-      const newLevel = Math.floor(newXp / 500) + 1; // 500 XP per level
-      
-      await (supabase as any).from("gamification_profiles").update({
-        xp: newXp,
-        level: newLevel
-      }).eq("user_id", session.user.id).eq("tenant_id", tenant.id);
-
-      setXp(newXp);
-      if (newLevel > level) {
-        setLevel(newLevel);
-        toast.success(`Subiu para o Nível ${newLevel}! Parabéns!`, { id: "analysis", duration: 5000 });
-      } else {
-        toast.success(`Análise concluída! +${earnedXp} XP ganhos.`, { id: "analysis" });
+    if (focus === "misto") {
+      const rhythmTime = Math.floor(remainingTime * 0.4);
+      const repTime = remainingTime - rhythmTime;
+      items.push({
+        id: "2",
+        title: "Percepção Rítmica (Lição Pendente)",
+        duration: rhythmTime,
+        type: "rhythm",
+        icon: Target,
+        color: "bg-violet-500",
+        path: "/tools/rhythm-training"
+      });
+      items.push({
+        id: "3",
+        title: "Revisão de Repertório (Smart Player)",
+        duration: repTime,
+        type: "repertoire",
+        icon: Music,
+        color: "bg-amber-500",
+        path: "/tools/smart-player"
+      });
+    } else if (focus === "ritmo") {
+      items.push({
+        id: "2",
+        title: "Treino Extensivo de Ritmo e Precisão",
+        duration: remainingTime,
+        type: "rhythm",
+        icon: Target,
+        color: "bg-violet-500",
+        path: "/tools/rhythm-training"
+      });
+    } else if (focus === "repertorio") {
+      items.push({
+        id: "2",
+        title: "Leitura à Primeira Vista e Repertório",
+        duration: remainingTime,
+        type: "repertoire",
+        icon: Music,
+        color: "bg-amber-500",
+        path: "/tools/smart-player"
+      });
+    } else if (focus === "tecnica") {
+      const techTime = Math.floor(remainingTime * 0.7);
+      const repTime = remainingTime - techTime;
+      items.push({
+        id: "2",
+        title: "Exercícios de Velocidade com Metrônomo",
+        duration: techTime,
+        type: "technique",
+        icon: Dumbbell,
+        color: "bg-indigo-500",
+        path: "/tools/metronome"
+      });
+      if (repTime > 0) {
+        items.push({
+          id: "3",
+          title: "Aplicação Prática no Repertório",
+          duration: repTime,
+          type: "repertoire",
+          icon: Music,
+          color: "bg-amber-500",
+          path: "/tools/smart-player"
+        });
       }
     }
-    setPracticeTime(0);
+
+    setRoutine(items);
+    setIsGenerating(false);
+    toast.success("Rotina Gerada com Sucesso!", { id: "ai-gen" });
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="text-muted-foreground">Iniciando IA Musical...</div></div>;
-
-  const xpProgress = (xp % 500) / 500 * 100;
-
   return (
-    <div className="min-h-screen bg-muted/20 pb-20">
-      <header className="border-b bg-background sticky top-0 z-40">
+    <div className="min-h-screen bg-background pb-20">
+      <header className="border-b border-border/50 backdrop-blur-xl sticky top-0 z-40 bg-background/60">
         <div className="mx-auto max-w-5xl px-4 py-4 flex items-center gap-4">
-          <Link to="/dashboard" search={{ school: tenant?.slug }}>
-            <Button variant="ghost" size="icon" className="rounded-full"><ArrowLeft className="h-5 w-5" /></Button>
-          </Link>
+          <button onClick={() => navigate({ to: "/dashboard", search: { school: search.school } })} className="text-zinc-400 hover:text-white transition-colors">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary">
-              <Sparkles className="h-5 w-5 text-primary-foreground" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600">
+              <Sparkles className="h-5 w-5 text-white" />
             </div>
-            <span className="font-display text-lg font-bold">Sonata AI & Gamificação</span>
+            <span className="font-display text-lg font-bold">AI Practice Coach</span>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-12">
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid md:grid-cols-2 gap-10 items-start">
           
-          {/* Left Column: Gamification Stats */}
-          <div className="space-y-6">
-            <Card className="border-primary/20 bg-gradient-to-br from-background to-primary/5">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-amber-500" /> Seu Progresso
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center mb-6 mt-2">
-                  <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 border-4 border-primary text-primary font-display text-3xl font-bold shadow-[0_0_15px_rgba(var(--primary),0.3)]">
-                    {level}
-                  </div>
-                  <div className="mt-2 font-semibold uppercase tracking-widest text-xs text-muted-foreground">Nível Musical</div>
-                </div>
-                
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="font-medium text-muted-foreground">XP Total</span>
-                    <span className="font-bold">{xp} / {(level) * 500}</span>
-                  </div>
-                  <Progress value={xpProgress} className="h-2" />
-                  <p className="text-[10px] text-center text-muted-foreground">Faltam {500 - (xp % 500)} XP para o próximo nível</p>
-                </div>
-              </CardContent>
-            </Card>
+          {/* Left Column: Form */}
+          <div className="space-y-8 animate-slide-up">
+            <div>
+              <h1 className="text-4xl font-display font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-indigo-400 mb-4">
+                O que vamos treinar hoje?
+              </h1>
+              <p className="text-zinc-400 text-lg">
+                Diga quanto tempo você tem e eu monto a rotina perfeita cruzando as ferramentas da plataforma.
+              </p>
+            </div>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Conquistas Recentes</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3 p-2 rounded-lg bg-muted/50">
-                    <Award className="w-8 h-8 text-amber-400" />
-                    <div>
-                      <div className="text-sm font-semibold">Primeiros Passos</div>
-                      <div className="text-xs text-muted-foreground">Realizou sua primeira prática</div>
-                    </div>
+            <Card className="bg-[#0b0f26] border-white/5 shadow-2xl">
+              <CardContent className="p-8 space-y-8">
+                
+                {/* Tempo */}
+                <div className="space-y-4">
+                  <label className="text-sm font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2">
+                    <Clock className="w-4 h-4" /> Tempo Disponível
+                  </label>
+                  <div className="grid grid-cols-4 gap-3">
+                    {[15, 30, 45, 60].map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => setTimeAvailable(t)}
+                        className={cn(
+                          "py-3 rounded-xl font-bold transition-all border",
+                          timeAvailable === t 
+                            ? "bg-purple-600 border-purple-500 text-white shadow-[0_0_15px_rgba(147,51,234,0.4)]" 
+                            : "bg-white/5 border-white/5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                        )}
+                      >
+                        {t}m
+                      </button>
+                    ))}
                   </div>
-                  {level >= 2 && (
-                    <div className="flex items-center gap-3 p-2 rounded-lg bg-muted/50">
-                      <Target className="w-8 h-8 text-blue-400" />
-                      <div>
-                        <div className="text-sm font-semibold">Consistente</div>
-                        <div className="text-xs text-muted-foreground">Chegou ao Nível 2</div>
-                      </div>
-                    </div>
-                  )}
                 </div>
+
+                {/* Foco */}
+                <div className="space-y-4">
+                  <label className="text-sm font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2">
+                    <Target className="w-4 h-4" /> Foco Principal
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { id: "misto", label: "Misto / Equilibrado" },
+                      { id: "ritmo", label: "Percepção Rítmica" },
+                      { id: "repertorio", label: "Repertório (Músicas)" },
+                      { id: "tecnica", label: "Técnica / Velocidade" }
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => setFocus(f.id as FocusArea)}
+                        className={cn(
+                          "py-4 px-4 rounded-xl font-bold transition-all border text-left flex items-center justify-between",
+                          focus === f.id 
+                            ? "bg-indigo-600 border-indigo-500 text-white shadow-[0_0_15px_rgba(79,70,229,0.4)]" 
+                            : "bg-white/5 border-white/5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                        )}
+                      >
+                        {f.label}
+                        {focus === f.id && <div className="w-2 h-2 rounded-full bg-white animate-pulse" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <Button 
+                  onClick={handleGenerate} 
+                  disabled={isGenerating}
+                  className="w-full h-14 text-lg font-bold bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-90 transition-opacity rounded-xl"
+                >
+                  {isGenerating ? "Criando Rotina Inteligente..." : "Gerar Treino Mágico"}
+                </Button>
               </CardContent>
             </Card>
           </div>
 
-          {/* Right Column: AI Practice */}
-          <div className="md:col-span-2 space-y-6">
-            <Card className="border-2 shadow-lg relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none" />
-              <CardHeader>
-                <CardTitle className="font-display text-2xl flex items-center gap-2">
-                  <Mic className="w-6 h-6 text-primary" /> Estúdio de Prática Inteligente
-                </CardTitle>
-                <CardDescription>
-                  Toque seu instrumento. A Sonata AI vai ouvir, analisar sua performance e conceder XP!
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center justify-center py-10">
-                <div className={`text-6xl font-display font-bold tabular-nums mb-8 transition-colors ${isPracticing ? 'text-primary' : 'text-foreground'}`}>
-                  {formatTime(practiceTime)}
-                </div>
-                
-                {isPracticing ? (
-                  <div className="flex flex-col items-center">
-                    <div className="flex gap-1 mb-8 h-12 items-center">
-                      {[1,2,3,4,5,6,7].map(i => (
-                        <div key={i} className="w-2 bg-primary rounded-full animate-pulse" style={{ height: `${Math.random() * 100}%`, animationDelay: `${i * 0.1}s` }} />
-                      ))}
-                    </div>
-                    <Button size="lg" variant="destructive" onClick={handleStopPractice} className="rounded-full h-14 px-8 text-lg font-bold shadow-lg shadow-destructive/20 animate-in fade-in zoom-in">
-                      <Square className="w-5 h-5 mr-2 fill-current" /> Finalizar e Analisar
-                    </Button>
-                  </div>
-                ) : (
-                  <Button size="lg" onClick={() => setIsPracticing(true)} className="rounded-full h-14 px-8 text-lg font-bold shadow-lg shadow-primary/20">
-                    <Play className="w-5 h-5 mr-2 fill-current" /> Iniciar Prática Guiada
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-
-            <div>
-              <h3 className="font-display font-bold text-lg mb-4 flex items-center gap-2">
-                <History className="w-5 h-5" /> Histórico de Feedbacks da IA
-              </h3>
-              <div className="space-y-4">
-                {sessions.length === 0 ? (
-                  <div className="text-center p-8 border border-dashed rounded-xl text-muted-foreground">
-                    Você ainda não tem sessões analisadas.
-                  </div>
-                ) : (
-                  sessions.map(session => (
-                    <Card key={session.id} className="bg-background">
-                      <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row gap-4">
-                        <div className="flex-shrink-0 text-center sm:text-left">
-                          <div className="text-3xl font-display font-bold text-primary">{session.score}</div>
-                          <div className="text-[10px] uppercase font-bold text-muted-foreground">Score</div>
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm text-foreground/90 italic">"{session.ai_feedback}"</p>
-                          <div className="mt-2 text-xs text-muted-foreground flex gap-3">
-                            <span>⏱ {session.duration_minutes} min</span>
-                            <span>📅 {new Date(session.created_at).toLocaleDateString('pt-BR')}</span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
-                )}
+          {/* Right Column: Routine Timeline */}
+          <div className="relative">
+            {!routine && !isGenerating && (
+              <div className="h-full min-h-[400px] border-2 border-dashed border-white/10 rounded-3xl flex flex-col items-center justify-center text-center p-8 text-zinc-500">
+                <Sparkles className="w-12 h-12 mb-4 opacity-20" />
+                <p>Configure seu treino ao lado e<br/>veja a mágica acontecer aqui.</p>
               </div>
-            </div>
+            )}
+
+            {isGenerating && (
+              <div className="h-full min-h-[400px] border border-white/5 bg-[#0b0f26] rounded-3xl flex flex-col items-center justify-center p-8">
+                <div className="w-16 h-16 relative mb-6">
+                  <div className="absolute inset-0 rounded-full border-t-2 border-purple-500 animate-spin" />
+                  <div className="absolute inset-2 rounded-full border-r-2 border-indigo-500 animate-spin animation-delay-150" />
+                  <Sparkles className="absolute inset-0 m-auto w-6 h-6 text-purple-400 animate-pulse" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">Analisando seu perfil...</h3>
+                <p className="text-zinc-500 text-sm text-center">Buscando aulas pendentes e pontos fracos no seu histórico.</p>
+              </div>
+            )}
+
+            {routine && !isGenerating && (
+              <div className="animate-slide-up bg-[#0b0f26] border border-white/5 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
+                
+                <h3 className="text-2xl font-display font-bold text-white mb-8 flex items-center gap-3">
+                  Sua Playlist de Hoje <span className="bg-white/10 text-xs px-3 py-1 rounded-full text-zinc-300 font-sans tracking-widest uppercase">{timeAvailable} min</span>
+                </h3>
+
+                <div className="space-y-6 relative before:absolute before:inset-0 before:ml-[1.4rem] before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-white/10 before:to-transparent">
+                  {routine.map((item, index) => {
+                    const Icon = item.icon;
+                    return (
+                      <div key={item.id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                        {/* Timeline Marker */}
+                        <div className={cn("flex items-center justify-center w-10 h-10 rounded-full border-4 border-[#0b0f26] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10", item.color)}>
+                          <Icon className="w-4 h-4 text-white" />
+                        </div>
+                        
+                        {/* Content Card */}
+                        <div className="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className={cn("text-xs font-bold px-2 py-0.5 rounded-md text-white uppercase tracking-wider", item.color)}>
+                              {item.duration} min
+                            </span>
+                          </div>
+                          <h4 className="font-bold text-base text-zinc-200 mb-4">{item.title}</h4>
+                          
+                          <Button onClick={() => navigate({ to: item.path, search: { school: search.school } })} className="w-full bg-white/10 hover:bg-white/20 text-white gap-2 h-10 rounded-xl">
+                            <PlayCircle className="w-4 h-4" /> Iniciar Etapa
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
         </div>

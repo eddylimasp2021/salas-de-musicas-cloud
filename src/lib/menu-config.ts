@@ -19,7 +19,7 @@ export type MenuItem = {
 
 export const MENU_ITEMS: MenuItem[] = [
   { icon: Mic2, title: "Studio ao vivo", desc: "Aulas em vídeo HD e áudio de baixa latência", path: "/studio", color: "bg-red-500/10 text-red-400", badge: "AO VIVO", roles: ["student", "teacher", "admin"], requiresSchool: true },
-  { icon: Sparkles, title: "IA Musical", desc: "Gamificação e análise de prática", path: "/ai", color: "bg-purple-500/10 text-purple-400", roles: ["student", "teacher", "admin"], requiresSchool: true },
+  { icon: Sparkles, title: "Practice Coach", desc: "Rotinas de treino geradas por IA", path: "/ai", color: "bg-purple-500/10 text-purple-400", badge: "PREMIUM", roles: ["student", "teacher", "admin"], requiresSchool: true },
   { icon: BookOpen, title: "Cursos Gravados", desc: "Vídeo-aulas e materiais", path: "/courses", color: "bg-blue-500/10 text-blue-400", roles: ["student", "teacher", "admin"], requiresSchool: true },
   { icon: Calendar, title: "Agenda", desc: "Aulas e chamadas em grupo", path: "/calendar", color: "bg-cyan-500/10 text-cyan-400", roles: ["student", "teacher", "admin"], requiresSchool: true },
   { icon: Users2, title: "Comunidade", desc: "Feed, curtidas e comentários", path: "/community", color: "bg-pink-500/10 text-pink-400", roles: ["student", "teacher", "admin"], requiresSchool: true },
