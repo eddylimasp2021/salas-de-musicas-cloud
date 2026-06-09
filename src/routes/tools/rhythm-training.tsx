@@ -568,6 +568,9 @@ function RhythmTrainingPage() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space") { 
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
         e.preventDefault(); 
         if (activeTab === "beginner" && beginnerPhase === "play") {
           handleBeginnerTap();
@@ -576,8 +579,27 @@ function RhythmTrainingPage() {
         }
       }
     };
+
+    const handlePointerDown = (e: TouchEvent | MouseEvent) => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      if (activeTab === "beginner" && beginnerPhase === "play") {
+        e.preventDefault();
+        handleBeginnerTap();
+      } else if (gameState === "playing") {
+        e.preventDefault();
+        handleUserTap(); 
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("touchstart", handlePointerDown as EventListener, { passive: false });
+    window.addEventListener("mousedown", handlePointerDown as EventListener);
+    
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("touchstart", handlePointerDown as EventListener);
+      window.removeEventListener("mousedown", handlePointerDown as EventListener);
+    };
   }, [handleUserTap, handleBeginnerTap, activeTab, beginnerPhase, gameState]);
 
   // ── Beginner Flow ────────────────────────────────────────────────────────
