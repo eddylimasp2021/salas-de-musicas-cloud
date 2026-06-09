@@ -493,6 +493,9 @@ function RhythmTrainingPage() {
           if (userBeat < 8) {
             setCurrentBeatIndex(userBeat);
             playSound(440, "sine", 0.02);
+            if (isDemoRef.current && exercise.pattern[userBeat] === 1) {
+              setTimeout(handleUserTap, 50);
+            }
             userBeat++;
           } else {
             clearInterval(gameTimerRef.current);
