@@ -123,8 +123,8 @@ function Dashboard() {
           supabase.from("tenant_members").select("user_id, created_at").eq("tenant_id", currentTenant.id),
           (supabase as any).from("courses").select("id").eq("tenant_id", currentTenant.id).eq("is_published", true),
           supabase.from("subscriptions").select("id, created_at").eq("tenant_id", currentTenant.id).eq("status", "active"),
-          supabase.from("payments").select("amount, created_at, status, user_id, products:product_id(name)").eq("tenant_id", currentTenant.id).order("created_at", { ascending: false }).limit(50),
-          supabase.from("calendar_events").select("id, title, start_time, end_time, type").eq("tenant_id", currentTenant.id).gte("start_time", new Date().toISOString()).order("start_time").limit(5),
+          (supabase as any).from("payments").select("amount, created_at, status, user_id, products:product_id(name)").eq("tenant_id", currentTenant.id).order("created_at", { ascending: false }).limit(50),
+          (supabase as any).from("calendar_events").select("id, title, start_time, end_time, type").eq("tenant_id", currentTenant.id).gte("start_time", new Date().toISOString()).order("start_time").limit(5),
         ]).then(async ([membersRes, coursesRes, subsRes, paymentsRes, eventsRes]) => {
           if (!mounted) return;
 
@@ -151,9 +151,9 @@ function Dashboard() {
           }
 
           // Revenue from payments
-          const payments = paymentsRes.data || [];
-          const totalRevenue = payments.filter(p => p.status === "succeeded").reduce((s, p) => s + Number(p.amount), 0);
-          const pending = payments.filter(p => ["pending", "processing"].includes(p.status));
+          const payments: any[] = paymentsRes.data || [];
+          const totalRevenue = payments.filter((p: any) => p.status === "succeeded").reduce((s: any, p: any) => s + Number(p.amount), 0);
+          const pending = payments.filter((p: any) => ["pending", "processing"].includes(p.status));
 
           // Weekly new students (last 7 days buckets)
           const now = Date.now();
@@ -165,14 +165,14 @@ function Dashboard() {
 
           // Weekly revenue (last 7 days)
           const weekRev = Array(7).fill(0);
-          payments.filter(p => p.status === "succeeded").forEach(p => {
+          payments.filter((p: any) => p.status === "succeeded").forEach((p: any) => {
             const daysAgo = Math.floor((now - new Date(p.created_at).getTime()) / 86400000);
             if (daysAgo < 7) weekRev[6 - daysAgo] += Number(p.amount);
           });
 
           // Recent activity feed
           const activity = [
-            ...payments.slice(0, 5).map(p => ({
+            ...payments.slice(0, 5).map((p: any) => ({
               type: p.status === "succeeded" ? "payment_ok" : "payment_fail",
               text: `Pagamento de ${p.products?.name || "plano"} ${p.status === "succeeded" ? "aprovado" : "falhou"}`,
               date: p.created_at,

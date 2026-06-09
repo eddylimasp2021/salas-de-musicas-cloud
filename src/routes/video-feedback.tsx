@@ -56,11 +56,11 @@ function VideoFeedbackPage() {
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
       setSessionUser(session.user);
-      const { data: profile } = await supabase.from("profiles").select("role").eq("id", session.user.id).single();
-      if (profile?.role) setRole(profile.role);
+      const { data: userRole } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).maybeSingle();
+      if (userRole?.role) setRole(userRole.role);
       
       // Fetch submissions
-      const { data: vids } = await supabase
+      const { data: vids } = await (supabase as any)
         .from("video_reviews")
         .select("*")
         .order("created_at", { ascending: false });
@@ -144,7 +144,7 @@ function VideoFeedbackPage() {
       const { data: { publicUrl } } = supabase.storage.from("videos").getPublicUrl(fileName);
       
       // 2. Insert into DB
-      const { error: dbError } = await supabase.from("video_reviews").insert({
+      const { error: dbError } = await (supabase as any).from("video_reviews").insert({
         student_id: sessionUser.id,
         title: `Prática de ${new Date().toLocaleDateString()}`,
         video_url: publicUrl,
@@ -177,7 +177,7 @@ function VideoFeedbackPage() {
         await supabase.storage.from("videos").remove([fileName]);
       }
       
-      const { error } = await supabase.from("video_reviews").delete().eq("id", id);
+      const { error } = await (supabase as any).from("video_reviews").delete().eq("id", id);
       if (error) throw error;
       
       toast.success("Vídeo excluído.");
@@ -215,14 +215,14 @@ function VideoFeedbackPage() {
     setNewComment("");
     
     // Save to DB
-    await supabase.from("video_reviews").update({ comments: updatedComments }).eq("id", activeReview.id);
+    await (supabase as any).from("video_reviews").update({ comments: updatedComments }).eq("id", activeReview.id);
     
     reviewVideoRef.current.play(); // Auto resume after comment
   };
 
   const markAsReviewed = async () => {
     if (!activeReview) return;
-    const { error } = await supabase.from("video_reviews").update({ status: "reviewed" }).eq("id", activeReview.id);
+    const { error } = await (supabase as any).from("video_reviews").update({ status: "reviewed" }).eq("id", activeReview.id);
     if (!error) {
       toast.success("Marcado como corrigido!");
       setActiveReview({ ...activeReview, status: "reviewed" });

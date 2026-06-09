@@ -51,12 +51,7 @@ function SmartPlayerPage() {
     // 2. Setup Synth and Audio Controls
     if (abcjs.synth.supportsAudio()) {
       const synth = new abcjs.synth.SynthController();
-      synth.load("#audio-controls", {
-        displayRestart: true,
-        displayPlay: true,
-        displayProgress: true,
-        displayWarp: true,
-      }, {
+      synth.load("#audio-controls", null, {
         displayLoop: true,
         displayRestart: true,
         displayPlay: true,
