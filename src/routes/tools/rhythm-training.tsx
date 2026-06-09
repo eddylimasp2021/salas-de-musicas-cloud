@@ -494,7 +494,7 @@ function RhythmTrainingPage() {
             setCurrentBeatIndex(userBeat);
             playSound(440, "sine", 0.02);
             if (isDemoRef.current && exercise.pattern[userBeat] === 1) {
-              setTimeout(handleUserTap, 50);
+              setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })), 50);
             }
             userBeat++;
           } else {
@@ -619,7 +619,7 @@ function RhythmTrainingPage() {
               const isActive = beginnerLesson.pattern[pBeat] === 1;
               if (isActive) { 
                 setBeginnerPulse(true); playSound(440, "sine", 0.04); 
-                if (isDemoRef.current) setTimeout(handleBeginnerTap, 50);
+                if (isDemoRef.current) setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })), 50);
               }
               setTimeout(() => setBeginnerPulse(false), ivMs * 0.3);
               pBeat++;
