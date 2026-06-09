@@ -34,6 +34,7 @@ export function GeniusMode() {
   const countdownRef = useRef(0);
   const lastBeatTimeRef = useRef(0);
   const expectedBeatTimesRef = useRef<number[]>([]);
+  const isDemoRef = useRef(false);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -71,7 +72,8 @@ export function GeniusMode() {
     playSound(isAccent ? 1200 : 800, "square", 0.05);
   };
 
-  const startGame = () => {
+  const startGame = (isDemo = false) => {
+    isDemoRef.current = isDemo;
     initAudio();
     const firstPad = Math.floor(Math.random() * 4);
     setSequence([firstPad]);
@@ -133,6 +135,19 @@ export function GeniusMode() {
         const intervalMs = (60 / bpm) * 1000;
         const now = Date.now();
         expectedBeatTimesRef.current = Array.from({ length: seq.length }).map((_, i) => now + (i + 1) * intervalMs);
+
+        if (isDemoRef.current) {
+          expectedBeatTimesRef.current.forEach((time, index) => {
+            const padId = seq[index];
+            // Simulate perfect click just 50ms after the exact expected beat
+            const delay = time - now + 50; 
+            setTimeout(() => {
+              if (phaseRef.current === "play" && isDemoRef.current) {
+                handlePadClick(padId);
+              }
+            }, delay);
+          });
+        }
       }
     } else if (currentPhase === "play") {
       // In play phase, the metronome just ticks.
@@ -341,13 +356,24 @@ export function GeniusMode() {
           <div className="text-zinc-500 font-display font-black tracking-widest text-lg md:text-xl mb-2 drop-shadow-md">GENIUS</div>
           
           {phase === "idle" || phase === "gameover" ? (
-            <Button 
-              onClick={startGame}
-              size="lg"
-              className="rounded-full w-16 h-16 md:w-20 md:h-20 bg-red-600 hover:bg-red-500 border-4 border-zinc-900 shadow-[0_0_15px_rgba(220,38,38,0.5)] flex items-center justify-center"
-            >
-              <Play className="w-8 h-8 md:w-10 md:h-10 text-white ml-1" fill="currentColor" />
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => startGame(false)}
+                size="lg"
+                className="rounded-full w-14 h-14 md:w-16 md:h-16 bg-red-600 hover:bg-red-500 border-4 border-zinc-900 shadow-[0_0_15px_rgba(220,38,38,0.5)] flex items-center justify-center"
+              >
+                <Play className="w-6 h-6 md:w-8 md:h-8 text-white ml-1" fill="currentColor" />
+              </Button>
+              <Button 
+                onClick={() => startGame(true)}
+                title="Demonstração Automática"
+                variant="outline"
+                size="lg"
+                className="rounded-full w-14 h-14 md:w-16 md:h-16 bg-zinc-800 hover:bg-zinc-700 border-4 border-zinc-900 shadow-[0_0_15px_rgba(255,255,255,0.1)] flex items-center justify-center text-xl md:text-2xl"
+              >
+                🤖
+              </Button>
+            </div>
           ) : (
             <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-zinc-900/50 border-4 border-zinc-900 flex items-center justify-center animate-pulse">
               <Volume2 className="w-8 h-8 text-zinc-500" />
