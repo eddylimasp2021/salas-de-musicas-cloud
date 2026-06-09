@@ -527,13 +527,50 @@ function RhythmTrainingPage() {
     setGameScore((prev) => prev + points);
   }, [gameState, currentBeatIndex, taps, activeExercise]);
 
+  const handleBeginnerTap = useCallback(() => {
+    if (beginnerPhase !== "play" || !beginnerLesson) return;
+    const curBeat = beginnerBeatRef.current;
+    if (curBeat < 0 || curBeat >= beginnerLesson.beats) return;
+    const expected = beginnerBeatExpectedRef.current[curBeat];
+    if (!expected) return; // beat not yet fired
+    
+    if (beginnerTaps.some((t) => t.beat === curBeat)) return;
+
+    const diff = Date.now() - expected;
+    const absDiff = Math.abs(diff);
+    const isTarget = beginnerLesson.pattern[curBeat] === 1;
+    playSound(520, "triangle", 0.08);
+    let fb = "";
+    let ok = false;
+    if (isTarget) {
+      if (absDiff <= beginnerLesson.tolerance * 0.35) { fb = "🎯 Perfeito!"; ok = true; }
+      else if (absDiff <= beginnerLesson.tolerance * 0.65) { fb = "✅ Muito bom!"; ok = true; }
+      else if (absDiff <= beginnerLesson.tolerance) { fb = diff < 0 ? "⬆️ Um pouco antes — quase!" : "⬇️ Um pouco depois — quase!"; ok = true; }
+      else { fb = diff < 0 ? "⏩ Adiantado demais" : "⏪ Atrasado demais"; }
+    } else {
+      fb = "❌ Aqui não — espere o próximo ●";
+    }
+    setBeginnerFeedback(fb);
+    setTimeout(() => setBeginnerFeedback(""), 1000);
+    const pts = ok ? (absDiff <= beginnerLesson.tolerance * 0.35 ? 100 : absDiff <= beginnerLesson.tolerance * 0.65 ? 70 : 40) : 0;
+    setBeginnerScore((p) => p + pts);
+    setBeginnerTaps((p) => [...p, { beat: curBeat, diff, ok }]);
+  }, [beginnerPhase, beginnerLesson, beginnerTaps]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space") { e.preventDefault(); handleUserTap(); }
+      if (e.code === "Space") { 
+        e.preventDefault(); 
+        if (activeTab === "beginner" && beginnerPhase === "play") {
+          handleBeginnerTap();
+        } else if (gameState === "playing") {
+          handleUserTap(); 
+        }
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleUserTap]);
+  }, [handleUserTap, handleBeginnerTap, activeTab, beginnerPhase, gameState]);
 
   // ── Close game ─────────────────────────────────────────────────────────────
   const closeTraining = () => {
@@ -925,32 +962,7 @@ function RhythmTrainingPage() {
                     {/* TAP button (play phase only) */}
                     {beginnerPhase === "play" && (
                       <button
-                        onClick={() => {
-                          // Use ref to avoid stale closure on current beat
-                          const curBeat = beginnerBeatRef.current;
-                          if (curBeat < 0 || curBeat >= beginnerLesson.beats) return;
-                          const expected = beginnerBeatExpectedRef.current[curBeat];
-                          if (!expected) return; // beat not yet fired
-                          const diff = Date.now() - expected;
-                          const absDiff = Math.abs(diff);
-                          const isTarget = beginnerLesson.pattern[curBeat] === 1;
-                          playSound(520, "triangle", 0.08);
-                          let fb = "";
-                          let ok = false;
-                          if (isTarget) {
-                            if (absDiff <= beginnerLesson.tolerance * 0.35) { fb = "🎯 Perfeito!"; ok = true; }
-                            else if (absDiff <= beginnerLesson.tolerance * 0.65) { fb = "✅ Muito bom!"; ok = true; }
-                            else if (absDiff <= beginnerLesson.tolerance) { fb = diff < 0 ? "⬆️ Um pouco antes — quase!" : "⬇️ Um pouco depois — quase!"; ok = true; }
-                            else { fb = diff < 0 ? "⏩ Adiantado demais" : "⏪ Atrasado demais"; }
-                          } else {
-                            fb = "❌ Aqui não — espere o próximo ●";
-                          }
-                          setBeginnerFeedback(fb);
-                          setTimeout(() => setBeginnerFeedback(""), 1000);
-                          const pts = ok ? (absDiff <= beginnerLesson.tolerance * 0.35 ? 100 : absDiff <= beginnerLesson.tolerance * 0.65 ? 70 : 40) : 0;
-                          setBeginnerScore(p => p + pts);
-                          setBeginnerTaps(p => [...p, { beat: curBeat, diff, ok }]);
-                        }}
+                        onClick={handleBeginnerTap}
                         className="w-full bg-gradient-to-r from-violet-600 to-blue-600 hover:opacity-90 active:scale-95 transition-all text-white font-bold py-6 rounded-2xl shadow-2xl shadow-violet-900/50 text-xl uppercase tracking-widest"
                       >
                         TAP! 👇
