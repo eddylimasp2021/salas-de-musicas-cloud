@@ -29,7 +29,10 @@ import {
   Target,
   TrendingUp,
   Award,
+  Gamepad2,
 } from "lucide-react";
+
+import { GeniusMode } from "@/components/tools/genius-mode";
 
 // ── Beginner Lessons ─────────────────────────────────────────────────────────
 const BEGINNER_LESSONS = [
@@ -245,7 +248,7 @@ function RhythmTrainingPage() {
   const [tenant, setTenant] = useState<any>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats">("beginner");
+  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats" | "genius">("beginner");
 
   // ── Beginner mode state ───────────────────────────────────────────────────
   const [beginnerLesson, setBeginnerLesson] = useState<typeof BEGINNER_LESSONS[0] | null>(null);
@@ -724,6 +727,7 @@ function RhythmTrainingPage() {
           {[
             { id: "beginner", label: "🎓 Iniciante", icon: HelpCircle },
             { id: "exercises", label: "Exercícios", icon: Music },
+            { id: "genius", label: "Genius 3D", icon: Gamepad2 },
             { id: "challenge", label: "Desafio", icon: Zap },
             { id: "history", label: "Histórico", icon: Clock },
             { id: "stats", label: "Conquistas", icon: Trophy },
@@ -1429,6 +1433,7 @@ function RhythmTrainingPage() {
             </Card>
           </div>
         )}
+      {activeTab === "genius" && <GeniusMode />}
       </main>
 
       {/* ── GAME OVERLAY ──────────────────────────────────────────────────────── */}
@@ -1549,7 +1554,7 @@ function RhythmTrainingPage() {
             )}
 
             {/* ── FINISHED phase ── */}
-            {gameState === "finished" && (
+            {gameState === "finished" && activeTab !== "genius" && (
               <div className="py-4 text-center space-y-5 relative z-10">
                 <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto border ${gameAccuracy >= 80 ? "bg-violet-500/20 border-violet-500/40 text-violet-400" : "bg-orange-500/10 border-orange-500/30 text-orange-400"}`}>
                   <Trophy className="w-8 h-8" />
