@@ -35,7 +35,7 @@ function MetronomePage() {
 
   const playClick = (time: number, isDownbeat: boolean) => {
     if (!audioContextRef.current) return;
-    
+
     const osc = audioContextRef.current.createOscillator();
     const gainNode = audioContextRef.current.createGain();
 
@@ -44,7 +44,7 @@ function MetronomePage() {
 
     // Higher pitch for the downbeat (first beat of the measure)
     osc.frequency.value = isDownbeat ? 880 : 440;
-    
+
     // Envelope for a sharp click
     gainNode.gain.setValueAtTime(1, time);
     gainNode.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
@@ -55,7 +55,7 @@ function MetronomePage() {
 
   const scheduler = useCallback(() => {
     if (!audioContextRef.current) return;
-    
+
     // While there are notes that will need to play before the next interval,
     // schedule them and advance the pointer.
     while (nextNoteTimeRef.current < audioContextRef.current.currentTime + scheduleAheadTime) {
@@ -89,7 +89,7 @@ function MetronomePage() {
       }
       setCurrentBeat(0);
     }
-    
+
     return () => {
       if (timerIDRef.current !== null) {
         window.clearTimeout(timerIDRef.current);
@@ -137,30 +137,32 @@ function MetronomePage() {
               <div className="text-7xl font-display font-bold text-gradient inline-block">
                 {bpm}
               </div>
-              <div className="text-muted-foreground uppercase tracking-widest font-semibold mt-1">BPM</div>
+              <div className="text-muted-foreground uppercase tracking-widest font-semibold mt-1">
+                BPM
+              </div>
             </div>
 
             <div className="flex items-center gap-4 mb-10">
-              <Button 
-                variant="outline" 
-                size="icon" 
-                onClick={() => setBpm(b => Math.max(30, b - 1))}
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setBpm((b) => Math.max(30, b - 1))}
                 className="h-12 w-12 rounded-full flex-shrink-0"
               >
                 -
               </Button>
-              <Slider 
-                value={[bpm]} 
-                min={30} 
-                max={280} 
+              <Slider
+                value={[bpm]}
+                min={30}
+                max={280}
                 step={1}
                 onValueChange={(val) => setBpm(val[0])}
                 className="flex-1"
               />
-              <Button 
-                variant="outline" 
-                size="icon" 
-                onClick={() => setBpm(b => Math.min(280, b + 1))}
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setBpm((b) => Math.min(280, b + 1))}
                 className="h-12 w-12 rounded-full flex-shrink-0"
               >
                 +
@@ -169,12 +171,16 @@ function MetronomePage() {
 
             <div className="flex justify-center gap-3 mb-10">
               {Array.from({ length: beatsPerMeasure }).map((_, i) => (
-                <div 
-                  key={i} 
+                <div
+                  key={i}
                   className={`w-4 h-4 rounded-full transition-all duration-100 ${
-                    !isPlaying ? "bg-muted" : 
-                    i === currentBeat ? (i === 0 ? "bg-primary scale-125 shadow-[0_0_15px_rgba(var(--primary),0.5)]" : "bg-primary/60 scale-110") : 
-                    "bg-muted"
+                    !isPlaying
+                      ? "bg-muted"
+                      : i === currentBeat
+                        ? i === 0
+                          ? "bg-primary scale-125 shadow-[0_0_15px_rgba(var(--primary),0.5)]"
+                          : "bg-primary/60 scale-110"
+                        : "bg-muted"
                   }`}
                 />
               ))}
@@ -184,12 +190,14 @@ function MetronomePage() {
               <div className="space-y-1">
                 <div className="text-sm font-medium">Compasso</div>
                 <div className="flex items-center gap-2">
-                  {[2, 3, 4, 5, 6, 7].map(beat => (
-                    <button 
+                  {[2, 3, 4, 5, 6, 7].map((beat) => (
+                    <button
                       key={beat}
                       onClick={() => setBeatsPerMeasure(beat)}
                       className={`w-8 h-8 rounded-md text-sm font-semibold transition-colors ${
-                        beatsPerMeasure === beat ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
+                        beatsPerMeasure === beat
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground hover:bg-muted/80"
                       }`}
                     >
                       {beat}
@@ -197,18 +205,22 @@ function MetronomePage() {
                   ))}
                 </div>
               </div>
-              
-              <Button 
-                size="lg" 
+
+              <Button
+                size="lg"
                 onClick={() => setIsPlaying(!isPlaying)}
                 className={`h-16 px-8 rounded-full font-bold shadow-lg transition-transform hover:scale-105 active:scale-95 ${
                   isPlaying ? "bg-red-500 hover:bg-red-600 shadow-red-500/25" : ""
                 }`}
               >
                 {isPlaying ? (
-                  <><Square className="mr-2 h-6 w-6 fill-current" /> Parar</>
+                  <>
+                    <Square className="mr-2 h-6 w-6 fill-current" /> Parar
+                  </>
                 ) : (
-                  <><Play className="mr-2 h-6 w-6 fill-current" /> Iniciar</>
+                  <>
+                    <Play className="mr-2 h-6 w-6 fill-current" /> Iniciar
+                  </>
                 )}
               </Button>
             </div>

@@ -33,7 +33,7 @@ function SmartPlayerPage() {
 
   const paperRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLDivElement>(null);
-  
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [synthControl, setSynthControl] = useState<any>(null);
@@ -56,9 +56,9 @@ function SmartPlayerPage() {
         displayRestart: true,
         displayPlay: true,
         displayProgress: true,
-        displayWarp: true
+        displayWarp: true,
       });
-      
+
       setSynthControl(synth);
 
       const createAudio = new abcjs.synth.CreateSynth();
@@ -68,7 +68,6 @@ function SmartPlayerPage() {
         });
       });
     }
-
   }, []);
 
   // Custom CSS for ABCJS to match dark theme
@@ -82,7 +81,9 @@ function SmartPlayerPage() {
       .abcjs-btn { fill: white !important; }
     `;
     document.head.appendChild(style);
-    return () => { document.head.removeChild(style); };
+    return () => {
+      document.head.removeChild(style);
+    };
   }, []);
 
   return (
@@ -91,7 +92,10 @@ function SmartPlayerPage() {
       <header className="border-b border-border/50 backdrop-blur-xl sticky top-0 z-40 bg-background/60">
         <div className="mx-auto max-w-7xl px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button onClick={() => navigate({ to: "/dashboard", search: { school: search.school } })} className="text-zinc-400 hover:text-white transition-colors">
+            <button
+              onClick={() => navigate({ to: "/dashboard", search: { school: search.school } })}
+              className="text-zinc-400 hover:text-white transition-colors"
+            >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2">
@@ -99,8 +103,10 @@ function SmartPlayerPage() {
                 <Music className="h-5 w-5" />
               </div>
               <span className="font-display text-lg font-bold">
-                Smart Player 
-                <span className="text-[10px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full ml-2 align-middle border border-amber-500/30">PREMIUM</span>
+                Smart Player
+                <span className="text-[10px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full ml-2 align-middle border border-amber-500/30">
+                  PREMIUM
+                </span>
               </span>
             </div>
           </div>
@@ -108,14 +114,18 @@ function SmartPlayerPage() {
       </header>
 
       <main className="flex-1 mx-auto max-w-5xl w-full px-4 py-8 flex flex-col gap-6">
-        
         {/* INFO CARD */}
         <div className="bg-[#0b0f26] border border-white/5 rounded-3xl p-6 md:p-8 flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold font-display text-white">Blues Riff (Exemplo)</h2>
-            <p className="text-zinc-400 mt-1">Acompanhe a partitura iterativa. O áudio é sincronizado com o cursor.</p>
+            <p className="text-zinc-400 mt-1">
+              Acompanhe a partitura iterativa. O áudio é sincronizado com o cursor.
+            </p>
           </div>
-          <Button variant="outline" className="border-white/10 hover:bg-white/5 text-zinc-300 gap-2 rounded-xl">
+          <Button
+            variant="outline"
+            className="border-white/10 hover:bg-white/5 text-zinc-300 gap-2 rounded-xl"
+          >
             <Download className="w-4 h-4" /> Exportar PDF
           </Button>
         </div>
@@ -127,14 +137,14 @@ function SmartPlayerPage() {
 
         {/* CONTROLS */}
         <div className="bg-black/40 border border-white/5 rounded-3xl p-6 backdrop-blur-md">
-           <div id="audio-controls" ref={audioRef} className="w-full"></div>
-           
-           {/* Fallback styling info */}
-           <div className="mt-4 text-center text-xs text-zinc-500 font-mono">
-             Dica: Use os controles acima para diminuir a velocidade, repetir o compasso ou alterar o tom.
-           </div>
-        </div>
+          <div id="audio-controls" ref={audioRef} className="w-full"></div>
 
+          {/* Fallback styling info */}
+          <div className="mt-4 text-center text-xs text-zinc-500 font-mono">
+            Dica: Use os controles acima para diminuir a velocidade, repetir o compasso ou alterar o
+            tom.
+          </div>
+        </div>
       </main>
     </div>
   );

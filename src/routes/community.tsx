@@ -5,8 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
-  Users2, ArrowLeft, Heart, MessageSquare, Send, Trash2,
-  Music, Trophy, X, MoreHorizontal, Image as ImageIcon,
+  Users2,
+  ArrowLeft,
+  Heart,
+  MessageSquare,
+  Send,
+  Trash2,
+  Music,
+  Trophy,
+  X,
+  MoreHorizontal,
+  Image as ImageIcon,
 } from "lucide-react";
 
 export const Route = createFileRoute("/community")({
@@ -50,12 +59,35 @@ function timeAgo(date: string) {
   return `${Math.floor(secs / 86400)}d atrás`;
 }
 
-function Avatar({ name, url, size = "md" }: { name?: string; url?: string; size?: "sm" | "md" | "lg" }) {
+function Avatar({
+  name,
+  url,
+  size = "md",
+}: {
+  name?: string;
+  url?: string;
+  size?: "sm" | "md" | "lg";
+}) {
   const sizes = { sm: "h-8 w-8 text-xs", md: "h-10 w-10 text-sm", lg: "h-12 w-12 text-base" };
-  const initials = name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) ?? "?";
-  if (url) return <img src={url} alt={name} className={`${sizes[size]} rounded-full object-cover shrink-0 ring-2 ring-primary/20`} />;
+  const initials =
+    name
+      ?.split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) ?? "?";
+  if (url)
+    return (
+      <img
+        src={url}
+        alt={name}
+        className={`${sizes[size]} rounded-full object-cover shrink-0 ring-2 ring-primary/20`}
+      />
+    );
   return (
-    <div className={`${sizes[size]} rounded-full bg-gradient-primary flex items-center justify-center font-bold text-primary-foreground shrink-0 ring-2 ring-primary/20`}>
+    <div
+      className={`${sizes[size]} rounded-full bg-gradient-primary flex items-center justify-center font-bold text-primary-foreground shrink-0 ring-2 ring-primary/20`}
+    >
       {initials}
     </div>
   );
@@ -67,7 +99,10 @@ function CommunityPage() {
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState("student");
-  const [userProfile, setUserProfile] = useState<{ display_name: string; avatar_url?: string } | null>(null);
+  const [userProfile, setUserProfile] = useState<{
+    display_name: string;
+    avatar_url?: string;
+  } | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [openComments, setOpenComments] = useState<string | null>(null);
@@ -79,31 +114,55 @@ function CommunityPage() {
   const [activeTab, setActiveTab] = useState<"feed" | "ranking">("feed");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => { init(); }, []);
+  useEffect(() => {
+    init();
+  }, []);
 
   const init = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate({ to: "/auth" }); return; }
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      navigate({ to: "/auth" });
+      return;
+    }
 
     setUserId(session.user.id);
 
     // Role
-    const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).maybeSingle();
+    const { data: r } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
     let currentRole = r?.role || "student";
     if (session.user.email === "eddylimainformatica@gmail.com") currentRole = "admin";
     setUserRole(currentRole);
 
     // Profile
-    const { data: p } = await supabase.from("profiles").select("display_name, avatar_url").eq("id", session.user.id).maybeSingle();
-    if (p) setUserProfile({ display_name: p.display_name || "", avatar_url: p.avatar_url || undefined });
+    const { data: p } = await supabase
+      .from("profiles")
+      .select("display_name, avatar_url")
+      .eq("id", session.user.id)
+      .maybeSingle();
+    if (p)
+      setUserProfile({ display_name: p.display_name || "", avatar_url: p.avatar_url || undefined });
 
     // Tenant
     let tid: string | null = null;
-    const { data: mySchools } = await supabase.from("tenant_members").select("tenant_id").eq("user_id", session.user.id).limit(1);
+    const { data: mySchools } = await supabase
+      .from("tenant_members")
+      .select("tenant_id")
+      .eq("user_id", session.user.id)
+      .limit(1);
     if (mySchools && mySchools.length > 0) {
       tid = mySchools[0].tenant_id;
     } else if (currentRole === "teacher" || currentRole === "admin") {
-      const { data: owned } = await supabase.from("tenants").select("id").eq("owner_id", session.user.id).limit(1);
+      const { data: owned } = await supabase
+        .from("tenants")
+        .select("id")
+        .eq("owner_id", session.user.id)
+        .limit(1);
       if (owned && owned.length > 0) tid = owned[0].id;
     }
     setTenantId(tid);
@@ -130,7 +189,10 @@ function CommunityPage() {
   };
 
   const fetchRanking = async (tid: string) => {
-    const { data: members } = await supabase.from("tenant_members").select("user_id").eq("tenant_id", tid);
+    const { data: members } = await supabase
+      .from("tenant_members")
+      .select("user_id")
+      .eq("tenant_id", tid);
     if (!members || members.length === 0) return;
     const userIds = members.map((m) => m.user_id);
     const { data: gp } = await (supabase as any)
@@ -140,10 +202,19 @@ function CommunityPage() {
       .order("xp", { ascending: false })
       .limit(10);
     if (!gp) return;
-    const { data: profiles } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", userIds);
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("id, display_name, avatar_url")
+      .in("id", userIds);
     const merged: RankingEntry[] = gp.map((g: any) => {
       const p = profiles?.find((pr) => pr.id === g.user_id);
-      return { user_id: g.user_id, display_name: p?.display_name ?? "Usuário", avatar_url: p?.avatar_url || undefined, xp: g.xp, level: g.level };
+      return {
+        user_id: g.user_id,
+        display_name: p?.display_name ?? "Usuário",
+        avatar_url: p?.avatar_url || undefined,
+        xp: g.xp,
+        level: g.level,
+      };
     });
     setRanking(merged);
   };
@@ -151,14 +222,21 @@ function CommunityPage() {
   const handlePost = async () => {
     if (!tenantId || !newPostContent.trim() || !userId) return;
     setPosting(true);
-    const { data, error } = await (supabase as any).from("community_posts").insert([{
-      tenant_id: tenantId,
-      author_id: userId,
-      content: newPostContent.trim(),
-      post_type: "text",
-    }]).select("*, profiles(display_name, avatar_url)").single();
-    if (error) { toast.error("Erro ao publicar: " + error.message); }
-    else {
+    const { data, error } = await (supabase as any)
+      .from("community_posts")
+      .insert([
+        {
+          tenant_id: tenantId,
+          author_id: userId,
+          content: newPostContent.trim(),
+          post_type: "text",
+        },
+      ])
+      .select("*, profiles(display_name, avatar_url)")
+      .single();
+    if (error) {
+      toast.error("Erro ao publicar: " + error.message);
+    } else {
       setPosts((p) => [data as Post, ...p]);
       setNewPostContent("");
       toast.success("Publicado!");
@@ -170,21 +248,46 @@ function CommunityPage() {
     if (!userId) return;
     const isLiked = likedPosts.has(postId);
     if (isLiked) {
-      await (supabase as any).from("community_likes").delete().eq("post_id", postId).eq("user_id", userId);
-      setLikedPosts((prev) => { const s = new Set(prev); s.delete(postId); return s; });
-      setPosts((p) => p.map((post) => post.id === postId ? { ...post, likes_count: Math.max(0, post.likes_count - 1) } : post));
-      await (supabase as any).from("community_posts").update({ likes_count: posts.find(p => p.id === postId)!.likes_count - 1 }).eq("id", postId);
+      await (supabase as any)
+        .from("community_likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", userId);
+      setLikedPosts((prev) => {
+        const s = new Set(prev);
+        s.delete(postId);
+        return s;
+      });
+      setPosts((p) =>
+        p.map((post) =>
+          post.id === postId ? { ...post, likes_count: Math.max(0, post.likes_count - 1) } : post,
+        ),
+      );
+      await (supabase as any)
+        .from("community_posts")
+        .update({ likes_count: posts.find((p) => p.id === postId)!.likes_count - 1 })
+        .eq("id", postId);
     } else {
-      await (supabase as any).from("community_likes").insert([{ post_id: postId, user_id: userId }]);
+      await (supabase as any)
+        .from("community_likes")
+        .insert([{ post_id: postId, user_id: userId }]);
       setLikedPosts((prev) => new Set(prev).add(postId));
-      const newCount = (posts.find(p => p.id === postId)?.likes_count ?? 0) + 1;
-      setPosts((p) => p.map((post) => post.id === postId ? { ...post, likes_count: newCount } : post));
-      await (supabase as any).from("community_posts").update({ likes_count: newCount }).eq("id", postId);
+      const newCount = (posts.find((p) => p.id === postId)?.likes_count ?? 0) + 1;
+      setPosts((p) =>
+        p.map((post) => (post.id === postId ? { ...post, likes_count: newCount } : post)),
+      );
+      await (supabase as any)
+        .from("community_posts")
+        .update({ likes_count: newCount })
+        .eq("id", postId);
     }
   };
 
   const handleOpenComments = async (postId: string) => {
-    if (openComments === postId) { setOpenComments(null); return; }
+    if (openComments === postId) {
+      setOpenComments(null);
+      return;
+    }
     setOpenComments(postId);
     if (comments[postId]) return;
     const { data } = await (supabase as any)
@@ -198,17 +301,31 @@ function CommunityPage() {
   const handleComment = async (postId: string) => {
     const content = commentInput[postId]?.trim();
     if (!content || !userId) return;
-    const { data, error } = await (supabase as any).from("community_comments").insert([{
-      post_id: postId,
-      author_id: userId,
-      content,
-    }]).select("*, profiles(display_name, avatar_url)").single();
-    if (error) { toast.error("Erro ao comentar"); return; }
+    const { data, error } = await (supabase as any)
+      .from("community_comments")
+      .insert([
+        {
+          post_id: postId,
+          author_id: userId,
+          content,
+        },
+      ])
+      .select("*, profiles(display_name, avatar_url)")
+      .single();
+    if (error) {
+      toast.error("Erro ao comentar");
+      return;
+    }
     setComments((c) => ({ ...c, [postId]: [...(c[postId] || []), data as Comment] }));
     setCommentInput((ci) => ({ ...ci, [postId]: "" }));
-    const newCount = (posts.find(p => p.id === postId)?.comments_count ?? 0) + 1;
-    setPosts((p) => p.map((post) => post.id === postId ? { ...post, comments_count: newCount } : post));
-    await (supabase as any).from("community_posts").update({ comments_count: newCount }).eq("id", postId);
+    const newCount = (posts.find((p) => p.id === postId)?.comments_count ?? 0) + 1;
+    setPosts((p) =>
+      p.map((post) => (post.id === postId ? { ...post, comments_count: newCount } : post)),
+    );
+    await (supabase as any)
+      .from("community_posts")
+      .update({ comments_count: newCount })
+      .eq("id", postId);
   };
 
   const handleDeletePost = async (postId: string) => {
@@ -241,7 +358,9 @@ function CommunityPage() {
               <Users2 className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h1 className="font-display text-xl font-bold leading-none tracking-tight">Comunidade</h1>
+              <h1 className="font-display text-xl font-bold leading-none tracking-tight">
+                Comunidade
+              </h1>
               <p className="text-xs text-muted-foreground mt-1">O coração musical da sua escola</p>
             </div>
           </div>
@@ -278,7 +397,9 @@ function CommunityPage() {
                     placeholder="Compartilhe algo com a turma... 🎵"
                     value={newPostContent}
                     onChange={(e) => setNewPostContent(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey) handlePost(); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && e.ctrlKey) handlePost();
+                    }}
                   />
                   <div className="flex items-center justify-between mt-3">
                     <p className="text-xs text-muted-foreground">Ctrl+Enter para publicar</p>
@@ -301,7 +422,9 @@ function CommunityPage() {
               <div className="glass-panel rounded-3xl p-16 text-center">
                 <Music className="w-16 h-16 text-primary/20 mx-auto mb-4" />
                 <h3 className="font-display text-2xl font-bold mb-2">Feed vazio por enquanto</h3>
-                <p className="text-muted-foreground">Seja o primeiro a compartilhar algo com a turma!</p>
+                <p className="text-muted-foreground">
+                  Seja o primeiro a compartilhar algo com a turma!
+                </p>
               </div>
             ) : (
               posts.map((post) => (
@@ -311,7 +434,9 @@ function CommunityPage() {
                     <div className="flex items-center gap-3">
                       <Avatar name={post.profiles?.display_name} url={post.profiles?.avatar_url} />
                       <div>
-                        <p className="font-semibold text-sm">{post.profiles?.display_name ?? "Usuário"}</p>
+                        <p className="font-semibold text-sm">
+                          {post.profiles?.display_name ?? "Usuário"}
+                        </p>
                         <p className="text-xs text-muted-foreground">{timeAgo(post.created_at)}</p>
                       </div>
                     </div>
@@ -336,7 +461,9 @@ function CommunityPage() {
                       onClick={() => handleLike(post.id)}
                       className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${likedPosts.has(post.id) ? "text-red-500" : "text-muted-foreground hover:text-red-400"}`}
                     >
-                      <Heart className={`h-4 w-4 ${likedPosts.has(post.id) ? "fill-current" : ""}`} />
+                      <Heart
+                        className={`h-4 w-4 ${likedPosts.has(post.id) ? "fill-current" : ""}`}
+                      />
                       {post.likes_count}
                     </button>
                     <button
@@ -354,25 +481,41 @@ function CommunityPage() {
                       {/* Existing comments */}
                       {(comments[post.id] || []).map((c) => (
                         <div key={c.id} className="flex gap-3">
-                          <Avatar name={c.profiles?.display_name} url={c.profiles?.avatar_url} size="sm" />
+                          <Avatar
+                            name={c.profiles?.display_name}
+                            url={c.profiles?.avatar_url}
+                            size="sm"
+                          />
                           <div className="flex-1 bg-background/50 rounded-2xl px-4 py-3">
-                            <p className="text-xs font-semibold mb-0.5">{c.profiles?.display_name ?? "Usuário"}</p>
+                            <p className="text-xs font-semibold mb-0.5">
+                              {c.profiles?.display_name ?? "Usuário"}
+                            </p>
                             <p className="text-sm text-foreground/90">{c.content}</p>
-                            <p className="text-xs text-muted-foreground mt-1">{timeAgo(c.created_at)}</p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {timeAgo(c.created_at)}
+                            </p>
                           </div>
                         </div>
                       ))}
 
                       {/* Comment input */}
                       <div className="flex gap-3 pt-2">
-                        <Avatar name={userProfile?.display_name} url={userProfile?.avatar_url} size="sm" />
+                        <Avatar
+                          name={userProfile?.display_name}
+                          url={userProfile?.avatar_url}
+                          size="sm"
+                        />
                         <div className="flex-1 flex gap-2">
                           <input
                             className="flex-1 bg-background/50 border border-border/40 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                             placeholder="Escrever comentário..."
                             value={commentInput[post.id] || ""}
-                            onChange={(e) => setCommentInput((ci) => ({ ...ci, [post.id]: e.target.value }))}
-                            onKeyDown={(e) => { if (e.key === "Enter") handleComment(post.id); }}
+                            onChange={(e) =>
+                              setCommentInput((ci) => ({ ...ci, [post.id]: e.target.value }))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleComment(post.id);
+                            }}
                           />
                           <Button
                             size="icon"
@@ -397,20 +540,29 @@ function CommunityPage() {
               <h2 className="font-display text-2xl font-bold flex items-center gap-2">
                 <Trophy className="h-6 w-6 text-amber-400" /> Ranking da Escola
               </h2>
-              <p className="text-muted-foreground text-sm mt-1">Os alunos mais dedicados desta semana</p>
+              <p className="text-muted-foreground text-sm mt-1">
+                Os alunos mais dedicados desta semana
+              </p>
             </div>
             <div className="p-6 space-y-3">
               {ranking.length === 0 ? (
                 <div className="text-center py-12">
                   <Trophy className="w-12 h-12 text-primary/20 mx-auto mb-3" />
-                  <p className="text-muted-foreground">Nenhum dado de ranking ainda. Pratique para aparecer aqui!</p>
+                  <p className="text-muted-foreground">
+                    Nenhum dado de ranking ainda. Pratique para aparecer aqui!
+                  </p>
                 </div>
               ) : (
                 ranking.map((entry, i) => (
-                  <div key={entry.user_id} className={`flex items-center gap-4 p-4 rounded-2xl border transition-colors
-                    ${i === 0 ? "border-amber-400/40 bg-amber-400/5" : i === 1 ? "border-slate-400/40 bg-slate-400/5" : i === 2 ? "border-orange-400/40 bg-orange-400/5" : "border-border/30 hover:bg-white/5"}`}>
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-lg shrink-0
-                      ${i === 0 ? "bg-amber-400/20 text-amber-400" : i === 1 ? "bg-slate-400/20 text-slate-400" : i === 2 ? "bg-orange-400/20 text-orange-400" : "bg-muted text-muted-foreground"}`}>
+                  <div
+                    key={entry.user_id}
+                    className={`flex items-center gap-4 p-4 rounded-2xl border transition-colors
+                    ${i === 0 ? "border-amber-400/40 bg-amber-400/5" : i === 1 ? "border-slate-400/40 bg-slate-400/5" : i === 2 ? "border-orange-400/40 bg-orange-400/5" : "border-border/30 hover:bg-white/5"}`}
+                  >
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-lg shrink-0
+                      ${i === 0 ? "bg-amber-400/20 text-amber-400" : i === 1 ? "bg-slate-400/20 text-slate-400" : i === 2 ? "bg-orange-400/20 text-orange-400" : "bg-muted text-muted-foreground"}`}
+                    >
                       {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`}
                     </div>
                     <Avatar name={entry.display_name} url={entry.avatar_url} />
@@ -419,7 +571,9 @@ function CommunityPage() {
                       <p className="text-xs text-muted-foreground">Nível {entry.level}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-display font-bold text-primary">{entry.xp.toLocaleString("pt-BR")}</p>
+                      <p className="font-display font-bold text-primary">
+                        {entry.xp.toLocaleString("pt-BR")}
+                      </p>
                       <p className="text-xs text-muted-foreground">pontos XP</p>
                     </div>
                   </div>

@@ -1,10 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { EarTraining } from '@/components/tools/ear-training';
-import { ArrowLeft } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
-import { Button } from '@/components/ui/button';
+import { createFileRoute } from "@tanstack/react-router";
+import { EarTraining } from "@/components/tools/ear-training";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute('/tools/ear-training')({
+export const Route = createFileRoute("/tools/ear-training")({
   component: EarTrainingPage,
 });
 

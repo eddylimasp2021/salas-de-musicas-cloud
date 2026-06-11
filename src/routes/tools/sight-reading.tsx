@@ -1,10 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { SightReading } from '@/components/tools/sight-reading';
-import { ArrowLeft } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
-import { Button } from '@/components/ui/button';
+import { createFileRoute } from "@tanstack/react-router";
+import { SightReading } from "@/components/tools/sight-reading";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute('/tools/sight-reading')({
+export const Route = createFileRoute("/tools/sight-reading")({
   component: SightReadingPage,
 });
 

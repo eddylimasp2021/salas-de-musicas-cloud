@@ -29,7 +29,9 @@ export function Nav() {
     };
 
     supabase.auth.getSession().then(({ data }) => checkUser(data.session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       checkUser(session);
     });
 
@@ -49,15 +51,27 @@ export function Nav() {
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
             {isLoggedIn ? (
               <>
-                <Link to="/schools" className="hover:text-foreground transition">Escolas</Link>
-                <Link to="/dashboard" className="hover:text-foreground transition">Dashboard</Link>
-                <Link to="/admin" className="hover:text-foreground transition">Admin</Link>
+                <Link to="/schools" className="hover:text-foreground transition">
+                  Escolas
+                </Link>
+                <Link to="/dashboard" className="hover:text-foreground transition">
+                  Dashboard
+                </Link>
+                <Link to="/admin" className="hover:text-foreground transition">
+                  Admin
+                </Link>
               </>
             ) : (
               <>
-                <a href="#features" className="hover:text-foreground transition">Recursos</a>
-                <a href="#stack" className="hover:text-foreground transition">Plataforma</a>
-                <a href="#pricing" className="hover:text-foreground transition">Planos</a>
+                <a href="#features" className="hover:text-foreground transition">
+                  Recursos
+                </a>
+                <a href="#stack" className="hover:text-foreground transition">
+                  Plataforma
+                </a>
+                <a href="#pricing" className="hover:text-foreground transition">
+                  Planos
+                </a>
               </>
             )}
           </div>
@@ -66,18 +80,38 @@ export function Nav() {
               <>
                 {isAdmin && (
                   <Link to="/admin">
-                    <Button variant="outline" size="sm" className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                    >
                       Painel Admin
                     </Button>
                   </Link>
                 )}
-                <Link to="/schools"><Button variant="ghost" size="sm">Minhas escolas</Button></Link>
-                <Link to="/dashboard"><Button variant="hero" size="sm">Abrir painel</Button></Link>
+                <Link to="/schools">
+                  <Button variant="ghost" size="sm">
+                    Minhas escolas
+                  </Button>
+                </Link>
+                <Link to="/dashboard">
+                  <Button variant="hero" size="sm">
+                    Abrir painel
+                  </Button>
+                </Link>
               </>
             ) : (
               <>
-                <Link to="/auth"><Button variant="ghost" size="sm">Entrar</Button></Link>
-                <Link to="/auth"><Button variant="hero" size="sm">Começar grátis</Button></Link>
+                <Link to="/auth">
+                  <Button variant="ghost" size="sm">
+                    Entrar
+                  </Button>
+                </Link>
+                <Link to="/auth">
+                  <Button variant="hero" size="sm">
+                    Começar grátis
+                  </Button>
+                </Link>
               </>
             )}
           </div>
@@ -86,4 +120,3 @@ export function Nav() {
     </header>
   );
 }
-

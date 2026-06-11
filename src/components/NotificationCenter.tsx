@@ -1,6 +1,16 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Bell, X, CheckCheck, DollarSign, Users, Calendar, AlertTriangle, Webhook, Info } from "lucide-react";
+import {
+  Bell,
+  X,
+  CheckCheck,
+  DollarSign,
+  Users,
+  Calendar,
+  AlertTriangle,
+  Webhook,
+  Info,
+} from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -17,12 +27,12 @@ export type AppNotification = {
 // ── Icon per type ────────────────────────────────────────────────────────────
 function NotifIcon({ type }: { type: AppNotification["type"] }) {
   const map = {
-    payment:  { Icon: DollarSign,     cls: "bg-green-500/10 text-green-400" },
-    member:   { Icon: Users,          cls: "bg-blue-500/10 text-blue-400" },
-    event:    { Icon: Calendar,       cls: "bg-cyan-500/10 text-cyan-400" },
-    webhook:  { Icon: Webhook,        cls: "bg-indigo-500/10 text-indigo-400" },
-    alert:    { Icon: AlertTriangle,  cls: "bg-amber-500/10 text-amber-400" },
-    system:   { Icon: Info,           cls: "bg-violet-500/10 text-violet-400" },
+    payment: { Icon: DollarSign, cls: "bg-green-500/10 text-green-400" },
+    member: { Icon: Users, cls: "bg-blue-500/10 text-blue-400" },
+    event: { Icon: Calendar, cls: "bg-cyan-500/10 text-cyan-400" },
+    webhook: { Icon: Webhook, cls: "bg-indigo-500/10 text-indigo-400" },
+    alert: { Icon: AlertTriangle, cls: "bg-amber-500/10 text-amber-400" },
+    system: { Icon: Info, cls: "bg-violet-500/10 text-violet-400" },
   };
   const { Icon, cls } = map[type] || map.system;
   return (
@@ -44,12 +54,12 @@ function timeAgo(dateStr: string) {
 
 // ── Main Component ───────────────────────────────────────────────────────────
 export function NotificationCenter() {
-  const [open, setOpen]               = useState(false);
+  const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [userId, setUserId]           = useState<string | null>(null);
-  const panelRef                      = useRef<HTMLDivElement>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  const unread = notifications.filter(n => !n.read).length;
+  const unread = notifications.filter((n) => !n.read).length;
 
   // ── Close on outside click ─────────────────────────────────────────────────
   useEffect(() => {
@@ -77,17 +87,59 @@ export function NotificationCenter() {
       } else {
         // Seed some helpful demo notifications if table is empty or missing
         setNotifications([
-          { id: "demo-1", type: "system",  title: "Bem-vindo ao Sonata!",            body: "Explore todos os módulos da plataforma musical.",           read: false, created_at: new Date().toISOString() },
-          { id: "demo-2", type: "payment", title: "Sistema de pagamentos ativo",      body: "Configure o Stripe para receber mensalidades dos alunos.", read: true,  created_at: new Date(Date.now() - 3600000).toISOString() },
-          { id: "demo-3", type: "event",   title: "Agende suas primeiras aulas",      body: "Use o módulo Agenda para criar eventos recorrentes.",       read: true,  created_at: new Date(Date.now() - 86400000).toISOString() },
+          {
+            id: "demo-1",
+            type: "system",
+            title: "Bem-vindo ao Sonata!",
+            body: "Explore todos os módulos da plataforma musical.",
+            read: false,
+            created_at: new Date().toISOString(),
+          },
+          {
+            id: "demo-2",
+            type: "payment",
+            title: "Sistema de pagamentos ativo",
+            body: "Configure o Stripe para receber mensalidades dos alunos.",
+            read: true,
+            created_at: new Date(Date.now() - 3600000).toISOString(),
+          },
+          {
+            id: "demo-3",
+            type: "event",
+            title: "Agende suas primeiras aulas",
+            body: "Use o módulo Agenda para criar eventos recorrentes.",
+            read: true,
+            created_at: new Date(Date.now() - 86400000).toISOString(),
+          },
         ]);
       }
     } catch (_) {
       // Table may not exist — show helpful demos
       setNotifications([
-        { id: "demo-1", type: "system",  title: "Bem-vindo ao Sonata!",            body: "Explore todos os módulos da plataforma musical.",           read: false, created_at: new Date().toISOString() },
-        { id: "demo-2", type: "payment", title: "Sistema de pagamentos ativo",      body: "Configure o Stripe para receber mensalidades dos alunos.", read: true,  created_at: new Date(Date.now() - 3600000).toISOString() },
-        { id: "demo-3", type: "event",   title: "Agende suas primeiras aulas",      body: "Use o módulo Agenda para criar eventos recorrentes.",       read: true,  created_at: new Date(Date.now() - 86400000).toISOString() },
+        {
+          id: "demo-1",
+          type: "system",
+          title: "Bem-vindo ao Sonata!",
+          body: "Explore todos os módulos da plataforma musical.",
+          read: false,
+          created_at: new Date().toISOString(),
+        },
+        {
+          id: "demo-2",
+          type: "payment",
+          title: "Sistema de pagamentos ativo",
+          body: "Configure o Stripe para receber mensalidades dos alunos.",
+          read: true,
+          created_at: new Date(Date.now() - 3600000).toISOString(),
+        },
+        {
+          id: "demo-3",
+          type: "event",
+          title: "Agende suas primeiras aulas",
+          body: "Use o módulo Agenda para criar eventos recorrentes.",
+          read: true,
+          created_at: new Date(Date.now() - 86400000).toISOString(),
+        },
       ]);
     }
   }, []);
@@ -100,7 +152,9 @@ export function NotificationCenter() {
         loadNotifications(session.user.id);
       }
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_e, session) => {
       if (session) {
         setUserId(session.user.id);
         loadNotifications(session.user.id);
@@ -119,19 +173,30 @@ export function NotificationCenter() {
     try {
       channel = (supabase as any)
         .channel(`notifs-${userId}`)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "app_notifications", filter: `user_id=eq.${userId}` },
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "app_notifications",
+            filter: `user_id=eq.${userId}`,
+          },
           (payload: any) => {
-            setNotifications(prev => [payload.new as AppNotification, ...prev]);
-          }
+            setNotifications((prev) => [payload.new as AppNotification, ...prev]);
+          },
         )
         .subscribe();
-    } catch (_) { /* Graceful — table may not exist */ }
-    return () => { if (channel) channel.unsubscribe(); };
+    } catch (_) {
+      /* Graceful — table may not exist */
+    }
+    return () => {
+      if (channel) channel.unsubscribe();
+    };
   }, [userId]);
 
   // ── Mark single as read ────────────────────────────────────────────────────
   const markRead = useCallback(async (id: string) => {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
     if (!id.startsWith("demo-")) {
       try {
         await (supabase as any).from("app_notifications").update({ read: true }).eq("id", id);
@@ -141,10 +206,14 @@ export function NotificationCenter() {
 
   // ── Mark all as read ───────────────────────────────────────────────────────
   const markAllRead = useCallback(async () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     if (userId) {
       try {
-        await (supabase as any).from("app_notifications").update({ read: true }).eq("user_id", userId).eq("read", false);
+        await (supabase as any)
+          .from("app_notifications")
+          .update({ read: true })
+          .eq("user_id", userId)
+          .eq("read", false);
       } catch (_) {}
     }
   }, [userId]);
@@ -157,7 +226,7 @@ export function NotificationCenter() {
       {/* Bell button */}
       <button
         id="notification-bell"
-        onClick={() => setOpen(o => !o)}
+        onClick={() => setOpen((o) => !o)}
         className="relative flex items-center justify-center w-9 h-9 rounded-xl border border-border/50 bg-background/60 hover:bg-muted/40 transition-all hover:border-primary/30"
         aria-label="Notificações"
       >
@@ -192,7 +261,10 @@ export function NotificationCenter() {
                   <CheckCheck className="w-3 h-3" /> Marcar todas como lidas
                 </button>
               )}
-              <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+              <button
+                onClick={() => setOpen(false)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -206,7 +278,7 @@ export function NotificationCenter() {
                 <p className="text-sm text-muted-foreground">Nenhuma notificação</p>
               </div>
             ) : (
-              notifications.map(n => (
+              notifications.map((n) => (
                 <div
                   key={n.id}
                   onClick={() => markRead(n.id)}
@@ -215,14 +287,23 @@ export function NotificationCenter() {
                   <NotifIcon type={n.type} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <p className={`text-xs font-semibold leading-tight ${!n.read ? "text-foreground" : "text-muted-foreground"}`}>
+                      <p
+                        className={`text-xs font-semibold leading-tight ${!n.read ? "text-foreground" : "text-muted-foreground"}`}
+                      >
                         {n.title}
                       </p>
-                      <span className="text-[9px] text-muted-foreground shrink-0 mt-0.5">{timeAgo(n.created_at)}</span>
+                      <span className="text-[9px] text-muted-foreground shrink-0 mt-0.5">
+                        {timeAgo(n.created_at)}
+                      </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">{n.body}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                      {n.body}
+                    </p>
                     {n.link && (
-                      <Link to={n.link as any} className="text-[10px] text-primary hover:underline mt-1 inline-block">
+                      <Link
+                        to={n.link as any}
+                        className="text-[10px] text-primary hover:underline mt-1 inline-block"
+                      >
                         Ver detalhes →
                       </Link>
                     )}

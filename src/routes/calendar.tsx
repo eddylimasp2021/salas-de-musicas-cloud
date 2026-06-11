@@ -50,8 +50,18 @@ function getEventLabel(type: string) {
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MONTHS = [
-  "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
-  "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
 ];
 
 function CalendarPage() {
@@ -80,21 +90,38 @@ function CalendarPage() {
   }, []);
 
   const init = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate({ to: "/auth" }); return; }
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      navigate({ to: "/auth" });
+      return;
+    }
 
-    const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).maybeSingle();
+    const { data: r } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
     let currentRole = r?.role || "student";
     if (session.user.email === "eddylimainformatica@gmail.com") currentRole = "admin";
     setRole(currentRole);
 
     // Resolve tenant
     let tid: string | null = null;
-    const { data: mySchools } = await supabase.from("tenant_members").select("tenant_id").eq("user_id", session.user.id).limit(1);
+    const { data: mySchools } = await supabase
+      .from("tenant_members")
+      .select("tenant_id")
+      .eq("user_id", session.user.id)
+      .limit(1);
     if (mySchools && mySchools.length > 0) {
       tid = mySchools[0].tenant_id;
     } else if (currentRole === "teacher" || currentRole === "admin") {
-      const { data: owned } = await supabase.from("tenants").select("id").eq("owner_id", session.user.id).limit(1);
+      const { data: owned } = await supabase
+        .from("tenants")
+        .select("id")
+        .eq("owner_id", session.user.id)
+        .limit(1);
       if (owned && owned.length > 0) tid = owned[0].id;
     }
     setTenantId(tid);
@@ -109,7 +136,10 @@ function CalendarPage() {
       .select("*")
       .eq("tenant_id", tid)
       .order("start_time", { ascending: true });
-    if (error) { console.error(error); return; }
+    if (error) {
+      console.error(error);
+      return;
+    }
     setEvents(data || []);
   };
 
@@ -124,16 +154,20 @@ function CalendarPage() {
       return;
     }
     setSaving(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    const { error } = await (supabase as any).from("calendar_events").insert([{
-      tenant_id: tenantId,
-      title: form.title,
-      description: form.description,
-      type: form.type,
-      start_time: form.start_time,
-      end_time: form.end_time,
-      created_by: session?.user.id,
-    }]);
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const { error } = await (supabase as any).from("calendar_events").insert([
+      {
+        tenant_id: tenantId,
+        title: form.title,
+        description: form.description,
+        type: form.type,
+        start_time: form.start_time,
+        end_time: form.end_time,
+        created_by: session?.user.id,
+      },
+    ]);
     if (error) {
       toast.error("Erro ao criar evento: " + error.message);
     } else {
@@ -148,7 +182,10 @@ function CalendarPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Deseja excluir este evento?")) return;
     const { error } = await (supabase as any).from("calendar_events").delete().eq("id", id);
-    if (error) { toast.error("Erro ao excluir: " + error.message); return; }
+    if (error) {
+      toast.error("Erro ao excluir: " + error.message);
+      return;
+    }
     toast.success("Evento excluído.");
     setEvents((ev) => ev.filter((e) => e.id !== id));
   };
@@ -163,18 +200,24 @@ function CalendarPage() {
   const getEventsForDay = (day: number) => {
     return events.filter((e) => {
       const d = new Date(e.start_time);
-      return d.getFullYear() === currentMonth.getFullYear()
-        && d.getMonth() === currentMonth.getMonth()
-        && d.getDate() === day;
+      return (
+        d.getFullYear() === currentMonth.getFullYear() &&
+        d.getMonth() === currentMonth.getMonth() &&
+        d.getDate() === day
+      );
     });
   };
 
-  const selectedDayEvents = selectedDay ? events.filter((e) => {
-    const d = new Date(e.start_time);
-    return d.getFullYear() === selectedDay.getFullYear()
-      && d.getMonth() === selectedDay.getMonth()
-      && d.getDate() === selectedDay.getDate();
-  }) : [];
+  const selectedDayEvents = selectedDay
+    ? events.filter((e) => {
+        const d = new Date(e.start_time);
+        return (
+          d.getFullYear() === selectedDay.getFullYear() &&
+          d.getMonth() === selectedDay.getMonth() &&
+          d.getDate() === selectedDay.getDate()
+        );
+      })
+    : [];
 
   const upcomingEvents = events.filter((e) => new Date(e.start_time) >= today).slice(0, 5);
 
@@ -201,7 +244,9 @@ function CalendarPage() {
               <CalendarIcon className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h1 className="font-display text-xl font-bold leading-none tracking-tight">Agenda & Calendário</h1>
+              <h1 className="font-display text-xl font-bold leading-none tracking-tight">
+                Agenda & Calendário
+              </h1>
               <p className="text-xs text-muted-foreground mt-1">Sincronização de aulas ao vivo</p>
             </div>
           </div>
@@ -213,20 +258,38 @@ function CalendarPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
+      <main
+        className="mx-auto max-w-7xl px-4 py-8 animate-slide-up"
+        style={{ animationDelay: "0.1s" }}
+      >
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
           {/* Main Calendar */}
           <div className="lg:col-span-2 glass-panel rounded-3xl p-6">
             {/* Month Navigation */}
             <div className="flex items-center justify-between mb-6">
-              <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() =>
+                  setCurrentMonth(
+                    new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1),
+                  )
+                }
+              >
                 <ChevronLeft className="h-5 w-5" />
               </Button>
               <h2 className="font-display text-xl font-bold">
                 {MONTHS[currentMonth.getMonth()]} {currentMonth.getFullYear()}
               </h2>
-              <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() =>
+                  setCurrentMonth(
+                    new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
+                  )
+                }
+              >
                 <ChevronRight className="h-5 w-5" />
               </Button>
             </div>
@@ -234,7 +297,12 @@ function CalendarPage() {
             {/* Weekday headers */}
             <div className="grid grid-cols-7 mb-2">
               {WEEKDAYS.map((d) => (
-                <div key={d} className="text-center text-xs font-semibold text-muted-foreground py-1">{d}</div>
+                <div
+                  key={d}
+                  className="text-center text-xs font-semibold text-muted-foreground py-1"
+                >
+                  {d}
+                </div>
               ))}
             </div>
 
@@ -243,15 +311,29 @@ function CalendarPage() {
               {Array.from({ length: totalRows * 7 }).map((_, idx) => {
                 const dayNumber = idx - startPad + 1;
                 const isValid = dayNumber >= 1 && dayNumber <= endOfMonth.getDate();
-                const isToday = isValid && dayNumber === today.getDate() && currentMonth.getMonth() === today.getMonth() && currentMonth.getFullYear() === today.getFullYear();
+                const isToday =
+                  isValid &&
+                  dayNumber === today.getDate() &&
+                  currentMonth.getMonth() === today.getMonth() &&
+                  currentMonth.getFullYear() === today.getFullYear();
                 const dayEvents = isValid ? getEventsForDay(dayNumber) : [];
-                const isSelected = selectedDay && isValid && selectedDay.getDate() === dayNumber && selectedDay.getMonth() === currentMonth.getMonth() && selectedDay.getFullYear() === currentMonth.getFullYear();
+                const isSelected =
+                  selectedDay &&
+                  isValid &&
+                  selectedDay.getDate() === dayNumber &&
+                  selectedDay.getMonth() === currentMonth.getMonth() &&
+                  selectedDay.getFullYear() === currentMonth.getFullYear();
 
                 return (
                   <button
                     key={idx}
                     disabled={!isValid}
-                    onClick={() => isValid && setSelectedDay(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), dayNumber))}
+                    onClick={() =>
+                      isValid &&
+                      setSelectedDay(
+                        new Date(currentMonth.getFullYear(), currentMonth.getMonth(), dayNumber),
+                      )
+                    }
                     className={`relative aspect-square flex flex-col items-center justify-start pt-1.5 rounded-xl text-sm font-medium transition-all
                       ${!isValid ? "opacity-0 pointer-events-none" : "hover:bg-white/5 cursor-pointer"}
                       ${isToday ? "ring-2 ring-primary text-primary" : "text-foreground"}
@@ -262,7 +344,10 @@ function CalendarPage() {
                     {dayEvents.length > 0 && (
                       <div className="flex gap-0.5 mt-1 flex-wrap justify-center">
                         {dayEvents.slice(0, 3).map((ev) => (
-                          <span key={ev.id} className={`w-1.5 h-1.5 rounded-full ${getEventColor(ev.type)}`} />
+                          <span
+                            key={ev.id}
+                            className={`w-1.5 h-1.5 rounded-full ${getEventColor(ev.type)}`}
+                          />
                         ))}
                       </div>
                     )}
@@ -274,7 +359,10 @@ function CalendarPage() {
             {/* Legend */}
             <div className="flex flex-wrap gap-4 mt-6 pt-4 border-t border-border/30">
               {EVENT_TYPES.map((t) => (
-                <div key={t.value} className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div
+                  key={t.value}
+                  className="flex items-center gap-2 text-xs text-muted-foreground"
+                >
                   <span className={`w-2.5 h-2.5 rounded-full ${t.color}`} />
                   {t.label}
                 </div>
@@ -296,7 +384,12 @@ function CalendarPage() {
               )}
               <div className="space-y-3">
                 {selectedDayEvents.map((ev) => (
-                  <EventCard key={ev.id} event={ev} canDelete={role === "teacher" || role === "admin"} onDelete={handleDelete} />
+                  <EventCard
+                    key={ev.id}
+                    event={ev}
+                    canDelete={role === "teacher" || role === "admin"}
+                    onDelete={handleDelete}
+                  />
                 ))}
               </div>
             </div>
@@ -311,7 +404,12 @@ function CalendarPage() {
                   <CalendarIcon className="w-10 h-10 text-primary/20 mx-auto mb-3" />
                   <p className="text-muted-foreground text-sm">Nenhuma aula agendada.</p>
                   {(role === "teacher" || role === "admin") && (
-                    <Button variant="outline" size="sm" className="mt-4 rounded-full" onClick={() => setShowModal(true)}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-4 rounded-full"
+                      onClick={() => setShowModal(true)}
+                    >
                       <Plus className="h-3 w-3 mr-1" /> Agendar aula
                     </Button>
                   )}
@@ -319,7 +417,13 @@ function CalendarPage() {
               ) : (
                 <div className="space-y-3">
                   {upcomingEvents.map((ev) => (
-                    <EventCard key={ev.id} event={ev} canDelete={role === "teacher" || role === "admin"} onDelete={handleDelete} compact />
+                    <EventCard
+                      key={ev.id}
+                      event={ev}
+                      canDelete={role === "teacher" || role === "admin"}
+                      onDelete={handleDelete}
+                      compact
+                    />
                   ))}
                 </div>
               )}
@@ -334,13 +438,20 @@ function CalendarPage() {
           <div className="glass-panel rounded-3xl p-8 w-full max-w-lg animate-slide-up">
             <div className="flex items-center justify-between mb-6">
               <h2 className="font-display text-2xl font-bold">Criar Nova Aula</h2>
-              <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setShowModal(false)}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+                onClick={() => setShowModal(false)}
+              >
                 <X className="h-4 w-4" />
               </Button>
             </div>
             <form onSubmit={handleCreateEvent} className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-1.5">Título *</label>
+                <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                  Título *
+                </label>
                 <input
                   className="w-full bg-background/50 border border-border/50 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
                   placeholder="Ex: Aula de violão — Iniciantes"
@@ -350,7 +461,9 @@ function CalendarPage() {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-1.5">Tipo de Evento</label>
+                <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                  Tipo de Evento
+                </label>
                 <div className="grid grid-cols-2 gap-2">
                   {EVENT_TYPES.map((t) => (
                     <button
@@ -367,7 +480,9 @@ function CalendarPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Início *</label>
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                    Início *
+                  </label>
                   <input
                     type="datetime-local"
                     className="w-full bg-background/50 border border-border/50 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -377,7 +492,9 @@ function CalendarPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Fim *</label>
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                    Fim *
+                  </label>
                   <input
                     type="datetime-local"
                     className="w-full bg-background/50 border border-border/50 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -388,7 +505,9 @@ function CalendarPage() {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-1.5">Descrição (opcional)</label>
+                <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                  Descrição (opcional)
+                </label>
                 <textarea
                   className="w-full bg-background/50 border border-border/50 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
                   rows={3}
@@ -398,7 +517,12 @@ function CalendarPage() {
                 />
               </div>
               <div className="flex gap-3 pt-2">
-                <Button type="button" variant="outline" className="flex-1 rounded-full" onClick={() => setShowModal(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1 rounded-full"
+                  onClick={() => setShowModal(false)}
+                >
                   Cancelar
                 </Button>
                 <Button type="submit" className="flex-1 rounded-full shadow-glow" disabled={saving}>
@@ -430,15 +554,23 @@ function EventCard({
   const colorClass = getEventColor(event.type);
 
   return (
-    <div className={`group flex items-start gap-3 p-3 rounded-xl border border-border/30 hover:border-primary/30 bg-background/30 transition-all ${compact ? "py-2.5" : ""}`}>
-      <div className={`w-2 rounded-full ${colorClass} shrink-0 mt-1`} style={{ minHeight: compact ? 28 : 40 }} />
+    <div
+      className={`group flex items-start gap-3 p-3 rounded-xl border border-border/30 hover:border-primary/30 bg-background/30 transition-all ${compact ? "py-2.5" : ""}`}
+    >
+      <div
+        className={`w-2 rounded-full ${colorClass} shrink-0 mt-1`}
+        style={{ minHeight: compact ? 28 : 40 }}
+      />
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-sm truncate">{event.title}</p>
         <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
           <Clock className="h-3 w-3" /> {timeStr}
         </p>
         {!compact && (
-          <Badge variant="outline" className="mt-1.5 text-xs border-primary/20 text-primary bg-primary/5">
+          <Badge
+            variant="outline"
+            className="mt-1.5 text-xs border-primary/20 text-primary bg-primary/5"
+          >
             {getEventLabel(event.type)}
           </Badge>
         )}

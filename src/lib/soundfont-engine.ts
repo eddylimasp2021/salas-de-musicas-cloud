@@ -4,7 +4,7 @@ export class SoundfontEngine {
   buffers: Map<string, AudioBuffer> = new Map();
   activeSources: Map<string, { source: AudioBufferSourceNode; gain: GainNode }> = new Map();
   volume: number = 0.5;
-  instrumentName: string = '';
+  instrumentName: string = "";
 
   constructor(instrumentName: string) {
     this.instrumentName = instrumentName;
@@ -17,7 +17,7 @@ export class SoundfontEngine {
       this.masterGain.gain.value = this.volume;
       this.masterGain.connect(this.audioCtx.destination);
     }
-    if (this.audioCtx.state === 'suspended') {
+    if (this.audioCtx.state === "suspended") {
       this.audioCtx.resume();
     }
   }
@@ -34,13 +34,13 @@ export class SoundfontEngine {
   }
 
   getFolder() {
-    if (this.instrumentName === 'guitar-acoustic') return 'guitar-acoustic';
-    if (this.instrumentName === 'guitar-electric') return 'guitar-electric';
-    if (this.instrumentName === 'bass-electric') return 'bass-electric';
-    if (this.instrumentName === 'drums') return 'drums';
-    if (this.instrumentName === 'xylophone') return 'xylophone';
-    if (this.instrumentName === 'glockenspiel') return 'glockenspiel';
-    return 'ukulele'; // for guitar-nylon which is our uke
+    if (this.instrumentName === "guitar-acoustic") return "guitar-acoustic";
+    if (this.instrumentName === "guitar-electric") return "guitar-electric";
+    if (this.instrumentName === "bass-electric") return "bass-electric";
+    if (this.instrumentName === "drums") return "drums";
+    if (this.instrumentName === "xylophone") return "xylophone";
+    if (this.instrumentName === "glockenspiel") return "glockenspiel";
+    return "ukulele"; // for guitar-nylon which is our uke
   }
 
   async getBuffer(folder: string, noteName: string) {
@@ -55,7 +55,7 @@ export class SoundfontEngine {
       this.buffers.set(url, audioBuffer);
       return audioBuffer;
     } catch (e) {
-      console.error('Failed to decode buffer for', url, e);
+      console.error("Failed to decode buffer for", url, e);
       return null;
     }
   }
@@ -65,13 +65,13 @@ export class SoundfontEngine {
     if (!this.audioCtx || !this.masterGain) return;
 
     if (this.activeSources.has(id)) {
-      this.stopNote(id, 0.1); 
+      this.stopNote(id, 0.1);
     }
 
     let noteName = id;
-    let offset = 0;
+    const offset = 0;
 
-    if (this.instrumentName === 'drums') {
+    if (this.instrumentName === "drums") {
       noteName = id; // id is "kick", "snare", etc.
     } else {
       noteName = midiNote.toString(); // We download exact notes
@@ -81,7 +81,7 @@ export class SoundfontEngine {
     if (!buffer) return;
 
     if (this.activeSources.has(id) && this.activeSources.get(id)?.source.buffer) {
-       this.stopNote(id, 0.05);
+      this.stopNote(id, 0.05);
     }
 
     const source = this.audioCtx.createBufferSource();
@@ -92,7 +92,7 @@ export class SoundfontEngine {
 
     const gain = this.audioCtx.createGain();
     gain.gain.setValueAtTime(1, this.audioCtx.currentTime);
-    
+
     source.connect(gain);
     gain.connect(this.masterGain);
 
@@ -110,5 +110,16 @@ export class SoundfontEngine {
       active.source.stop(this.audioCtx.currentTime + fadeTime);
       this.activeSources.delete(id);
     }
+  }
+
+  stopAll(fadeTime: number = 0.3) {
+    if (!this.audioCtx) return;
+    this.activeSources.forEach((_, id) => {
+      this.stopNote(id, fadeTime);
+    });
+  }
+
+  switchInstrument(instrumentName: string) {
+    this.instrumentName = instrumentName;
   }
 }

@@ -1,4 +1,4 @@
-const fs = require('fs');
+const fs = require("fs");
 
 const svg = `
 <svg width="1000" height="700" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -30,5 +30,5 @@ const svg = `
 </svg>
 `;
 
-fs.writeFileSync('scratch/drums-overlay.svg', svg);
-console.log('Saved SVG overlay to scratch/drums-overlay.svg');
+fs.writeFileSync("scratch/drums-overlay.svg", svg);
+console.log("Saved SVG overlay to scratch/drums-overlay.svg");

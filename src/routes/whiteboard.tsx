@@ -3,9 +3,21 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
-  ArrowLeft, PenTool, Eraser, Square, Circle, Minus,
-  Type, Download, Trash2, RotateCcw, RotateCw, Music,
-  Grid, ChevronDown, Palette,
+  ArrowLeft,
+  PenTool,
+  Eraser,
+  Square,
+  Circle,
+  Minus,
+  Type,
+  Download,
+  Trash2,
+  RotateCcw,
+  RotateCw,
+  Music,
+  Grid,
+  ChevronDown,
+  Palette,
 } from "lucide-react";
 
 export const Route = createFileRoute("/whiteboard")({
@@ -16,9 +28,18 @@ type Tool = "pen" | "eraser" | "line" | "rect" | "circle" | "text";
 type Mode = "draw" | "piano" | "guitar";
 
 const COLORS = [
-  "#FFFFFF", "#E2E8F0", "#F87171", "#FB923C", "#FACC15",
-  "#4ADE80", "#38BDF8", "#818CF8", "#C084FC", "#F472B6",
-  "#000000", "#1E293B",
+  "#FFFFFF",
+  "#E2E8F0",
+  "#F87171",
+  "#FB923C",
+  "#FACC15",
+  "#4ADE80",
+  "#38BDF8",
+  "#818CF8",
+  "#C084FC",
+  "#F472B6",
+  "#000000",
+  "#1E293B",
 ];
 
 const BRUSH_SIZES = [2, 4, 8, 14, 22];
@@ -28,8 +49,13 @@ const FRETS = 12;
 const PIANO_NOTES = ["C", "D", "E", "F", "G", "A", "B"];
 const BLACK_KEY_POSITIONS = [1, 2, 4, 5, 6]; // indices after which there's a black key (0=C→C#, 1=D→D#, etc.)
 
-interface StrokePoint { x: number; y: number }
-interface HistoryEntry { imageData: ImageData }
+interface StrokePoint {
+  x: number;
+  y: number;
+}
+interface HistoryEntry {
+  imageData: ImageData;
+}
 
 function WhiteboardPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -45,7 +71,9 @@ function WhiteboardPage() {
   const [textInput, setTextInput] = useState("");
   const [textPos, setTextPos] = useState<StrokePoint | null>(null);
   const [guitarTabs, setGuitarTabs] = useState<string[][]>(
-    Array(GUITAR_STRINGS.length).fill(null).map(() => Array(FRETS).fill(""))
+    Array(GUITAR_STRINGS.length)
+      .fill(null)
+      .map(() => Array(FRETS).fill("")),
   );
   const [pianoActive, setPianoActive] = useState<Set<string>>(new Set());
   const [showColorPicker, setShowColorPicker] = useState(false);
@@ -139,7 +167,10 @@ function WhiteboardPage() {
         y: e.touches[0].clientY - rect.top,
       };
     }
-    return { x: (e as React.MouseEvent).clientX - rect.left, y: (e as React.MouseEvent).clientY - rect.top };
+    return {
+      x: (e as React.MouseEvent).clientX - rect.left,
+      y: (e as React.MouseEvent).clientY - rect.top,
+    };
   };
 
   const startDraw = (e: React.MouseEvent | React.TouchEvent) => {
@@ -149,7 +180,12 @@ function WhiteboardPage() {
     if (!ctx) return;
     setDrawing(true);
     setStartPos(pos);
-    snapshotRef.current = ctx.getImageData(0, 0, canvasRef.current!.width, canvasRef.current!.height);
+    snapshotRef.current = ctx.getImageData(
+      0,
+      0,
+      canvasRef.current!.width,
+      canvasRef.current!.height,
+    );
 
     if (tool === "pen" || tool === "eraser") {
       ctx.beginPath();
@@ -230,7 +266,8 @@ function WhiteboardPage() {
   const togglePianoKey = (note: string) => {
     setPianoActive((prev) => {
       const next = new Set(prev);
-      if (next.has(note)) next.delete(note); else next.add(note);
+      if (next.has(note)) next.delete(note);
+      else next.add(note);
       return next;
     });
   };
@@ -266,23 +303,62 @@ function WhiteboardPage() {
 
           {/* Mode switcher */}
           <div className="flex gap-1 glass rounded-full p-1 border border-white/10">
-            {([["draw", PenTool, "Lousa"], ["piano", Music, "Piano"], ["guitar", Grid, "Tablatura"]] as const).map(([m, Icon, label]) => (
+            {(
+              [
+                ["draw", PenTool, "Lousa"],
+                ["piano", Music, "Piano"],
+                ["guitar", Grid, "Tablatura"],
+              ] as const
+            ).map(([m, Icon, label]) => (
               <button
                 key={m}
                 onClick={() => setMode(m as Mode)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full transition-all ${mode === m ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
               >
-                <Icon className="h-3.5 w-3.5" />{label}
+                <Icon className="h-3.5 w-3.5" />
+                {label}
               </button>
             ))}
           </div>
 
           {/* Canvas actions */}
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={undo} title="Desfazer"><RotateCcw className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={redo} title="Refazer"><RotateCw className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-destructive hover:bg-destructive/10" onClick={clearCanvas} title="Limpar"><Trash2 className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={downloadCanvas} title="Salvar imagem"><Download className="h-4 w-4" /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-full"
+              onClick={undo}
+              title="Desfazer"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-full"
+              onClick={redo}
+              title="Refazer"
+            >
+              <RotateCw className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-full text-destructive hover:bg-destructive/10"
+              onClick={clearCanvas}
+              title="Limpar"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-full"
+              onClick={downloadCanvas}
+              title="Salvar imagem"
+            >
+              <Download className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </header>
@@ -316,7 +392,10 @@ function WhiteboardPage() {
                   {COLORS.map((c) => (
                     <button
                       key={c}
-                      onClick={() => { setColor(c); setShowColorPicker(false); }}
+                      onClick={() => {
+                        setColor(c);
+                        setShowColorPicker(false);
+                      }}
                       className={`w-6 h-6 rounded-lg border-2 transition-transform hover:scale-110 ${color === c ? "border-white scale-110" : "border-transparent"}`}
                       style={{ backgroundColor: c }}
                     />
@@ -334,7 +413,10 @@ function WhiteboardPage() {
                 onClick={() => setBrushSize(s)}
                 className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${brushSize === s ? "bg-white/10 ring-2 ring-primary" : "hover:bg-white/5"}`}
               >
-                <div className="rounded-full bg-current" style={{ width: Math.min(s * 1.5, 22), height: Math.min(s * 1.5, 22) }} />
+                <div
+                  className="rounded-full bg-current"
+                  style={{ width: Math.min(s * 1.5, 22), height: Math.min(s * 1.5, 22) }}
+                />
               </button>
             ))}
 
@@ -360,7 +442,9 @@ function WhiteboardPage() {
             <canvas
               ref={canvasRef}
               className="absolute inset-0 w-full h-full"
-              style={{ cursor: tool === "eraser" ? "cell" : tool === "text" ? "text" : "crosshair" }}
+              style={{
+                cursor: tool === "eraser" ? "cell" : tool === "text" ? "text" : "crosshair",
+              }}
               onMouseDown={startDraw}
               onMouseMove={draw}
               onMouseUp={endDraw}
@@ -376,7 +460,9 @@ function WhiteboardPage() {
             <div className="flex flex-col items-center justify-center min-h-full p-8 gap-8 animate-slide-up">
               <div>
                 <h2 className="font-display text-3xl font-bold text-center mb-2">Piano Virtual</h2>
-                <p className="text-muted-foreground text-sm text-center">Clique nas teclas para destacar notas. Use na aula ao vivo!</p>
+                <p className="text-muted-foreground text-sm text-center">
+                  Clique nas teclas para destacar notas. Use na aula ao vivo!
+                </p>
               </div>
               {/* 2 octaves */}
               {[4, 5].map((octave) => (
@@ -394,7 +480,8 @@ function WhiteboardPage() {
                             className={`w-14 h-44 rounded-b-xl border border-white/20 transition-all flex items-end justify-center pb-3 text-xs font-bold
                               ${isActive ? "bg-primary/80 text-primary-foreground shadow-glow" : "bg-white/90 hover:bg-white text-gray-600"}`}
                           >
-                            {note}{octave}
+                            {note}
+                            {octave}
                           </button>
                           {/* Black key */}
                           {BLACK_KEY_POSITIONS.includes(i) && i < PIANO_NOTES.length - 1 && (
@@ -415,7 +502,12 @@ function WhiteboardPage() {
                   <strong className="text-foreground">Notas ativas:</strong>{" "}
                   {pianoActive.size === 0 ? "Nenhuma" : Array.from(pianoActive).join(", ")}
                 </p>
-                <Button variant="ghost" size="sm" className="mt-2 rounded-full" onClick={() => setPianoActive(new Set())}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2 rounded-full"
+                  onClick={() => setPianoActive(new Set())}
+                >
                   Limpar seleção
                 </Button>
               </div>
@@ -426,8 +518,12 @@ function WhiteboardPage() {
           {mode === "guitar" && (
             <div className="flex flex-col items-center justify-center min-h-full p-8 gap-8 animate-slide-up">
               <div>
-                <h2 className="font-display text-3xl font-bold text-center mb-2">Tablatura de Guitarra</h2>
-                <p className="text-muted-foreground text-sm text-center">Clique nas células e escreva os números das casas. Compartilhe durante a aula!</p>
+                <h2 className="font-display text-3xl font-bold text-center mb-2">
+                  Tablatura de Guitarra
+                </h2>
+                <p className="text-muted-foreground text-sm text-center">
+                  Clique nas células e escreva os números das casas. Compartilhe durante a aula!
+                </p>
               </div>
               <div className="glass-panel rounded-3xl p-6 overflow-x-auto">
                 <div className="min-w-max">
@@ -435,13 +531,20 @@ function WhiteboardPage() {
                   <div className="flex mb-1">
                     <div className="w-8 shrink-0" />
                     {Array.from({ length: FRETS }).map((_, f) => (
-                      <div key={f} className="w-12 text-center text-xs text-muted-foreground font-mono">{f + 1}</div>
+                      <div
+                        key={f}
+                        className="w-12 text-center text-xs text-muted-foreground font-mono"
+                      >
+                        {f + 1}
+                      </div>
                     ))}
                   </div>
                   {/* Strings */}
                   {GUITAR_STRINGS.map((str, si) => (
                     <div key={si} className="flex items-center">
-                      <div className="w-8 text-xs font-bold text-primary font-mono text-center shrink-0">{str}</div>
+                      <div className="w-8 text-xs font-bold text-primary font-mono text-center shrink-0">
+                        {str}
+                      </div>
                       {Array.from({ length: FRETS }).map((_, fi) => (
                         <div key={fi} className="w-12 relative flex items-center">
                           {/* String line */}
@@ -462,14 +565,30 @@ function WhiteboardPage() {
                 </div>
               </div>
               <div className="flex gap-3">
-                <Button variant="outline" className="rounded-full" onClick={() => setGuitarTabs(Array(GUITAR_STRINGS.length).fill(null).map(() => Array(FRETS).fill("")))}>
+                <Button
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() =>
+                    setGuitarTabs(
+                      Array(GUITAR_STRINGS.length)
+                        .fill(null)
+                        .map(() => Array(FRETS).fill("")),
+                    )
+                  }
+                >
                   Limpar Tab
                 </Button>
-                <Button className="rounded-full shadow-glow" onClick={() => {
-                  const tabText = GUITAR_STRINGS.map((s, si) => `${s}|${guitarTabs[si].map((v) => (v || "-").padStart(2)).join("|")}|`).join("\n");
-                  navigator.clipboard.writeText(tabText);
-                  toast.success("Tablatura copiada para o clipboard!");
-                }}>
+                <Button
+                  className="rounded-full shadow-glow"
+                  onClick={() => {
+                    const tabText = GUITAR_STRINGS.map(
+                      (s, si) =>
+                        `${s}|${guitarTabs[si].map((v) => (v || "-").padStart(2)).join("|")}|`,
+                    ).join("\n");
+                    navigator.clipboard.writeText(tabText);
+                    toast.success("Tablatura copiada para o clipboard!");
+                  }}
+                >
                   Copiar Tab
                 </Button>
               </div>

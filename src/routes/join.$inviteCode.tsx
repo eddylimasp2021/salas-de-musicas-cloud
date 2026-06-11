@@ -16,32 +16,63 @@ function JoinPage() {
   const [joining, setJoining] = useState(false);
   const [invite, setInvite] = useState<any>(null);
   const [school, setSchool] = useState<any>(null);
-  const [status, setStatus] = useState<"valid" | "invalid" | "expired" | "used" | "joined">("valid");
+  const [status, setStatus] = useState<"valid" | "invalid" | "expired" | "used" | "joined">(
+    "valid",
+  );
   const [session, setSession] = useState<any>(null);
 
-  useEffect(() => { fetchInvite(); }, [inviteCode]);
+  useEffect(() => {
+    fetchInvite();
+  }, [inviteCode]);
 
   const fetchInvite = async () => {
     setLoading(true);
-    const { data: { session: s } } = await supabase.auth.getSession();
+    const {
+      data: { session: s },
+    } = await supabase.auth.getSession();
     setSession(s);
 
     const { data: inv, error } = await (supabase as any)
-      .from("school_invites").select("*, tenants(*)").eq("code", inviteCode).maybeSingle();
+      .from("school_invites")
+      .select("*, tenants(*)")
+      .eq("code", inviteCode)
+      .maybeSingle();
 
-    if (error || !inv) { setStatus("invalid"); setLoading(false); return; }
-    if (new Date(inv.expires_at) < new Date()) { setStatus("expired"); setLoading(false); return; }
-    if (inv.status === "revoked") { setStatus("invalid"); setLoading(false); return; }
-    if (inv.used_count >= inv.max_uses) { setStatus("used"); setLoading(false); return; }
+    if (error || !inv) {
+      setStatus("invalid");
+      setLoading(false);
+      return;
+    }
+    if (new Date(inv.expires_at) < new Date()) {
+      setStatus("expired");
+      setLoading(false);
+      return;
+    }
+    if (inv.status === "revoked") {
+      setStatus("invalid");
+      setLoading(false);
+      return;
+    }
+    if (inv.used_count >= inv.max_uses) {
+      setStatus("used");
+      setLoading(false);
+      return;
+    }
 
     setInvite(inv);
     setSchool(inv.tenants);
 
     // Check if already member
     if (s) {
-      const { data: existing } = await supabase.from("tenant_members")
-        .select("id").eq("user_id", s.user.id).eq("tenant_id", inv.tenant_id).maybeSingle();
-      if (existing) { setStatus("joined"); }
+      const { data: existing } = await supabase
+        .from("tenant_members")
+        .select("id")
+        .eq("user_id", s.user.id)
+        .eq("tenant_id", inv.tenant_id)
+        .maybeSingle();
+      if (existing) {
+        setStatus("joined");
+      }
     }
     setLoading(false);
   };
@@ -56,32 +87,44 @@ function JoinPage() {
     setJoining(true);
     try {
       // Add to tenant_members
-      const { error: memberError } = await supabase.from("tenant_members").insert([{
-        tenant_id: invite.tenant_id,
-        user_id: session.user.id,
-      }]);
+      const { error: memberError } = await supabase.from("tenant_members").insert([
+        {
+          tenant_id: invite.tenant_id,
+          user_id: session.user.id,
+        },
+      ]);
 
       // Set role
       if (!memberError) {
-        await supabase.from("user_roles").upsert([{ user_id: session.user.id, role: invite.role }], { onConflict: "user_id" });
+        await supabase
+          .from("user_roles")
+          .upsert([{ user_id: session.user.id, role: invite.role }], { onConflict: "user_id" });
         // Update invite usage
-        await (supabase as any).from("school_invites").update({
-          used_count: (invite.used_count || 0) + 1,
-          used_by: session.user.id,
-          used_at: new Date().toISOString(),
-          status: (invite.used_count + 1 >= invite.max_uses) ? "used" : "active",
-        }).eq("id", invite.id);
+        await (supabase as any)
+          .from("school_invites")
+          .update({
+            used_count: (invite.used_count || 0) + 1,
+            used_by: session.user.id,
+            used_at: new Date().toISOString(),
+            status: invite.used_count + 1 >= invite.max_uses ? "used" : "active",
+          })
+          .eq("id", invite.id);
 
         setStatus("joined");
         toast.success(`Bem-vindo(a) à ${school?.name}! 🎉`);
         setTimeout(() => navigate({ to: "/dashboard", search: { school: school?.slug } }), 2500);
       } else {
-        if (memberError.code === "23505") { // Already member
+        if (memberError.code === "23505") {
+          // Already member
           setStatus("joined");
           setTimeout(() => navigate({ to: "/dashboard", search: { school: school?.slug } }), 1500);
-        } else { toast.error("Erro ao aceitar convite."); }
+        } else {
+          toast.error("Erro ao aceitar convite.");
+        }
       }
-    } catch { toast.error("Erro ao processar convite."); }
+    } catch {
+      toast.error("Erro ao processar convite.");
+    }
     setJoining(false);
   };
 
@@ -94,16 +137,16 @@ function JoinPage() {
     }
   }, [session]);
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-    </div>
-  );
+  if (loading)
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md animate-slide-up">
-
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-primary glow mb-4">
@@ -119,8 +162,12 @@ function JoinPage() {
             <div className="text-center">
               <XCircle className="h-16 w-16 text-red-400 mx-auto mb-4" />
               <h2 className="font-display text-xl font-bold mb-2">Convite inválido</h2>
-              <p className="text-muted-foreground text-sm">Este link de convite não existe ou foi revogado.</p>
-              <Button className="mt-6 rounded-full w-full" onClick={() => navigate({ to: "/" })}>Voltar ao início</Button>
+              <p className="text-muted-foreground text-sm">
+                Este link de convite não existe ou foi revogado.
+              </p>
+              <Button className="mt-6 rounded-full w-full" onClick={() => navigate({ to: "/" })}>
+                Voltar ao início
+              </Button>
             </div>
           )}
 
@@ -129,8 +176,12 @@ function JoinPage() {
             <div className="text-center">
               <Clock className="h-16 w-16 text-amber-400 mx-auto mb-4" />
               <h2 className="font-display text-xl font-bold mb-2">Convite expirado</h2>
-              <p className="text-muted-foreground text-sm">Este convite já não é mais válido. Peça um novo link ao professor.</p>
-              <Button className="mt-6 rounded-full w-full" onClick={() => navigate({ to: "/" })}>Voltar ao início</Button>
+              <p className="text-muted-foreground text-sm">
+                Este convite já não é mais válido. Peça um novo link ao professor.
+              </p>
+              <Button className="mt-6 rounded-full w-full" onClick={() => navigate({ to: "/" })}>
+                Voltar ao início
+              </Button>
             </div>
           )}
 
@@ -139,8 +190,12 @@ function JoinPage() {
             <div className="text-center">
               <XCircle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
               <h2 className="font-display text-xl font-bold mb-2">Convite esgotado</h2>
-              <p className="text-muted-foreground text-sm">O número máximo de usos deste convite foi atingido.</p>
-              <Button className="mt-6 rounded-full w-full" onClick={() => navigate({ to: "/" })}>Voltar ao início</Button>
+              <p className="text-muted-foreground text-sm">
+                O número máximo de usos deste convite foi atingido.
+              </p>
+              <Button className="mt-6 rounded-full w-full" onClick={() => navigate({ to: "/" })}>
+                Voltar ao início
+              </Button>
             </div>
           )}
 
@@ -155,7 +210,10 @@ function JoinPage() {
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground mb-4">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Redirecionando para o dashboard...
               </div>
-              <Button className="rounded-full w-full shadow-glow" onClick={() => navigate({ to: "/dashboard", search: { school: school?.slug } })}>
+              <Button
+                className="rounded-full w-full shadow-glow"
+                onClick={() => navigate({ to: "/dashboard", search: { school: school?.slug } })}
+              >
                 Ir para o Dashboard agora
               </Button>
             </div>
@@ -166,14 +224,20 @@ function JoinPage() {
             <div>
               {/* School info */}
               <div className="text-center mb-8">
-                <div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center text-2xl font-bold text-white"
-                  style={{ backgroundColor: school.theme_color || "#8B5CF6" }}>
+                <div
+                  className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center text-2xl font-bold text-white"
+                  style={{ backgroundColor: school.theme_color || "#8B5CF6" }}
+                >
                   {school.name?.charAt(0)}
                 </div>
                 <h2 className="font-display text-2xl font-bold mb-1">Você foi convidado!</h2>
                 <p className="text-muted-foreground text-sm">
-                  Para entrar na escola <strong className="text-foreground">{school.name}</strong> como{" "}
-                  <span className="text-primary font-medium">{invite.role === "teacher" ? "Professor" : "Aluno"}</span>.
+                  Para entrar na escola <strong className="text-foreground">{school.name}</strong>{" "}
+                  como{" "}
+                  <span className="text-primary font-medium">
+                    {invite.role === "teacher" ? "Professor" : "Aluno"}
+                  </span>
+                  .
                 </p>
               </div>
 
@@ -182,10 +246,19 @@ function JoinPage() {
                 {[
                   { label: "Escola", value: school.name },
                   { label: "Sua função", value: invite.role === "teacher" ? "Professor" : "Aluno" },
-                  { label: "Expira em", value: new Date(invite.expires_at).toLocaleDateString("pt-BR") },
-                  { label: "Usos restantes", value: `${invite.max_uses - invite.used_count} de ${invite.max_uses}` },
-                ].map(d => (
-                  <div key={d.label} className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+                  {
+                    label: "Expira em",
+                    value: new Date(invite.expires_at).toLocaleDateString("pt-BR"),
+                  },
+                  {
+                    label: "Usos restantes",
+                    value: `${invite.max_uses - invite.used_count} de ${invite.max_uses}`,
+                  },
+                ].map((d) => (
+                  <div
+                    key={d.label}
+                    className="flex items-center justify-between py-2 border-b border-white/5 last:border-0"
+                  >
                     <span className="text-sm text-muted-foreground">{d.label}</span>
                     <span className="text-sm font-medium">{d.value}</span>
                   </div>
@@ -196,16 +269,39 @@ function JoinPage() {
               <div className="glass rounded-2xl p-4 mb-6 bg-primary/5 border border-primary/15">
                 <p className="text-xs font-semibold text-primary mb-2">O que você terá acesso:</p>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {["Aulas ao vivo", "Cursos gravados", "Comunidade", "Certificados", "Ferramentas musicais", "IA Musical"].map(f => (
-                    <div key={f} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-green-400 shrink-0" />{f}
+                  {[
+                    "Aulas ao vivo",
+                    "Cursos gravados",
+                    "Comunidade",
+                    "Certificados",
+                    "Ferramentas musicais",
+                    "IA Musical",
+                  ].map((f) => (
+                    <div
+                      key={f}
+                      className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-green-400 shrink-0" />
+                      {f}
                     </div>
                   ))}
                 </div>
               </div>
 
-              <Button className="w-full rounded-full shadow-glow text-base py-6 gap-2" onClick={acceptInvite} disabled={joining}>
-                {joining ? <><Loader2 className="h-4 w-4 animate-spin" /> Entrando...</> : session ? "✅ Aceitar Convite e Entrar" : "🔐 Criar conta e Entrar"}
+              <Button
+                className="w-full rounded-full shadow-glow text-base py-6 gap-2"
+                onClick={acceptInvite}
+                disabled={joining}
+              >
+                {joining ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Entrando...
+                  </>
+                ) : session ? (
+                  "✅ Aceitar Convite e Entrar"
+                ) : (
+                  "🔐 Criar conta e Entrar"
+                )}
               </Button>
               {!session && (
                 <p className="text-xs text-muted-foreground text-center mt-3">

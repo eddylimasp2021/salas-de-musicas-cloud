@@ -13,81 +13,92 @@ const instruments = [
     id: "piano",
     title: "Piano",
     description: "Toca o piano virtual e visualiza notas, acordes e escalas. Piano.",
-    image: "https://www.musicca.com/images/piano.jpg"
+    image: "https://www.musicca.com/images/piano.jpg",
   },
   {
     id: "guitarra",
     title: "Guitarra",
     description: "Toca a guitarra virtual e visualiza notas, acordes e escalas. Guitarra.",
-    image: "https://www.musicca.com/images/guitar.jpg"
+    image: "https://www.musicca.com/images/guitar.jpg",
   },
   {
     id: "baixo",
     title: "Baixo",
     description: "Toca o baixo virtual e visualiza notas, acordes e escalas. Baixo.",
-    image: "https://www.musicca.com/images/bass-guitar.jpg"
+    image: "https://www.musicca.com/images/bass-guitar.jpg",
   },
   {
     id: "uquelele",
     title: "Uquelele",
     description: "Toca o uquelele virtual e visualiza notas, acordes, e escalas. Uquelele.",
-    image: "https://www.musicca.com/files/images/main/ukulele.jpg"
+    image: "https://www.musicca.com/files/images/main/ukulele.jpg",
   },
   {
     id: "bateria",
     title: "Bateria",
     description: "Toca a bateria virtual e pratica as tuas batidas e ritmos. Bateria.",
-    image: "https://www.musicca.com/images/drums.jpg"
+    image: "https://www.musicca.com/images/drums.jpg",
   },
   {
     id: "caixa-de-ritmos",
     title: "Caixa de ritmos",
     description: "Cria os teus próprios ritmos de bateria e ouve-os. Caixa de ritmos.",
-    image: "https://www.musicca.com/images/drum-machine.jpg"
+    image: "https://www.musicca.com/images/drum-machine.jpg",
   },
   {
     id: "jogo-de-sinos",
     title: "Jogo de sinos",
     description: "Toca o jogo de sinos virtual e visualiza notas e escalas. Jogo de sinos.",
-    image: "https://www.musicca.com/files/images/main/glockenspiel.jpg"
+    image: "https://www.musicca.com/files/images/main/glockenspiel.jpg",
   },
   {
     id: "xilofone",
     title: "Xilofone",
     description: "Toca o xilofone virtual e visualiza notas e escalas. Xilofone.",
-    image: "https://www.musicca.com/files/images/main/xylophone.jpg"
-  }
+    image: "https://www.musicca.com/files/images/main/xylophone.jpg",
+  },
 ];
 
 const categories = [
   {
     title: "Teclas",
-    items: ["Piano"]
+    items: ["Piano"],
   },
   {
     title: "Cordas",
-    items: ["Guitarra", "Baixo", "Uquelele"]
+    items: ["Guitarra", "Baixo", "Uquelele"],
   },
   {
     title: "Bateria",
-    items: ["Bateria", "Caixa de ritmos"]
+    items: ["Bateria", "Caixa de ritmos"],
   },
   {
     title: "Percussão",
-    items: ["Jogo de sinos", "Xilofone"]
-  }
+    items: ["Jogo de sinos", "Xilofone"],
+  },
 ];
 
 export function VirtualInstruments() {
   const [activeInstrument, setActiveInstrument] = useState<string | null>(null);
 
   const handleInstrumentClick = (instrumentName: string) => {
-    if (["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone", "Caixa de ritmos", "Jogo de sinos"].includes(instrumentName)) {
+    if (
+      [
+        "Piano",
+        "Guitarra",
+        "Baixo",
+        "Uquelele",
+        "Bateria",
+        "Xilofone",
+        "Caixa de ritmos",
+        "Jogo de sinos",
+      ].includes(instrumentName)
+    ) {
       setActiveInstrument(instrumentName);
     } else {
       toast(`O instrumento ${instrumentName} está em desenvolvimento!`, {
         icon: <AlertCircle className="h-5 w-5 text-amber-500" />,
-        description: "Em breve você poderá tocá-lo diretamente aqui."
+        description: "Em breve você poderá tocá-lo diretamente aqui.",
       });
     }
   };
@@ -105,7 +116,7 @@ export function VirtualInstruments() {
         );
       case "Guitarra":
         return (
-          <VirtualStrings 
+          <VirtualStrings
             title="Guitarra virtual"
             instrumentName="guitar-electric"
             openStrings={[64, 59, 55, 50, 45, 40]} // E4, B3, G3, D3, A2, E2
@@ -113,11 +124,14 @@ export function VirtualInstruments() {
             description={
               <>
                 <p className="text-sm leading-relaxed">
-                  Usa o teclado do teu computador ou clica nas cordas da guitarra para a tocares. As quatro filas de teclas com letras e números correspondem às quatro cordas inferiores da guitarra.
+                  Usa o teclado do teu computador ou clica nas cordas da guitarra para a tocares. As
+                  quatro filas de teclas com letras e números correspondem às quatro cordas
+                  inferiores da guitarra.
                 </p>
-                <br/>
+                <br />
                 <p className="text-sm leading-relaxed">
-                  Clica em "Marcar" para marcares notas no braço da guitarra quando clicares nelas. Toca as notas marcadas clicando em "Tocar".
+                  Clica em "Marcar" para marcares notas no braço da guitarra quando clicares nelas.
+                  Toca as notas marcadas clicando em "Tocar".
                 </p>
               </>
             }
@@ -125,7 +139,7 @@ export function VirtualInstruments() {
         );
       case "Baixo":
         return (
-          <VirtualStrings 
+          <VirtualStrings
             title="Baixo virtual"
             instrumentName="bass-electric"
             openStrings={[43, 38, 33, 28]} // G2, D2, A1, E1
@@ -135,9 +149,10 @@ export function VirtualInstruments() {
                 <p className="text-sm leading-relaxed">
                   Usa o teclado do teu computador ou clica nas cordas do baixo para o tocares.
                 </p>
-                <br/>
+                <br />
                 <p className="text-sm leading-relaxed">
-                  Clica em "Marcar" para marcares notas no braço do baixo quando clicares nelas. Toca as notas marcadas clicando em "Tocar".
+                  Clica em "Marcar" para marcares notas no braço do baixo quando clicares nelas.
+                  Toca as notas marcadas clicando em "Tocar".
                 </p>
               </>
             }
@@ -145,7 +160,7 @@ export function VirtualInstruments() {
         );
       case "Uquelele":
         return (
-          <VirtualStrings 
+          <VirtualStrings
             title="Uquelele virtual"
             instrumentName="guitar-nylon" // Close enough to uke
             openStrings={[69, 64, 60, 67]} // A4, E4, C4, G4
@@ -155,9 +170,10 @@ export function VirtualInstruments() {
                 <p className="text-sm leading-relaxed">
                   Usa o teclado do teu computador ou clica nas cordas do uquelele para o tocares.
                 </p>
-                <br/>
+                <br />
                 <p className="text-sm leading-relaxed">
-                  Clica em "Marcar" para marcares notas no braço do uquelele quando clicares nelas. Toca as notas marcadas clicando em "Tocar".
+                  Clica em "Marcar" para marcares notas no braço do uquelele quando clicares nelas.
+                  Toca as notas marcadas clicando em "Tocar".
                 </p>
               </>
             }
@@ -165,14 +181,14 @@ export function VirtualInstruments() {
         );
       case "Bateria":
         return (
-          <VirtualDrums 
+          <VirtualDrums
             title="Bateria virtual"
             description={
               <>
                 <p className="text-sm leading-relaxed">
                   Toca a bateria virtual usando o teu rato ou o teclado do teu computador.
                 </p>
-                <br/>
+                <br />
                 <p className="text-sm leading-relaxed">
                   Podes usar as teclas indicadas abaixo para tocar cada elemento da bateria.
                 </p>
@@ -195,23 +211,32 @@ export function VirtualInstruments() {
         );
       case "Xilofone":
         return (
-          <VirtualXylophone 
+          <VirtualXylophone
             title="Xilofone virtual"
             description={
               <>
-                <p className="mb-2">O xilofone é um instrumento de percussão musical que consiste em barras de madeira tocadas por baquetas.</p>
-                <p>Clique nas barras coloridas para tocar. As barras mais curtas produzem tons mais agudos, enquanto as barras mais longas produzem tons mais graves.</p>
+                <p className="mb-2">
+                  O xilofone é um instrumento de percussão musical que consiste em barras de madeira
+                  tocadas por baquetas.
+                </p>
+                <p>
+                  Clique nas barras coloridas para tocar. As barras mais curtas produzem tons mais
+                  agudos, enquanto as barras mais longas produzem tons mais graves.
+                </p>
               </>
             }
           />
         );
       case "Jogo de sinos":
         return (
-          <VirtualGlockenspiel 
+          <VirtualGlockenspiel
             title="Jogo de sinos virtual"
             description={
               <>
-                <p className="mb-2">O jogo de sinos (glockenspiel) é um instrumento de percussão semelhante ao xilofone, mas com placas de metal ao invés de madeira.</p>
+                <p className="mb-2">
+                  O jogo de sinos (glockenspiel) é um instrumento de percussão semelhante ao
+                  xilofone, mas com placas de metal ao invés de madeira.
+                </p>
                 <p>Seu som é mais brilhante e agudo. Clique nas placas metálicas para tocar.</p>
               </>
             }
@@ -227,22 +252,18 @@ export function VirtualInstruments() {
       {/* Sidebar */}
       <aside className="w-full md:w-64 flex-shrink-0">
         <div className="bg-white shadow-sm overflow-hidden border border-gray-200">
-          <div className="bg-[#78b350] text-white p-4 font-medium text-lg">
-            Instrumentos
-          </div>
+          <div className="bg-[#78b350] text-white p-4 font-medium text-lg">Instrumentos</div>
           <div className="flex flex-col">
             {categories.map((category, idx) => (
-              <div 
-                key={idx} 
-                className={`p-5 ${idx !== categories.length - 1 ? 'border-b border-gray-100' : ''}`}
+              <div
+                key={idx}
+                className={`p-5 ${idx !== categories.length - 1 ? "border-b border-gray-100" : ""}`}
               >
-                <h3 className="font-semibold text-gray-800 text-base mb-2">
-                  {category.title}
-                </h3>
+                <h3 className="font-semibold text-gray-800 text-base mb-2">{category.title}</h3>
                 <ul className="flex flex-col gap-1">
                   {category.items.map((item, itemIdx) => (
-                    <li 
-                      key={itemIdx} 
+                    <li
+                      key={itemIdx}
                       className="text-gray-500 hover:text-gray-900 cursor-pointer text-sm"
                       onClick={() => handleInstrumentClick(item)}
                     >
@@ -258,9 +279,12 @@ export function VirtualInstruments() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-5xl">
-        {activeInstrument && ["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone"].includes(activeInstrument) ? (
+        {activeInstrument &&
+        ["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone"].includes(
+          activeInstrument,
+        ) ? (
           <div className="bg-[#111] p-6 shadow-sm border border-[#222] min-h-[calc(100vh-6rem)]">
-            <button 
+            <button
               onClick={() => setActiveInstrument(null)}
               className="flex items-center text-sm text-zinc-400 hover:text-white mb-6 transition-colors"
             >
@@ -271,13 +295,11 @@ export function VirtualInstruments() {
           </div>
         ) : (
           <>
-            <h1 className="text-3xl font-light text-gray-800 mb-6">
-              Instrumentos virtuais
-            </h1>
-            
+            <h1 className="text-3xl font-light text-gray-800 mb-6">Instrumentos virtuais</h1>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {instruments.map((instrument) => (
-                <div 
+                <div
                   key={instrument.id}
                   className="bg-white flex flex-col cursor-pointer transition-transform hover:-translate-y-1 shadow-sm border border-gray-200 overflow-hidden group"
                   onClick={() => handleInstrumentClick(instrument.title)}
@@ -291,9 +313,9 @@ export function VirtualInstruments() {
                     </p>
                   </div>
                   <div className="h-48 overflow-hidden bg-gray-100">
-                    <img 
-                      src={instrument.image} 
-                      alt={instrument.title} 
+                    <img
+                      src={instrument.image}
+                      alt={instrument.title}
                       className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-500"
                     />
                   </div>

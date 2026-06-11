@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 );
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY");
 
@@ -19,11 +19,18 @@ async function sendEmail(to: string, subject: string, html: string) {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_KEY}` },
-      body: JSON.stringify({ from: "Sonata Alerts <onboarding@resend.dev>", to: [to], subject, html }),
+      body: JSON.stringify({
+        from: "Sonata Alerts <onboarding@resend.dev>",
+        to: [to],
+        subject,
+        html,
+      }),
     });
     if (!r.ok) return { ok: false, error: `${r.status} ${await r.text()}` };
     return { ok: true };
-  } catch (e) { return { ok: false, error: (e as Error).message }; }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
 }
 
 async function postWebhook(url: string, payload: any) {
@@ -35,15 +42,21 @@ async function postWebhook(url: string, payload: any) {
     });
     if (!r.ok) return { ok: false, error: `${r.status}` };
     return { ok: true };
-  } catch (e) { return { ok: false, error: (e as Error).message }; }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
 }
 
 serve(async (req) => {
-  if (req.method !== "POST" && req.method !== "GET") return new Response("Method not allowed", { status: 405 });
+  if (req.method !== "POST" && req.method !== "GET")
+    return new Response("Method not allowed", { status: 405 });
 
   // Permite trigger manual via body { tenant_id }
   let onlyTenant: string | null = null;
-  try { const body = await req.json(); onlyTenant = body?.tenant_id ?? null; } catch {}
+  try {
+    const body = await req.json();
+    onlyTenant = body?.tenant_id ?? null;
+  } catch {}
 
   const { data: settingsList } = await supabase
     .from("tenant_alert_settings")
@@ -76,8 +89,16 @@ serve(async (req) => {
       byType.set(k, cur);
     }
 
-    const perEv = (s.per_event_thresholds || {}) as Record<string, { failurePct?: number; p95Ms?: number }>;
-    const breaches: { type: string; metric: "failure" | "p95"; value: number; threshold: number }[] = [];
+    const perEv = (s.per_event_thresholds || {}) as Record<
+      string,
+      { failurePct?: number; p95Ms?: number }
+    >;
+    const breaches: {
+      type: string;
+      metric: "failure" | "p95";
+      value: number;
+      threshold: number;
+    }[] = [];
 
     for (const [type, v] of byType.entries()) {
       const t = perEv[type] || {};
@@ -86,9 +107,13 @@ serve(async (req) => {
       const failurePct = v.count ? (v.failed / v.count) * 100 : 0;
       const p95 = percentile(v.durations, 95);
       if (v.count >= (s.min_event_count || 3) && failurePct > failureLimit)
-        breaches.push({ type, metric: "failure", value: Math.round(failurePct * 10) / 10, threshold: failureLimit });
-      if (p95 > p95Limit)
-        breaches.push({ type, metric: "p95", value: p95, threshold: p95Limit });
+        breaches.push({
+          type,
+          metric: "failure",
+          value: Math.round(failurePct * 10) / 10,
+          threshold: failureLimit,
+        });
+      if (p95 > p95Limit) breaches.push({ type, metric: "p95", value: p95, threshold: p95Limit });
     }
 
     if (breaches.length === 0) continue;
@@ -106,7 +131,11 @@ serve(async (req) => {
     const fresh = breaches.filter((b) => !recentSet.has(`${b.type}::${b.metric}`));
     if (fresh.length === 0) continue;
 
-    const { data: tenant } = await supabase.from("tenants").select("name,slug").eq("id", s.tenant_id).maybeSingle();
+    const { data: tenant } = await supabase
+      .from("tenants")
+      .select("name,slug")
+      .eq("id", s.tenant_id)
+      .maybeSingle();
     const tenantName = tenant?.name || s.tenant_id;
 
     for (const b of fresh) {
@@ -140,7 +169,13 @@ serve(async (req) => {
         channels.push("webhook");
         const r = await postWebhook(s.notify_webhook_url, {
           tenant: { id: s.tenant_id, name: tenantName, slug: tenant?.slug },
-          alert: { event_type: b.type, metric: b.metric, value: b.value, threshold: b.threshold, description },
+          alert: {
+            event_type: b.type,
+            metric: b.metric,
+            value: b.value,
+            threshold: b.threshold,
+            description,
+          },
           window_minutes: s.evaluation_window_minutes,
           fired_at: new Date().toISOString(),
         });

@@ -20,11 +20,14 @@ function CircleOfFifthsPage() {
             <ArrowLeft className="w-4 h-4 mr-2" />
             Voltar ao Painel
           </Link>
-          
+
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">Roda das Quintas</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">
+              Roda das Quintas
+            </h1>
             <p className="text-slate-500 text-lg">
-              Explore o ciclo das quintas, armaduras de clave e campo harmônico de todas as tonalidades.
+              Explore o ciclo das quintas, armaduras de clave e campo harmônico de todas as
+              tonalidades.
             </p>
           </div>
         </div>

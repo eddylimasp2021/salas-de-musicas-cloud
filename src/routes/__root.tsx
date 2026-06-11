@@ -75,7 +75,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Sonata · Plataforma de Ensino Musical" },
-      { name: "description", content: "Sonata — Plataforma SaaS de Ensino Musical. Aulas ao vivo, cursos gravados, comunidade e mais." },
+      {
+        name: "description",
+        content:
+          "Sonata — Plataforma SaaS de Ensino Musical. Aulas ao vivo, cursos gravados, comunidade e mais.",
+      },
       { name: "author", content: "Eddylima Informática" },
       { property: "og:title", content: "Sonata · Ensino Musical" },
       { property: "og:description", content: "Plataforma completa para escolas de música." },
@@ -84,8 +88,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@EddylimaInfo" },
       { name: "twitter:title", content: "Sonata · Ensino Musical" },
       { name: "twitter:description", content: "Plataforma completa para escolas de música." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/scQ2xeWsP0PJCWircNXNYzES0Ue2/social-images/social-1778343337661-Logo_salas_de_aulas.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/scQ2xeWsP0PJCWircNXNYzES0Ue2/social-images/social-1778343337661-Logo_salas_de_aulas.webp" },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/scQ2xeWsP0PJCWircNXNYzES0Ue2/social-images/social-1778343337661-Logo_salas_de_aulas.webp",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/scQ2xeWsP0PJCWircNXNYzES0Ue2/social-images/social-1778343337661-Logo_salas_de_aulas.webp",
+      },
     ],
     links: [
       {
@@ -137,7 +149,10 @@ function SonataFooter() {
           {/* Center info */}
           <div className="text-center">
             <p className="text-xs text-muted-foreground">
-              <a href="mailto:eddylimainformatica@gmail.com" className="hover:text-primary transition-colors underline-offset-2 hover:underline">
+              <a
+                href="mailto:eddylimainformatica@gmail.com"
+                className="hover:text-primary transition-colors underline-offset-2 hover:underline"
+              >
                 eddylimainformatica@gmail.com
               </a>
             </p>
@@ -148,9 +163,7 @@ function SonataFooter() {
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               &copy; 2026 — Eddylima Informática Brasil
             </p>
-            <p className="text-[11px] text-muted-foreground">
-              Todos os direitos reservados
-            </p>
+            <p className="text-[11px] text-muted-foreground">Todos os direitos reservados</p>
           </div>
         </div>
       </div>

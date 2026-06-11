@@ -48,8 +48,9 @@ const BEGINNER_LESSONS = [
     subtitle: "O ritmo começa no coração",
     bpm: 60,
     beats: 8,
-    pattern: [1,1,1,1,1,1,1,1],
-    instruction: "Olhe a bolha pulsar. Não precisa fazer nada — apenas SINTA o tempo. Respire fundo.",
+    pattern: [1, 1, 1, 1, 1, 1, 1, 1],
+    instruction:
+      "Olhe a bolha pulsar. Não precisa fazer nada — apenas SINTA o tempo. Respire fundo.",
     taskLabel: "Agora bata junto com a bolha. Toque no tempo certo!",
     tip: "Imagine seu coração batendo. Cada batida é 1 tempo.",
     tolerance: 350,
@@ -62,7 +63,7 @@ const BEGINNER_LESSONS = [
     subtitle: "Batidas iguais, sempre",
     bpm: 70,
     beats: 8,
-    pattern: [1,1,1,1,1,1,1,1],
+    pattern: [1, 1, 1, 1, 1, 1, 1, 1],
     instruction: "Agora o desafio: manter 8 batidas IGUAIS sem apressar nem atrasar.",
     taskLabel: "Bata 8 vezes no tempo. A bolha mostra o ritmo!",
     tip: "Pense numa marcha militar: 1-2-3-4, 1-2-3-4. Sempre igual.",
@@ -76,7 +77,7 @@ const BEGINNER_LESSONS = [
     subtitle: "Bata só nas partes fortes",
     bpm: 80,
     beats: 8,
-    pattern: [1,0,1,0,1,0,1,0],
+    pattern: [1, 0, 1, 0, 1, 0, 1, 0],
     instruction: "O sistema toca 8 vezes. Você bate só nas 4 iluminadas! (1, 3, 5, 7)",
     taskLabel: "Bata apenas nas posições acesas (de 2 em 2)!",
     tip: "É como só bater no 1 e 3 de uma música. Ouça antes de tentar!",
@@ -90,7 +91,7 @@ const BEGINNER_LESSONS = [
     subtitle: "O que NÃO se toca também é ritmo",
     bpm: 75,
     beats: 8,
-    pattern: [1,0,0,1,1,0,0,1],
+    pattern: [1, 0, 0, 1, 1, 0, 0, 1],
     instruction: "Agora há pausas! Bata nos pontos iluminados e AGUENTE nas partes escuras.",
     taskLabel: "Bata só onde brilha — segure nas pausas!",
     tip: "Silêncio é parte do ritmo. Contar mentalmente (1-2-3-4) ajuda muito!",
@@ -104,7 +105,7 @@ const BEGINNER_LESSONS = [
     subtitle: "Ritmos reais de música",
     bpm: 85,
     beats: 8,
-    pattern: [1,0,1,1,0,1,0,1],
+    pattern: [1, 0, 1, 1, 0, 1, 0, 1],
     instruction: "Um padrão real de música! Ouça bem antes — é irregullar mas tem lógica.",
     taskLabel: "Repita o padrão: bata onde brilhasse!",
     tip: "Não tente memorizar os números — ouça o som e sinta o groove!",
@@ -194,9 +195,7 @@ function PulseBar({ active, beat }: { active: boolean; beat: number }) {
       style={{
         width: 6,
         height: active ? `${48 + Math.sin(beat * 1.3) * 20}px` : "12px",
-        background: active
-          ? `hsl(${260 + beat * 8}, 85%, 65%)`
-          : "rgba(255,255,255,0.08)",
+        background: active ? `hsl(${260 + beat * 8}, 85%, 65%)` : "rgba(255,255,255,0.08)",
         boxShadow: active ? `0 0 10px hsl(${260 + beat * 8}, 85%, 65%)` : "none",
       }}
     />
@@ -274,7 +273,7 @@ export const MUSICCA_LESSONS = [
     taskLabel: "Atenção máxima em todas as durações.",
     tip: "Cuidado com as transições.",
     tolerance: 300,
-  }
+  },
 ];
 
 // ── Default Exercise Presets ─────────────────────────────────────────────────────────
@@ -286,7 +285,9 @@ function DiffBadge({ diff }: { diff: string }) {
     Expert: "bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20",
   };
   return (
-    <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold border ${map[diff] ?? map["Fácil"]}`}>
+    <span
+      className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold border ${map[diff] ?? map["Fácil"]}`}
+    >
       {diff}
     </span>
   );
@@ -301,7 +302,9 @@ function CountdownRing({ seconds, max }: { seconds: number; max: number }) {
     <svg width="88" height="88" className="rotate-[-90deg]">
       <circle cx="44" cy="44" r={r} stroke="rgba(255,255,255,0.06)" strokeWidth="5" fill="none" />
       <circle
-        cx="44" cy="44" r={r}
+        cx="44"
+        cy="44"
+        r={r}
         stroke="url(#cGrad)"
         strokeWidth="5"
         fill="none"
@@ -326,16 +329,30 @@ function RhythmTrainingPage() {
   const [tenant, setTenant] = useState<any>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats" | "genius" | "perception" | "musicca" | "instruments">("beginner");
+  const [activeTab, setActiveTab] = useState<
+    | "beginner"
+    | "exercises"
+    | "challenge"
+    | "history"
+    | "stats"
+    | "genius"
+    | "perception"
+    | "musicca"
+    | "instruments"
+  >("beginner");
 
   // ── Beginner mode state ───────────────────────────────────────────────────
-  const [beginnerLesson, setBeginnerLesson] = useState<typeof BEGINNER_LESSONS[0] | null>(null);
-  const [beginnerPhase, setBeginnerPhase]   = useState<"intro" | "watch" | "play" | "result">("intro");
-  const [beginnerBeat, setBeginnerBeat]     = useState(-1);       // current beat index being shown
-  const [beginnerPulse, setBeginnerPulse]   = useState(false);    // big bubble pulse flash
-  const [beginnerTaps, setBeginnerTaps]     = useState<{beat:number; diff:number; ok:boolean}[]>([]);
-  const [beginnerFeedback, setBeginnerFeedback] = useState("");   // live feedback text
-  const [beginnerScore, setBeginnerScore]   = useState(0);
+  const [beginnerLesson, setBeginnerLesson] = useState<(typeof BEGINNER_LESSONS)[0] | null>(null);
+  const [beginnerPhase, setBeginnerPhase] = useState<"intro" | "watch" | "play" | "result">(
+    "intro",
+  );
+  const [beginnerBeat, setBeginnerBeat] = useState(-1); // current beat index being shown
+  const [beginnerPulse, setBeginnerPulse] = useState(false); // big bubble pulse flash
+  const [beginnerTaps, setBeginnerTaps] = useState<{ beat: number; diff: number; ok: boolean }[]>(
+    [],
+  );
+  const [beginnerFeedback, setBeginnerFeedback] = useState(""); // live feedback text
+  const [beginnerScore, setBeginnerScore] = useState(0);
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const beginnerTimerRef = useRef<any>(null);
   const beginnerBeatExpectedRef = useRef<number[]>([]);
@@ -345,18 +362,19 @@ function RhythmTrainingPage() {
   // Move completed-lesson side-effect OUT of render into an effect
   useEffect(() => {
     if (beginnerPhase === "result" && beginnerLesson) {
-      const totalTargets = beginnerLesson.pattern.filter(b => b === 1).length;
-      const hits = beginnerTaps.filter(t => t.ok).length;
+      const totalTargets = beginnerLesson.pattern.filter((b) => b === 1).length;
+      const hits = beginnerTaps.filter((t) => t.ok).length;
       const pct = totalTargets > 0 ? Math.round((hits / totalTargets) * 100) : 0;
       if (pct >= 50 && !completedLessons.includes(beginnerLesson.id)) {
-        setCompletedLessons(p => [...p, beginnerLesson.id]);
-        toast.success(beginnerLesson.step < 5
-          ? `✅ Lição ${beginnerLesson.step} concluída! Próxima desbloqueada.`
-          : "🏆 Você completou todas as 5 lições! Agora vá para Exercícios!"
+        setCompletedLessons((p) => [...p, beginnerLesson.id]);
+        toast.success(
+          beginnerLesson.step < 5
+            ? `✅ Lição ${beginnerLesson.step} concluída! Próxima desbloqueada.`
+            : "🏆 Você completou todas as 5 lições! Agora vá para Exercícios!",
         );
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beginnerPhase]);
 
   // ── User Stats (loaded from Supabase / localStorage fallback) ──────────────
@@ -383,12 +401,14 @@ function RhythmTrainingPage() {
   const pulseAnimRef = useRef<any>(null);
 
   // ── Active game ────────────────────────────────────────────────────────────
-  const [activeExercise, setActiveExercise] = useState<typeof exercises[0] | null>(null);
+  const [activeExercise, setActiveExercise] = useState<(typeof exercises)[0] | null>(null);
   const [isChallengeModeGame, setIsChallengeModeGame] = useState(false);
   const [gameState, setGameState] = useState<"idle" | "listening" | "playing" | "finished">("idle");
   const [gameScore, setGameScore] = useState(0);
   const [gameAccuracy, setGameAccuracy] = useState(0);
-  const [taps, setTaps] = useState<{ beat: number; status: "perfect" | "good" | "miss" | "early" | "late"; diff: number }[]>([]);
+  const [taps, setTaps] = useState<
+    { beat: number; status: "perfect" | "good" | "miss" | "early" | "late"; diff: number }[]
+  >([]);
   const [currentBeatIndex, setCurrentBeatIndex] = useState(-1);
   const [isMuted, setIsMuted] = useState(false);
 
@@ -404,13 +424,19 @@ function RhythmTrainingPage() {
 
   const fetchInit = async () => {
     setLoading(true);
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     if (session) {
       setUserId(session.user.id);
       await loadStats(session.user.id);
     }
     if (search.school) {
-      const { data: t } = await supabase.from("tenants").select("*").eq("slug", search.school).maybeSingle();
+      const { data: t } = await supabase
+        .from("tenants")
+        .select("*")
+        .eq("slug", search.school)
+        .maybeSingle();
       if (t) setTenant(t);
     }
     setLoading(false);
@@ -430,7 +456,9 @@ function RhythmTrainingPage() {
       if (!error && data && data.length > 0) {
         setSessionHistory(data);
         const total = data.length;
-        const avgAcc = Math.round(data.reduce((s: number, r: any) => s + (r.accuracy || 0), 0) / total);
+        const avgAcc = Math.round(
+          data.reduce((s: number, r: any) => s + (r.accuracy || 0), 0) / total,
+        );
         const totalScore = data.reduce((s: number, r: any) => s + (r.score || 0), 0);
         setCompletedCount(total);
         setAccuracy(avgAcc);
@@ -439,7 +467,7 @@ function RhythmTrainingPage() {
         // Calculate streak: consecutive days
         const today = new Date().toDateString();
         let streakCount = 0;
-        let checkDate = new Date();
+        const checkDate = new Date();
         const sessionDays = new Set(data.map((r: any) => new Date(r.created_at).toDateString()));
         while (sessionDays.has(checkDate.toDateString())) {
           streakCount++;
@@ -448,7 +476,9 @@ function RhythmTrainingPage() {
         setStreak(streakCount);
 
         // Check if challenge already done today
-        const todaySessions = data.filter((r: any) => new Date(r.created_at).toDateString() === today && r.is_challenge);
+        const todaySessions = data.filter(
+          (r: any) => new Date(r.created_at).toDateString() === today && r.is_challenge,
+        );
         if (todaySessions.length > 0) setChallengeCompleted(true);
       } else {
         // Seed starter values if no data
@@ -504,7 +534,11 @@ function RhythmTrainingPage() {
   };
 
   // ── Audio helper ───────────────────────────────────────────────────────────
-  const playSound = (freq: number, type: "sine" | "triangle" | "square" = "sine", duration = 0.1) => {
+  const playSound = (
+    freq: number,
+    type: "sine" | "triangle" | "square" = "sine",
+    duration = 0.1,
+  ) => {
     if (isMuted) return;
     try {
       if (!audioContextRef.current) {
@@ -528,7 +562,7 @@ function RhythmTrainingPage() {
   };
 
   // ── Start training ─────────────────────────────────────────────────────────
-  const startTraining = (exercise: typeof exercises[0], isChallenge = false, isDemo = false) => {
+  const startTraining = (exercise: (typeof exercises)[0], isChallenge = false, isDemo = false) => {
     isDemoRef.current = isDemo;
     if (!audioContextRef.current) {
       audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -563,7 +597,9 @@ function RhythmTrainingPage() {
         playSound(1000, "square", 0.2);
         lastBeatTimeRef.current = Date.now();
         const now = Date.now();
-        expectedBeatTimesRef.current = Array.from({ length: 8 }).map((_, idx) => now + idx * intervalMs);
+        expectedBeatTimesRef.current = Array.from({ length: 8 }).map(
+          (_, idx) => now + idx * intervalMs,
+        );
 
         let userBeat = 0;
         clearInterval(gameTimerRef.current);
@@ -572,7 +608,10 @@ function RhythmTrainingPage() {
             setCurrentBeatIndex(userBeat);
             playSound(440, "sine", 0.02);
             if (isDemoRef.current && exercise.pattern[userBeat] === 1) {
-              setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })), 50);
+              setTimeout(
+                () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })),
+                50,
+              );
             }
             userBeat++;
           } else {
@@ -601,12 +640,22 @@ function RhythmTrainingPage() {
     const isRhythmBeat = activeExercise?.pattern[currentBeatIndex] === 1;
 
     if (isRhythmBeat) {
-      if (absDiff <= 55) { status = "perfect"; points = 150; }
-      else if (absDiff <= 130) { status = "good"; points = 80; }
-      else if (absDiff <= 250) { status = diff < 0 ? "early" : "late"; points = 40; }
-      else { status = "miss"; points = 0; }
+      if (absDiff <= 55) {
+        status = "perfect";
+        points = 150;
+      } else if (absDiff <= 130) {
+        status = "good";
+        points = 80;
+      } else if (absDiff <= 250) {
+        status = diff < 0 ? "early" : "late";
+        points = 40;
+      } else {
+        status = "miss";
+        points = 0;
+      }
     } else {
-      status = "miss"; points = 0;
+      status = "miss";
+      points = 0;
     }
 
     setTaps((prev) => [...prev, { beat: currentBeatIndex, status, diff }]);
@@ -619,7 +668,7 @@ function RhythmTrainingPage() {
     if (curBeat < 0 || curBeat >= beginnerLesson.beats) return;
     const expected = beginnerBeatExpectedRef.current[curBeat];
     if (!expected) return; // beat not yet fired
-    
+
     if (beginnerTaps.some((t) => t.beat === curBeat)) return;
 
     const diff = Date.now() - expected;
@@ -629,50 +678,64 @@ function RhythmTrainingPage() {
     let fb = "";
     let ok = false;
     if (isTarget) {
-      if (absDiff <= beginnerLesson.tolerance * 0.35) { fb = "🎯 Perfeito!"; ok = true; }
-      else if (absDiff <= beginnerLesson.tolerance * 0.65) { fb = "✅ Muito bom!"; ok = true; }
-      else if (absDiff <= beginnerLesson.tolerance) { fb = diff < 0 ? "⬆️ Um pouco antes — quase!" : "⬇️ Um pouco depois — quase!"; ok = true; }
-      else { fb = diff < 0 ? "⏩ Adiantado demais" : "⏪ Atrasado demais"; }
+      if (absDiff <= beginnerLesson.tolerance * 0.35) {
+        fb = "🎯 Perfeito!";
+        ok = true;
+      } else if (absDiff <= beginnerLesson.tolerance * 0.65) {
+        fb = "✅ Muito bom!";
+        ok = true;
+      } else if (absDiff <= beginnerLesson.tolerance) {
+        fb = diff < 0 ? "⬆️ Um pouco antes — quase!" : "⬇️ Um pouco depois — quase!";
+        ok = true;
+      } else {
+        fb = diff < 0 ? "⏩ Adiantado demais" : "⏪ Atrasado demais";
+      }
     } else {
       fb = "❌ Aqui não — espere o próximo ●";
     }
     setBeginnerFeedback(fb);
     setTimeout(() => setBeginnerFeedback(""), 1000);
-    const pts = ok ? (absDiff <= beginnerLesson.tolerance * 0.35 ? 100 : absDiff <= beginnerLesson.tolerance * 0.65 ? 70 : 40) : 0;
+    const pts = ok
+      ? absDiff <= beginnerLesson.tolerance * 0.35
+        ? 100
+        : absDiff <= beginnerLesson.tolerance * 0.65
+          ? 70
+          : 40
+      : 0;
     setBeginnerScore((p) => p + pts);
     setBeginnerTaps((p) => [...p, { beat: curBeat, diff, ok }]);
   }, [beginnerPhase, beginnerLesson, beginnerTaps]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space") { 
+      if (e.code === "Space") {
         if (document.activeElement instanceof HTMLElement) {
           document.activeElement.blur();
         }
-        e.preventDefault(); 
+        e.preventDefault();
         if (activeTab === "beginner" && beginnerPhase === "play") {
           handleBeginnerTap();
         } else if (gameState === "playing") {
-          handleUserTap(); 
+          handleUserTap();
         }
       }
     };
 
     const handlePointerDown = (e: TouchEvent | MouseEvent) => {
-      if ((e.target as HTMLElement).closest('button')) return;
+      if ((e.target as HTMLElement).closest("button")) return;
       if (activeTab === "beginner" && beginnerPhase === "play") {
         e.preventDefault();
         handleBeginnerTap();
       } else if (gameState === "playing") {
         e.preventDefault();
-        handleUserTap(); 
+        handleUserTap();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("touchstart", handlePointerDown as EventListener, { passive: false });
     window.addEventListener("mousedown", handlePointerDown as EventListener);
-    
+
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("touchstart", handlePointerDown as EventListener);
@@ -717,9 +780,14 @@ function RhythmTrainingPage() {
               setBeginnerBeat(pBeat);
               beginnerBeatRef.current = pBeat;
               const isActive = beginnerLesson.pattern[pBeat] === 1;
-              if (isActive) { 
-                setBeginnerPulse(true); playSound(440, "sine", 0.04); 
-                if (isDemoRef.current) setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })), 50);
+              if (isActive) {
+                setBeginnerPulse(true);
+                playSound(440, "sine", 0.04);
+                if (isDemoRef.current)
+                  setTimeout(
+                    () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })),
+                    50,
+                  );
               }
               setTimeout(() => setBeginnerPulse(false), ivMs * 0.3);
               pBeat++;
@@ -819,7 +887,8 @@ function RhythmTrainingPage() {
   const levelFromScore = (s: number) => {
     if (s < 500) return { label: "Iniciante", next: 500, progress: (s / 500) * 100 };
     if (s < 2000) return { label: "Básico", next: 2000, progress: ((s - 500) / 1500) * 100 };
-    if (s < 5000) return { label: "Intermediário", next: 5000, progress: ((s - 2000) / 3000) * 100 };
+    if (s < 5000)
+      return { label: "Intermediário", next: 5000, progress: ((s - 2000) / 3000) * 100 };
     if (s < 12000) return { label: "Avançado", next: 12000, progress: ((s - 5000) / 7000) * 100 };
     return { label: "Expert", next: 99999, progress: 100 };
   };
@@ -843,7 +912,11 @@ function RhythmTrainingPage() {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to="/dashboard" search={{ school: tenant?.slug }}>
-              <Button variant="ghost" size="icon" className="rounded-full hover:bg-white/10 text-white">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full hover:bg-white/10 text-white"
+              >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
@@ -855,7 +928,9 @@ function RhythmTrainingPage() {
                 <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-400 to-blue-400 bg-clip-text text-transparent">
                   Treino de Ritmo
                 </h1>
-                <p className="text-xs text-zinc-400">Desenvolva seu senso rítmico com exercícios progressivos e interativos</p>
+                <p className="text-xs text-zinc-400">
+                  Desenvolva seu senso rítmico com exercícios progressivos e interativos
+                </p>
               </div>
             </div>
           </div>
@@ -882,7 +957,6 @@ function RhythmTrainingPage() {
 
       {/* MAIN */}
       <main className="max-w-7xl mx-auto px-6 py-8">
-
         {/* TABS */}
         <div className="flex flex-wrap gap-1 bg-white/5 border border-white/5 rounded-2xl p-1 mb-8">
           {[
@@ -926,72 +1000,94 @@ function RhythmTrainingPage() {
           <div className="animate-slide-up max-w-3xl mx-auto">
             <>
               <div className="text-center mb-8">
-                  <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-2 rounded-full text-green-400 text-sm font-semibold mb-4">
-                    <HelpCircle className="w-4 h-4" /> Para quem nunca estudou ritmo
-                  </div>
-                  <h2 className="text-2xl font-bold mb-2">Aprenda Ritmo do Zero</h2>
-                  <p className="text-zinc-400 text-sm max-w-lg mx-auto">
-                    5 lições curtas e progressivas. Cada lição você vê o ritmo pulsando na tela e tenta imitar. Sem teoria — só prática!
-                  </p>
+                <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-2 rounded-full text-green-400 text-sm font-semibold mb-4">
+                  <HelpCircle className="w-4 h-4" /> Para quem nunca estudou ritmo
                 </div>
+                <h2 className="text-2xl font-bold mb-2">Aprenda Ritmo do Zero</h2>
+                <p className="text-zinc-400 text-sm max-w-lg mx-auto">
+                  5 lições curtas e progressivas. Cada lição você vê o ritmo pulsando na tela e
+                  tenta imitar. Sem teoria — só prática!
+                </p>
+              </div>
 
-                <div className="space-y-4">
-                  {BEGINNER_LESSONS.map((lesson, i) => {
-                    const done = completedLessons.includes(lesson.id);
-                    const locked = i > 0 && !completedLessons.includes(BEGINNER_LESSONS[i-1].id);
-                    return (
+              <div className="space-y-4">
+                {BEGINNER_LESSONS.map((lesson, i) => {
+                  const done = completedLessons.includes(lesson.id);
+                  const locked = i > 0 && !completedLessons.includes(BEGINNER_LESSONS[i - 1].id);
+                  return (
+                    <div
+                      key={lesson.id}
+                      className={`flex items-center gap-5 p-5 rounded-3xl border transition-all ${
+                        done
+                          ? "border-green-500/30 bg-green-500/5"
+                          : locked
+                            ? "border-white/5 bg-black/20 opacity-50"
+                            : "border-violet-500/30 bg-[#0b0f26] hover:border-violet-400/50 cursor-pointer hover:bg-[#0f1433]"
+                      }`}
+                      onClick={() => {
+                        if (!locked) {
+                          setBeginnerLesson(lesson);
+                          setBeginnerPhase("intro");
+                          setBeginnerTaps([]);
+                          setBeginnerBeat(-1);
+                          setBeginnerPulse(false);
+                          setBeginnerFeedback("");
+                          setBeginnerScore(0);
+                        }
+                      }}
+                    >
                       <div
-                        key={lesson.id}
-                        className={`flex items-center gap-5 p-5 rounded-3xl border transition-all ${
-                          done ? "border-green-500/30 bg-green-500/5" :
-                          locked ? "border-white/5 bg-black/20 opacity-50" :
-                          "border-violet-500/30 bg-[#0b0f26] hover:border-violet-400/50 cursor-pointer hover:bg-[#0f1433]"
-                        }`}
-                        onClick={() => {
-                          if (!locked) {
-                            setBeginnerLesson(lesson);
-                            setBeginnerPhase("intro");
-                            setBeginnerTaps([]);
-                            setBeginnerBeat(-1);
-                            setBeginnerPulse(false);
-                            setBeginnerFeedback("");
-                            setBeginnerScore(0);
-                          }
-                        }}
-                      >
-                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${
+                        className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${
                           done ? "bg-green-500/10" : locked ? "bg-black/30" : "bg-violet-500/10"
-                        }`}>{lesson.emoji}</div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[10px] text-zinc-500">Lição {lesson.step} de 5</span>
-                            {done && <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full font-bold">✓ Concluída</span>}
-                            {locked && <span className="text-[10px] bg-white/5 text-zinc-500 px-2 py-0.5 rounded-full">🔒 Bloqueada</span>}
-                          </div>
-                          <h3 className="font-bold text-base mt-0.5">{lesson.title}</h3>
-                          <p className="text-zinc-400 text-xs mt-0.5">{lesson.subtitle}</p>
-                          <p className="text-zinc-500 text-[11px] mt-1">{lesson.tip}</p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-lg font-bold text-violet-400">{lesson.bpm}</div>
-                          <div className="text-[10px] text-zinc-500">BPM</div>
-                        </div>
+                        }`}
+                      >
+                        {lesson.emoji}
                       </div>
-                    );
-                  })}
-                </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[10px] text-zinc-500">
+                            Lição {lesson.step} de 5
+                          </span>
+                          {done && (
+                            <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full font-bold">
+                              ✓ Concluída
+                            </span>
+                          )}
+                          {locked && (
+                            <span className="text-[10px] bg-white/5 text-zinc-500 px-2 py-0.5 rounded-full">
+                              🔒 Bloqueada
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-bold text-base mt-0.5">{lesson.title}</h3>
+                        <p className="text-zinc-400 text-xs mt-0.5">{lesson.subtitle}</p>
+                        <p className="text-zinc-500 text-[11px] mt-1">{lesson.tip}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-lg font-bold text-violet-400">{lesson.bpm}</div>
+                        <div className="text-[10px] text-zinc-500">BPM</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-                {completedLessons.length === BEGINNER_LESSONS.length && (
-                  <div className="mt-8 p-6 rounded-3xl bg-gradient-to-r from-violet-900/30 to-blue-900/20 border border-violet-500/30 text-center">
-                    <div className="text-4xl mb-3">🎉</div>
-                    <h3 className="font-bold text-lg">Parabéns! Você completou todas as lições!</h3>
-                    <p className="text-zinc-400 text-sm mt-1 mb-4">Agora você já tem percepção rítmica básica. Vá para os Exercícios!</p>
-                    <Button onClick={() => setActiveTab("exercises")} className="bg-violet-600 hover:bg-violet-700 rounded-xl gap-2">
-                      <Music className="w-4 h-4" /> Ir para Exercícios
-                    </Button>
-                  </div>
-                )}
-              </>
+              {completedLessons.length === BEGINNER_LESSONS.length && (
+                <div className="mt-8 p-6 rounded-3xl bg-gradient-to-r from-violet-900/30 to-blue-900/20 border border-violet-500/30 text-center">
+                  <div className="text-4xl mb-3">🎉</div>
+                  <h3 className="font-bold text-lg">Parabéns! Você completou todas as lições!</h3>
+                  <p className="text-zinc-400 text-sm mt-1 mb-4">
+                    Agora você já tem percepção rítmica básica. Vá para os Exercícios!
+                  </p>
+                  <Button
+                    onClick={() => setActiveTab("exercises")}
+                    className="bg-violet-600 hover:bg-violet-700 rounded-xl gap-2"
+                  >
+                    <Music className="w-4 h-4" /> Ir para Exercícios
+                  </Button>
+                </div>
+              )}
+            </>
           </div>
         )}
 
@@ -1006,13 +1102,18 @@ function RhythmTrainingPage() {
                 <span>→</span>
                 <span className="font-semibold text-zinc-800">Imitação</span>
               </div>
-              
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {MUSICCA_LESSONS.map((lesson) => (
-                  <div key={lesson.id} className="border border-zinc-200 rounded p-6 flex flex-col min-h-[200px] shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
+                  <div
+                    key={lesson.id}
+                    className="border border-zinc-200 rounded p-6 flex flex-col min-h-[200px] shadow-[0_2px_4px_rgba(0,0,0,0.02)]"
+                  >
                     <div className="font-bold text-xl mb-3">{lesson.step}</div>
-                    <div className="text-zinc-700 font-medium mb-auto leading-tight">{lesson.title}</div>
-                    <button 
+                    <div className="text-zinc-700 font-medium mb-auto leading-tight">
+                      {lesson.title}
+                    </div>
+                    <button
                       onClick={() => {
                         setBeginnerLesson(lesson as any);
                         setBeginnerPhase("intro");
@@ -1023,8 +1124,8 @@ function RhythmTrainingPage() {
                         setBeginnerScore(0);
                       }}
                       className={`mt-6 py-2 px-6 rounded text-center w-full max-w-[160px] mx-auto font-medium transition-colors ${
-                        lesson.step === 1 
-                          ? "bg-[#7CB342] hover:bg-[#689F38] text-white border-transparent" 
+                        lesson.step === 1
+                          ? "bg-[#7CB342] hover:bg-[#689F38] text-white border-transparent"
                           : "bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 border-solid"
                       }`}
                     >
@@ -1037,20 +1138,28 @@ function RhythmTrainingPage() {
           </div>
         )}
 
-        {/* ── LESSON PLAYER (Shared) ─────────────────────────────────────── */
-        (activeTab === "beginner" || activeTab === "musicca") && beginnerLesson && (
-          <div className="animate-slide-up max-w-3xl mx-auto">
-            <div>
-              {/* Lesson header */}
+        {
+          /* ── LESSON PLAYER (Shared) ─────────────────────────────────────── */
+          (activeTab === "beginner" || activeTab === "musicca") && beginnerLesson && (
+            <div className="animate-slide-up max-w-3xl mx-auto">
+              <div>
+                {/* Lesson header */}
                 <div className="flex items-center gap-3 mb-6">
-                  <button onClick={() => { setBeginnerLesson(null); if (beginnerTimerRef.current) clearInterval(beginnerTimerRef.current); }}
-                    className="text-zinc-400 hover:text-white transition-colors">
+                  <button
+                    onClick={() => {
+                      setBeginnerLesson(null);
+                      if (beginnerTimerRef.current) clearInterval(beginnerTimerRef.current);
+                    }}
+                    className="text-zinc-400 hover:text-white transition-colors"
+                  >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
                   <div className="text-2xl">{beginnerLesson.emoji}</div>
                   <div>
                     <h2 className="font-bold text-lg leading-none">{beginnerLesson.title}</h2>
-                    <p className="text-zinc-400 text-xs mt-0.5">Lição {beginnerLesson.step} de 5 · {beginnerLesson.bpm} BPM</p>
+                    <p className="text-zinc-400 text-xs mt-0.5">
+                      Lição {beginnerLesson.step} de 5 · {beginnerLesson.bpm} BPM
+                    </p>
                   </div>
                 </div>
 
@@ -1058,7 +1167,9 @@ function RhythmTrainingPage() {
                 {beginnerPhase === "intro" && (
                   <div className="text-center space-y-6">
                     <div className="bg-[#0b0f26] border border-white/5 rounded-3xl p-8">
-                      <p className="text-zinc-300 text-sm leading-relaxed mb-4">{beginnerLesson.instruction}</p>
+                      <p className="text-zinc-300 text-sm leading-relaxed mb-4">
+                        {beginnerLesson.instruction}
+                      </p>
                       <div className="bg-violet-500/10 border border-violet-500/20 rounded-2xl px-5 py-3 inline-block">
                         <p className="text-violet-300 text-xs">💡 {beginnerLesson.tip}</p>
                       </div>
@@ -1084,10 +1195,16 @@ function RhythmTrainingPage() {
                 {/* WATCH / PLAY phase — big bubble */}
                 {(beginnerPhase === "watch" || beginnerPhase === "play") && (
                   <div className="text-center space-y-6">
-                    <div className={`text-sm font-semibold px-4 py-2 rounded-full inline-block ${
-                      beginnerPhase === "watch" ? "bg-amber-500/10 text-amber-400 border border-amber-500/20" : "bg-green-500/10 text-green-400 border border-green-500/20"
-                    }`}>
-                      {beginnerPhase === "watch" ? "👀 OBSERVE — aprenda o ritmo" : "👇 SUA VEZ — toque abaixo!"}
+                    <div
+                      className={`text-sm font-semibold px-4 py-2 rounded-full inline-block ${
+                        beginnerPhase === "watch"
+                          ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                          : "bg-green-500/10 text-green-400 border border-green-500/20"
+                      }`}
+                    >
+                      {beginnerPhase === "watch"
+                        ? "👀 OBSERVE — aprenda o ritmo"
+                        : "👇 SUA VEZ — toque abaixo!"}
                     </div>
 
                     {/* BIG PULSING BUBBLE */}
@@ -1100,7 +1217,9 @@ function RhythmTrainingPage() {
                           background: beginnerPulse
                             ? "radial-gradient(circle, #7c3aed 0%, #3b82f6 60%, transparent 100%)"
                             : "radial-gradient(circle, rgba(124,58,237,0.2) 0%, transparent 70%)",
-                          boxShadow: beginnerPulse ? "0 0 60px rgba(124,58,237,0.8), 0 0 120px rgba(59,130,246,0.4)" : "none",
+                          boxShadow: beginnerPulse
+                            ? "0 0 60px rgba(124,58,237,0.8), 0 0 120px rgba(59,130,246,0.4)"
+                            : "none",
                         }}
                       >
                         <span className="text-3xl font-bold text-white select-none">
@@ -1112,12 +1231,18 @@ function RhythmTrainingPage() {
                     {/* Pattern dots */}
                     <div className="flex justify-center gap-2">
                       {beginnerLesson.pattern.map((b, i) => (
-                        <div key={i}
+                        <div
+                          key={i}
                           className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold transition-all ${
-                            i === beginnerBeat && b === 1 ? "bg-violet-500 scale-125 shadow-[0_0_16px_rgba(139,92,246,0.8)]" :
-                            i === beginnerBeat ? "bg-zinc-500 scale-110" :
-                            b === 1 ? "bg-violet-900/50 border border-violet-500/20" : "bg-zinc-800"
-                          }`}>
+                            i === beginnerBeat && b === 1
+                              ? "bg-violet-500 scale-125 shadow-[0_0_16px_rgba(139,92,246,0.8)]"
+                              : i === beginnerBeat
+                                ? "bg-zinc-500 scale-110"
+                                : b === 1
+                                  ? "bg-violet-900/50 border border-violet-500/20"
+                                  : "bg-zinc-800"
+                          }`}
+                        >
                           {b === 1 ? "●" : "○"}
                         </div>
                       ))}
@@ -1125,7 +1250,9 @@ function RhythmTrainingPage() {
 
                     {/* Feedback text */}
                     {beginnerFeedback && (
-                      <div className="text-base font-bold text-yellow-300 animate-bounce">{beginnerFeedback}</div>
+                      <div className="text-base font-bold text-yellow-300 animate-bounce">
+                        {beginnerFeedback}
+                      </div>
                     )}
 
                     {/* TAP button (play phase only) */}
@@ -1141,66 +1268,110 @@ function RhythmTrainingPage() {
                 )}
 
                 {/* RESULT phase — side effects handled by useEffect above */}
-                {beginnerPhase === "result" && (() => {
-                  const totalTargets = beginnerLesson.pattern.filter(b => b === 1).length;
-                  const hits = beginnerTaps.filter(t => t.ok).length;
-                  const pct = totalTargets > 0 ? Math.round((hits / totalTargets) * 100) : 0;
-                  const passed = pct >= 50;
-                  return (
-                    <div className="text-center space-y-5">
-                      <div className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl ${
-                        passed ? "bg-green-500/20 border-2 border-green-500" : "bg-orange-500/20 border-2 border-orange-500"
-                      }`}>{passed ? "🎉" : "💪"}</div>
-                      <div>
-                        <h3 className="font-bold text-xl">{passed ? "Muito bem!" : "Continue tentando!"}</h3>
-                        <p className="text-zinc-400 text-sm mt-1">
-                          Você acertou {hits} de {totalTargets} batidas ({pct}%)
-                        </p>
-                        {!passed && <p className="text-zinc-500 text-xs mt-2">Precisa de 50% para avançar. Pratique mais!</p>}
-                      </div>
-                      {/* feedback per tap */}
-                      <div className="flex flex-wrap justify-center gap-1.5">
-                        {beginnerTaps.length === 0 && (
-                          <span className="text-xs text-zinc-500 italic">Nenhum toque registrado — clique TAP! na próxima vez.</span>
-                        )}
-                        {beginnerTaps.map((t, i) => (
-                          <span key={i} className={`text-[10px] px-2 py-1 rounded-lg border font-mono ${
-                            t.ok ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-red-500/10 text-red-400 border-red-500/20"
-                          }`}>
-                            #{t.beat+1} {t.diff > 0 ? "+" : ""}{Math.round(t.diff)}ms {t.ok ? "✓" : "✗"}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="flex gap-3">
-                        <Button variant="outline" onClick={() => {
-                          if (beginnerTimerRef.current) clearTimeout(beginnerTimerRef.current);
-                          setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0);
-                          setBeginnerBeat(-1); beginnerBeatRef.current = -1;
-                        }} className="flex-1 border-white/10 text-white hover:bg-white/5 rounded-xl gap-2">
-                          <RotateCcw className="w-4 h-4" /> Tentar de Novo
-                        </Button>
-                        {passed && (
-                          <Button onClick={() => {
-                            const nextIdx = BEGINNER_LESSONS.findIndex(l => l.id === beginnerLesson.id) + 1;
-                            if (nextIdx < BEGINNER_LESSONS.length) {
-                              setBeginnerLesson(BEGINNER_LESSONS[nextIdx]);
-                              setBeginnerPhase("intro"); setBeginnerTaps([]); setBeginnerScore(0);
-                              setBeginnerBeat(-1); beginnerBeatRef.current = -1;
-                            } else {
-                              setBeginnerLesson(null);
-                            }
-                          }} className="flex-1 bg-violet-600 hover:bg-violet-700 rounded-xl gap-2">
-                            {beginnerLesson.step < 5 ? <><Zap className="w-4 h-4" /> Próxima Lição</> : <><Trophy className="w-4 h-4" /> Ver Conquistas</>}
+                {beginnerPhase === "result" &&
+                  (() => {
+                    const totalTargets = beginnerLesson.pattern.filter((b) => b === 1).length;
+                    const hits = beginnerTaps.filter((t) => t.ok).length;
+                    const pct = totalTargets > 0 ? Math.round((hits / totalTargets) * 100) : 0;
+                    const passed = pct >= 50;
+                    return (
+                      <div className="text-center space-y-5">
+                        <div
+                          className={`w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl ${
+                            passed
+                              ? "bg-green-500/20 border-2 border-green-500"
+                              : "bg-orange-500/20 border-2 border-orange-500"
+                          }`}
+                        >
+                          {passed ? "🎉" : "💪"}
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-xl">
+                            {passed ? "Muito bem!" : "Continue tentando!"}
+                          </h3>
+                          <p className="text-zinc-400 text-sm mt-1">
+                            Você acertou {hits} de {totalTargets} batidas ({pct}%)
+                          </p>
+                          {!passed && (
+                            <p className="text-zinc-500 text-xs mt-2">
+                              Precisa de 50% para avançar. Pratique mais!
+                            </p>
+                          )}
+                        </div>
+                        {/* feedback per tap */}
+                        <div className="flex flex-wrap justify-center gap-1.5">
+                          {beginnerTaps.length === 0 && (
+                            <span className="text-xs text-zinc-500 italic">
+                              Nenhum toque registrado — clique TAP! na próxima vez.
+                            </span>
+                          )}
+                          {beginnerTaps.map((t, i) => (
+                            <span
+                              key={i}
+                              className={`text-[10px] px-2 py-1 rounded-lg border font-mono ${
+                                t.ok
+                                  ? "bg-green-500/10 text-green-400 border-green-500/20"
+                                  : "bg-red-500/10 text-red-400 border-red-500/20"
+                              }`}
+                            >
+                              #{t.beat + 1} {t.diff > 0 ? "+" : ""}
+                              {Math.round(t.diff)}ms {t.ok ? "✓" : "✗"}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="flex gap-3">
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              if (beginnerTimerRef.current) clearTimeout(beginnerTimerRef.current);
+                              setBeginnerPhase("intro");
+                              setBeginnerTaps([]);
+                              setBeginnerScore(0);
+                              setBeginnerBeat(-1);
+                              beginnerBeatRef.current = -1;
+                            }}
+                            className="flex-1 border-white/10 text-white hover:bg-white/5 rounded-xl gap-2"
+                          >
+                            <RotateCcw className="w-4 h-4" /> Tentar de Novo
                           </Button>
-                        )}
+                          {passed && (
+                            <Button
+                              onClick={() => {
+                                const nextIdx =
+                                  BEGINNER_LESSONS.findIndex((l) => l.id === beginnerLesson.id) + 1;
+                                if (nextIdx < BEGINNER_LESSONS.length) {
+                                  setBeginnerLesson(BEGINNER_LESSONS[nextIdx]);
+                                  setBeginnerPhase("intro");
+                                  setBeginnerTaps([]);
+                                  setBeginnerScore(0);
+                                  setBeginnerBeat(-1);
+                                  beginnerBeatRef.current = -1;
+                                } else {
+                                  setBeginnerLesson(null);
+                                }
+                              }}
+                              className="flex-1 bg-violet-600 hover:bg-violet-700 rounded-xl gap-2"
+                            >
+                              {beginnerLesson.step < 5 ? (
+                                <>
+                                  <Zap className="w-4 h-4" /> Próxima Lição
+                                </>
+                              ) : (
+                                <>
+                                  <Trophy className="w-4 h-4" /> Ver Conquistas
+                                </>
+                              )}
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })()}
+                    );
+                  })()}
                 {/* END INTRO */}
               </div>
             </div>
-          )}
+          )
+        }
 
         {/* ── EXERCISES TAB ─────────────────────────────────────────────────── */}
         {activeTab === "exercises" && (
@@ -1208,15 +1379,48 @@ function RhythmTrainingPage() {
             {/* STATS OVERVIEW */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
               {[
-                { title: "Nível", value: lvl.label, icon: Star, color: "from-blue-500/20 to-cyan-500/10 border-blue-500/30 text-blue-400", sub: `${Math.round(lvl.progress)}% para o próximo` },
-                { title: "Precisão", value: accuracy > 0 ? `${accuracy}%` : "—", icon: Target, color: "from-green-500/20 to-emerald-500/10 border-green-500/30 text-green-400", sub: "Média de todas as sessões" },
-                { title: "Sequência", value: `${streak} dias`, icon: Flame, color: "from-orange-500/20 to-red-500/10 border-orange-500/30 text-orange-400", sub: streak > 0 ? "Continue assim!" : "Faça seu primeiro treino" },
-                { title: "Exercícios", value: `${completedCount}`, icon: CheckCircle2, color: "from-purple-500/20 to-indigo-500/10 border-purple-500/30 text-purple-400", sub: "Total completos" },
-                { title: "XP Total", value: score.toLocaleString("pt-BR"), icon: Trophy, color: "from-yellow-500/20 to-amber-500/10 border-yellow-500/30 text-yellow-400", sub: "Pontos acumulados" },
+                {
+                  title: "Nível",
+                  value: lvl.label,
+                  icon: Star,
+                  color: "from-blue-500/20 to-cyan-500/10 border-blue-500/30 text-blue-400",
+                  sub: `${Math.round(lvl.progress)}% para o próximo`,
+                },
+                {
+                  title: "Precisão",
+                  value: accuracy > 0 ? `${accuracy}%` : "—",
+                  icon: Target,
+                  color: "from-green-500/20 to-emerald-500/10 border-green-500/30 text-green-400",
+                  sub: "Média de todas as sessões",
+                },
+                {
+                  title: "Sequência",
+                  value: `${streak} dias`,
+                  icon: Flame,
+                  color: "from-orange-500/20 to-red-500/10 border-orange-500/30 text-orange-400",
+                  sub: streak > 0 ? "Continue assim!" : "Faça seu primeiro treino",
+                },
+                {
+                  title: "Exercícios",
+                  value: `${completedCount}`,
+                  icon: CheckCircle2,
+                  color: "from-purple-500/20 to-indigo-500/10 border-purple-500/30 text-purple-400",
+                  sub: "Total completos",
+                },
+                {
+                  title: "XP Total",
+                  value: score.toLocaleString("pt-BR"),
+                  icon: Trophy,
+                  color: "from-yellow-500/20 to-amber-500/10 border-yellow-500/30 text-yellow-400",
+                  sub: "Pontos acumulados",
+                },
               ].map((s, idx) => {
                 const Icon = s.icon;
                 return (
-                  <div key={idx} className={`bg-gradient-to-b ${s.color} border rounded-3xl p-5 flex flex-col justify-between`}>
+                  <div
+                    key={idx}
+                    className={`bg-gradient-to-b ${s.color} border rounded-3xl p-5 flex flex-col justify-between`}
+                  >
                     <div className="flex justify-between items-start">
                       <span className="text-xs font-medium text-zinc-300">{s.title}</span>
                       <Icon className="w-5 h-5 opacity-70" />
@@ -1233,8 +1437,12 @@ function RhythmTrainingPage() {
             {/* Level progress bar */}
             <div className="mb-8 bg-[#0b0f26] border border-white/5 rounded-2xl p-5">
               <div className="flex justify-between items-center mb-3">
-                <span className="text-sm font-semibold text-violet-300">Progresso de Nível — {lvl.label}</span>
-                <span className="text-xs text-zinc-400">{score.toLocaleString("pt-BR")} / {lvl.next.toLocaleString("pt-BR")} XP</span>
+                <span className="text-sm font-semibold text-violet-300">
+                  Progresso de Nível — {lvl.label}
+                </span>
+                <span className="text-xs text-zinc-400">
+                  {score.toLocaleString("pt-BR")} / {lvl.next.toLocaleString("pt-BR")} XP
+                </span>
               </div>
               <div className="h-2 bg-white/5 rounded-full overflow-hidden">
                 <div
@@ -1266,9 +1474,13 @@ function RhythmTrainingPage() {
                       <DiffBadge diff={exercise.difficulty} />
                     </div>
                     <h3 className="text-base font-bold">{exercise.title}</h3>
-                    <p className="text-zinc-400 mt-1 text-xs leading-relaxed min-h-[36px]">{exercise.description}</p>
+                    <p className="text-zinc-400 mt-1 text-xs leading-relaxed min-h-[36px]">
+                      {exercise.description}
+                    </p>
                     <div className="flex items-center gap-2 mt-3">
-                      <span className="text-[10px] text-zinc-500 bg-white/5 px-2 py-0.5 rounded-full">{exercise.bpm} BPM</span>
+                      <span className="text-[10px] text-zinc-500 bg-white/5 px-2 py-0.5 rounded-full">
+                        {exercise.bpm} BPM
+                      </span>
                     </div>
                     {/* Rhythm pattern preview */}
                     <div className="mt-3 flex gap-1 items-end h-7 bg-black/40 rounded-lg px-2 py-1 justify-center">
@@ -1308,13 +1520,35 @@ function RhythmTrainingPage() {
                 </h3>
                 <div className="space-y-5">
                   {[
-                    { step: "1", title: "Ouça a Demonstração", desc: "O sistema executa o padrão de ritmo primeiro. Preste atenção no compasso.", icon: Mic },
-                    { step: "2", title: "Repita o Padrão", desc: "Quando o sinal acender, toque usando a barra de espaço ou o botão TAP!", icon: Waves },
-                    { step: "3", title: "Feedback em Tempo Real", desc: "O sistema calcula diferença em milissegundos: Perfeito ≤55ms, Bom ≤130ms.", icon: AudioLines },
-                    { step: "4", title: "Ganhe XP e Suba de Nível", desc: "Sua precisão vira pontuação. Suba do Iniciante até o Expert!", icon: TrendingUp },
+                    {
+                      step: "1",
+                      title: "Ouça a Demonstração",
+                      desc: "O sistema executa o padrão de ritmo primeiro. Preste atenção no compasso.",
+                      icon: Mic,
+                    },
+                    {
+                      step: "2",
+                      title: "Repita o Padrão",
+                      desc: "Quando o sinal acender, toque usando a barra de espaço ou o botão TAP!",
+                      icon: Waves,
+                    },
+                    {
+                      step: "3",
+                      title: "Feedback em Tempo Real",
+                      desc: "O sistema calcula diferença em milissegundos: Perfeito ≤55ms, Bom ≤130ms.",
+                      icon: AudioLines,
+                    },
+                    {
+                      step: "4",
+                      title: "Ganhe XP e Suba de Nível",
+                      desc: "Sua precisão vira pontuação. Suba do Iniciante até o Expert!",
+                      icon: TrendingUp,
+                    },
                   ].map((s, idx) => (
                     <div key={idx} className="flex gap-4">
-                      <div className="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-400 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">{s.step}</div>
+                      <div className="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-400 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                        {s.step}
+                      </div>
                       <div>
                         <h4 className="font-semibold text-sm text-white">{s.title}</h4>
                         <p className="text-zinc-400 text-xs mt-1 leading-relaxed">{s.desc}</p>
@@ -1335,7 +1569,10 @@ function RhythmTrainingPage() {
                     "Sinta o tempo no corpo — balance a cabeça ou marque com os pés.",
                     "Faça o Desafio do Dia todos os dias para manter o streak e ganhar bônus!",
                   ].map((tip, idx) => (
-                    <div key={idx} className="flex items-center gap-3 bg-black/30 border border-white/5 rounded-2xl px-4 py-3 text-xs text-zinc-300">
+                    <div
+                      key={idx}
+                      className="flex items-center gap-3 bg-black/30 border border-white/5 rounded-2xl px-4 py-3 text-xs text-zinc-300"
+                    >
                       <Footprints className="text-violet-400 w-4 h-4 shrink-0" />
                       <p>{tip}</p>
                     </div>
@@ -1357,13 +1594,21 @@ function RhythmTrainingPage() {
                 <Zap className="w-4 h-4" /> Desafio do Dia
               </div>
               <h2 className="text-3xl font-bold">
-                {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+                {new Date().toLocaleDateString("pt-BR", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })}
               </h2>
-              <p className="text-zinc-400 text-sm mt-2">Um novo exercício especial todos os dias. Bônus de +500 XP ao completar!</p>
+              <p className="text-zinc-400 text-sm mt-2">
+                Um novo exercício especial todos os dias. Bônus de +500 XP ao completar!
+              </p>
             </div>
 
             {/* Challenge card */}
-            <div className={`relative bg-gradient-to-b from-violet-900/30 to-blue-900/10 border rounded-3xl p-8 overflow-hidden ${challengeCompleted ? "border-green-500/30" : "border-violet-500/30"}`}>
+            <div
+              className={`relative bg-gradient-to-b from-violet-900/30 to-blue-900/10 border rounded-3xl p-8 overflow-hidden ${challengeCompleted ? "border-green-500/30" : "border-violet-500/30"}`}
+            >
               <div className="absolute top-0 right-0 w-40 h-40 bg-violet-600/10 rounded-full blur-3xl" />
               <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-600/10 rounded-full blur-3xl" />
 
@@ -1392,7 +1637,10 @@ function RhythmTrainingPage() {
                     { label: "Compasso", value: "4/4" },
                     { label: "Bônus XP", value: "+500" },
                   ].map((d) => (
-                    <div key={d.label} className="bg-black/30 border border-white/5 rounded-2xl p-4 text-center">
+                    <div
+                      key={d.label}
+                      className="bg-black/30 border border-white/5 rounded-2xl p-4 text-center"
+                    >
                       <div className="text-xl font-bold text-violet-400">{d.value}</div>
                       <div className="text-xs text-zinc-500 mt-1">{d.label}</div>
                     </div>
@@ -1414,13 +1662,21 @@ function RhythmTrainingPage() {
 
                 <div className="flex gap-3">
                   <Button
-                    onClick={() => challengeCompleted ? toast.info("Você já completou o desafio de hoje! Volte amanhã.") : startChallenge()}
+                    onClick={() =>
+                      challengeCompleted
+                        ? toast.info("Você já completou o desafio de hoje! Volte amanhã.")
+                        : startChallenge()
+                    }
                     className={`flex-1 py-4 rounded-2xl font-bold text-base gap-3 ${challengeCompleted ? "bg-green-600/20 text-green-400 border border-green-500/30 cursor-default" : "bg-gradient-to-r from-violet-600 to-blue-600 hover:opacity-90"}`}
                   >
                     {challengeCompleted ? (
-                      <><CheckCircle2 className="w-5 h-5" /> Desafio Completo!</>
+                      <>
+                        <CheckCircle2 className="w-5 h-5" /> Desafio Completo!
+                      </>
                     ) : (
-                      <><Zap className="w-5 h-5" /> Aceitar Desafio</>
+                      <>
+                        <Zap className="w-5 h-5" /> Aceitar Desafio
+                      </>
                     )}
                   </Button>
                   <Button
@@ -1447,8 +1703,16 @@ function RhythmTrainingPage() {
                   return (
                     <div key={d} className="text-center">
                       <div className="text-[10px] text-zinc-500 mb-1">{d}</div>
-                      <div className={`w-8 h-8 rounded-xl mx-auto flex items-center justify-center text-xs font-bold ${isToday && challengeCompleted ? "bg-green-500 text-white" : isToday ? "bg-violet-500/30 border border-violet-500 text-violet-400" : isPast && streak > today - i ? "bg-violet-600 text-white" : "bg-white/5 text-zinc-600"}`}>
-                        {isToday && challengeCompleted ? "✓" : isToday ? "•" : isPast && streak > today - i ? "✓" : "—"}
+                      <div
+                        className={`w-8 h-8 rounded-xl mx-auto flex items-center justify-center text-xs font-bold ${isToday && challengeCompleted ? "bg-green-500 text-white" : isToday ? "bg-violet-500/30 border border-violet-500 text-violet-400" : isPast && streak > today - i ? "bg-violet-600 text-white" : "bg-white/5 text-zinc-600"}`}
+                      >
+                        {isToday && challengeCompleted
+                          ? "✓"
+                          : isToday
+                            ? "•"
+                            : isPast && streak > today - i
+                              ? "✓"
+                              : "—"}
                       </div>
                     </div>
                   );
@@ -1465,7 +1729,9 @@ function RhythmTrainingPage() {
               <h2 className="text-xl font-bold flex items-center gap-2">
                 <Clock className="w-5 h-5 text-violet-400" /> Histórico de Sessões
               </h2>
-              <span className="text-zinc-400 text-xs">{sessionHistory.length} sessões registradas</span>
+              <span className="text-zinc-400 text-xs">
+                {sessionHistory.length} sessões registradas
+              </span>
             </div>
 
             {statsLoading ? (
@@ -1476,37 +1742,60 @@ function RhythmTrainingPage() {
               <div className="bg-[#0b0f26] border border-white/5 rounded-3xl p-16 text-center">
                 <div className="text-5xl mb-4">🥁</div>
                 <h3 className="text-lg font-bold mb-2">Nenhum treino registrado ainda</h3>
-                <p className="text-zinc-400 text-sm">Complete seu primeiro exercício e volte aqui para ver seu progresso!</p>
-                <Button onClick={() => setActiveTab("exercises")} className="mt-6 bg-violet-600 hover:bg-violet-700 rounded-xl">
+                <p className="text-zinc-400 text-sm">
+                  Complete seu primeiro exercício e volte aqui para ver seu progresso!
+                </p>
+                <Button
+                  onClick={() => setActiveTab("exercises")}
+                  className="mt-6 bg-violet-600 hover:bg-violet-700 rounded-xl"
+                >
                   Começar Agora
                 </Button>
               </div>
             ) : (
               <div className="space-y-3">
                 {sessionHistory.map((session: any, idx: number) => (
-                  <div key={idx} className="bg-[#0b0f26] border border-white/5 hover:border-violet-500/30 rounded-2xl p-5 flex items-center justify-between transition-all group">
+                  <div
+                    key={idx}
+                    className="bg-[#0b0f26] border border-white/5 hover:border-violet-500/30 rounded-2xl p-5 flex items-center justify-between transition-all group"
+                  >
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-400">
-                        {session.is_challenge ? <Zap className="w-5 h-5 text-yellow-400" /> : <Music className="w-5 h-5" />}
+                        {session.is_challenge ? (
+                          <Zap className="w-5 h-5 text-yellow-400" />
+                        ) : (
+                          <Music className="w-5 h-5" />
+                        )}
                       </div>
                       <div>
                         <div className="font-semibold text-sm">{session.exercise_title}</div>
                         <div className="text-xs text-zinc-500 mt-0.5">
-                          {new Date(session.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          {new Date(session.created_at).toLocaleDateString("pt-BR", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                           {session.bpm && <span className="ml-2">· {session.bpm} BPM</span>}
-                          {session.is_challenge && <span className="ml-2 text-yellow-500">· ⚡ Desafio</span>}
+                          {session.is_challenge && (
+                            <span className="ml-2 text-yellow-500">· ⚡ Desafio</span>
+                          )}
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-6 text-right">
                       <div>
-                        <div className={`text-lg font-bold ${(session.accuracy || 0) >= 80 ? "text-green-400" : (session.accuracy || 0) >= 50 ? "text-yellow-400" : "text-red-400"}`}>
+                        <div
+                          className={`text-lg font-bold ${(session.accuracy || 0) >= 80 ? "text-green-400" : (session.accuracy || 0) >= 50 ? "text-yellow-400" : "text-red-400"}`}
+                        >
                           {session.accuracy ?? "—"}%
                         </div>
                         <div className="text-[10px] text-zinc-500">Precisão</div>
                       </div>
                       <div>
-                        <div className="text-lg font-bold text-violet-400">+{(session.score || 0).toLocaleString("pt-BR")}</div>
+                        <div className="text-lg font-bold text-violet-400">
+                          +{(session.score || 0).toLocaleString("pt-BR")}
+                        </div>
                         <div className="text-[10px] text-zinc-500">XP</div>
                       </div>
                     </div>
@@ -1526,63 +1815,92 @@ function RhythmTrainingPage() {
                 <CardTitle className="text-lg font-bold text-violet-400 flex items-center gap-2">
                   <TrendingUp className="w-5 h-5" /> Evolução da Precisão
                 </CardTitle>
-                <CardDescription className="text-zinc-400 text-xs">Últimas {Math.min(7, sessionHistory.length)} sessões</CardDescription>
+                <CardDescription className="text-zinc-400 text-xs">
+                  Últimas {Math.min(7, sessionHistory.length)} sessões
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {sessionHistory.length === 0 ? (
-                  <p className="text-zinc-500 text-sm py-4 text-center">Sem dados ainda — complete alguns exercícios!</p>
+                  <p className="text-zinc-500 text-sm py-4 text-center">
+                    Sem dados ainda — complete alguns exercícios!
+                  </p>
                 ) : (
                   <div className="h-40 flex items-end gap-3 px-2 pb-2 bg-black/20 rounded-xl justify-between pt-6">
-                    {[...sessionHistory].slice(0, 7).reverse().map((s: any, idx: number) => {
-                      const acc = s.accuracy || 0;
-                      return (
-                        <div key={idx} className="flex-1 flex flex-col items-center gap-1">
-                          <div className="text-[10px] font-semibold text-violet-400">{acc}%</div>
-                          <div
-                            className="w-full bg-gradient-to-t from-violet-600 to-blue-500 rounded-t-md opacity-80"
-                            style={{ height: `${Math.max(8, acc)}px` }}
-                          />
-                          <div className="text-[9px] text-zinc-500">{new Date(s.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</div>
-                        </div>
-                      );
-                    })}
+                    {[...sessionHistory]
+                      .slice(0, 7)
+                      .reverse()
+                      .map((s: any, idx: number) => {
+                        const acc = s.accuracy || 0;
+                        return (
+                          <div key={idx} className="flex-1 flex flex-col items-center gap-1">
+                            <div className="text-[10px] font-semibold text-violet-400">{acc}%</div>
+                            <div
+                              className="w-full bg-gradient-to-t from-violet-600 to-blue-500 rounded-t-md opacity-80"
+                              style={{ height: `${Math.max(8, acc)}px` }}
+                            />
+                            <div className="text-[9px] text-zinc-500">
+                              {new Date(s.created_at).toLocaleDateString("pt-BR", {
+                                day: "2-digit",
+                                month: "2-digit",
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
                   </div>
                 )}
               </CardContent>
             </Card>
 
             {/* Hit distribution */}
-            {sessionHistory.length > 0 && (() => {
-              const allTaps = sessionHistory.flatMap((s: any) => {
-                try { return JSON.parse(s.taps_json || "[]"); } catch { return []; }
-              });
-              const total = allTaps.length || 1;
-              const perfect = Math.round((allTaps.filter((t: any) => t.status === "perfect").length / total) * 100);
-              const good = Math.round((allTaps.filter((t: any) => t.status === "good").length / total) * 100);
-              const offset = Math.round((allTaps.filter((t: any) => t.status === "early" || t.status === "late").length / total) * 100);
-              const miss = Math.max(0, 100 - perfect - good - offset);
-              return (
-                <Card className="bg-[#0b0f26] border-white/5 text-white">
-                  <CardHeader><CardTitle className="text-base font-bold">Distribuição das Batidas</CardTitle></CardHeader>
-                  <CardContent className="space-y-4 text-sm">
-                    {[
-                      { label: "Perfeito", pct: perfect, color: "bg-green-500" },
-                      { label: "Bom", pct: good, color: "bg-blue-500" },
-                      { label: "Atrasado/Adiantado", pct: offset, color: "bg-yellow-500" },
-                      { label: "Errou", pct: miss, color: "bg-red-500" },
-                    ].map((item) => (
-                      <div key={item.label} className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-zinc-400">{item.label}</span>
-                          <span className="font-semibold">{item.pct}%</span>
+            {sessionHistory.length > 0 &&
+              (() => {
+                const allTaps = sessionHistory.flatMap((s: any) => {
+                  try {
+                    return JSON.parse(s.taps_json || "[]");
+                  } catch {
+                    return [];
+                  }
+                });
+                const total = allTaps.length || 1;
+                const perfect = Math.round(
+                  (allTaps.filter((t: any) => t.status === "perfect").length / total) * 100,
+                );
+                const good = Math.round(
+                  (allTaps.filter((t: any) => t.status === "good").length / total) * 100,
+                );
+                const offset = Math.round(
+                  (allTaps.filter((t: any) => t.status === "early" || t.status === "late").length /
+                    total) *
+                    100,
+                );
+                const miss = Math.max(0, 100 - perfect - good - offset);
+                return (
+                  <Card className="bg-[#0b0f26] border-white/5 text-white">
+                    <CardHeader>
+                      <CardTitle className="text-base font-bold">
+                        Distribuição das Batidas
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                      {[
+                        { label: "Perfeito", pct: perfect, color: "bg-green-500" },
+                        { label: "Bom", pct: good, color: "bg-blue-500" },
+                        { label: "Atrasado/Adiantado", pct: offset, color: "bg-yellow-500" },
+                        { label: "Errou", pct: miss, color: "bg-red-500" },
+                      ].map((item) => (
+                        <div key={item.label} className="space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="text-zinc-400">{item.label}</span>
+                            <span className="font-semibold">{item.pct}%</span>
+                          </div>
+                          <Progress value={item.pct} className="h-1.5 bg-black/40" />
                         </div>
-                        <Progress value={item.pct} className="h-1.5 bg-black/40" />
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              );
-            })()}
+                      ))}
+                    </CardContent>
+                  </Card>
+                );
+              })()}
 
             {/* Achievements */}
             <Card className="bg-[#0b0f26] border-white/5 text-white">
@@ -1594,23 +1912,60 @@ function RhythmTrainingPage() {
               <CardContent>
                 <div className="grid md:grid-cols-3 gap-4">
                   {[
-                    { title: "Primeiro Passo", desc: "Complete seu primeiro exercício", unlocked: completedCount >= 1, xp: "+100 XP" },
-                    { title: "Em Forma", desc: "Complete 10 exercícios", unlocked: completedCount >= 10, xp: "+300 XP" },
-                    { title: "Metrônomo de Aço", desc: "Atinja 90%+ de precisão", unlocked: accuracy >= 90, xp: "+500 XP" },
-                    { title: "Sempre no Tempo", desc: "Complete o Desafio do Dia", unlocked: challengeCompleted, xp: "+500 XP" },
-                    { title: "Semana Perfeita", desc: "7 dias de streak consecutivos", unlocked: streak >= 7, xp: "+1.000 XP" },
-                    { title: "Expert", desc: "Atinja o nível Expert (12.000 XP)", unlocked: score >= 12000, xp: "+2.000 XP" },
+                    {
+                      title: "Primeiro Passo",
+                      desc: "Complete seu primeiro exercício",
+                      unlocked: completedCount >= 1,
+                      xp: "+100 XP",
+                    },
+                    {
+                      title: "Em Forma",
+                      desc: "Complete 10 exercícios",
+                      unlocked: completedCount >= 10,
+                      xp: "+300 XP",
+                    },
+                    {
+                      title: "Metrônomo de Aço",
+                      desc: "Atinja 90%+ de precisão",
+                      unlocked: accuracy >= 90,
+                      xp: "+500 XP",
+                    },
+                    {
+                      title: "Sempre no Tempo",
+                      desc: "Complete o Desafio do Dia",
+                      unlocked: challengeCompleted,
+                      xp: "+500 XP",
+                    },
+                    {
+                      title: "Semana Perfeita",
+                      desc: "7 dias de streak consecutivos",
+                      unlocked: streak >= 7,
+                      xp: "+1.000 XP",
+                    },
+                    {
+                      title: "Expert",
+                      desc: "Atinja o nível Expert (12.000 XP)",
+                      unlocked: score >= 12000,
+                      xp: "+2.000 XP",
+                    },
                   ].map((item, idx) => (
-                    <div key={idx} className={`p-5 rounded-2xl border flex flex-col justify-between transition-all ${item.unlocked ? "bg-gradient-to-b from-violet-900/20 to-transparent border-violet-500/20" : "bg-black/20 border-white/5 opacity-50"}`}>
+                    <div
+                      key={idx}
+                      className={`p-5 rounded-2xl border flex flex-col justify-between transition-all ${item.unlocked ? "bg-gradient-to-b from-violet-900/20 to-transparent border-violet-500/20" : "bg-black/20 border-white/5 opacity-50"}`}
+                    >
                       <div>
                         <div className="flex justify-between items-start mb-3">
                           <span className="text-sm font-bold text-white">{item.title}</span>
-                          <Trophy className={`w-5 h-5 ${item.unlocked ? "text-yellow-400" : "text-zinc-600"}`} />
+                          <Trophy
+                            className={`w-5 h-5 ${item.unlocked ? "text-yellow-400" : "text-zinc-600"}`}
+                          />
                         </div>
                         <p className="text-zinc-400 text-xs">{item.desc}</p>
                       </div>
                       <div className="mt-4 flex justify-between items-center text-[10px] text-zinc-500 font-mono">
-                        <span className={item.unlocked ? "text-violet-400 font-bold" : ""}>{item.xp}</span>
+                        <span className={item.unlocked ? "text-violet-400 font-bold" : ""}>
+                          {item.xp}
+                        </span>
                         <span>{item.unlocked ? "✓ Desbloqueado" : "Bloqueado"}</span>
                       </div>
                     </div>
@@ -1620,14 +1975,13 @@ function RhythmTrainingPage() {
             </Card>
           </div>
         )}
-      {activeTab === "genius" && <GeniusMode />}
+        {activeTab === "genius" && <GeniusMode />}
       </main>
 
       {/* ── GAME OVERLAY ──────────────────────────────────────────────────────── */}
       {activeExercise && gameState !== "idle" && (
         <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-[#0b0f26] border border-white/10 w-full max-w-xl rounded-3xl p-6 relative overflow-hidden shadow-2xl">
-
             {/* Animated background gradient */}
             <div className="absolute inset-0 bg-gradient-to-br from-violet-900/10 via-transparent to-blue-900/10 pointer-events-none" />
 
@@ -1640,12 +1994,19 @@ function RhythmTrainingPage() {
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-xs text-zinc-400">{activeExercise.bpm} BPM · 4/4</span>
                     {isChallengeModeGame && (
-                      <span className="text-[10px] bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 px-2 py-0.5 rounded-full font-bold">⚡ DESAFIO</span>
+                      <span className="text-[10px] bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 px-2 py-0.5 rounded-full font-bold">
+                        ⚡ DESAFIO
+                      </span>
                     )}
                   </div>
                 </div>
               </div>
-              <Button variant="ghost" size="icon" onClick={closeTraining} className="text-zinc-400 hover:text-white rounded-full hover:bg-white/5">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={closeTraining}
+                className="text-zinc-400 hover:text-white rounded-full hover:bg-white/5"
+              >
                 <X className="w-5 h-5" />
               </Button>
             </div>
@@ -1654,11 +2015,7 @@ function RhythmTrainingPage() {
             {(gameState === "listening" || gameState === "playing") && (
               <div className="flex items-center justify-center gap-0.5 h-14 mb-4 overflow-hidden">
                 {Array.from({ length: 32 }).map((_, i) => (
-                  <PulseBar
-                    key={i}
-                    active={pulseActive}
-                    beat={(pulseFrame + i * 3) % 32}
-                  />
+                  <PulseBar key={i} active={pulseActive} beat={(pulseFrame + i * 3) % 32} />
                 ))}
               </div>
             )}
@@ -1681,7 +2038,9 @@ function RhythmTrainingPage() {
                       key={bIdx}
                       className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-75 ${
                         bIdx === currentBeatIndex
-                          ? beat === 1 ? "bg-violet-500 scale-125 shadow-[0_0_16px_rgba(139,92,246,0.8)]" : "bg-zinc-600 scale-110"
+                          ? beat === 1
+                            ? "bg-violet-500 scale-125 shadow-[0_0_16px_rgba(139,92,246,0.8)]"
+                            : "bg-zinc-600 scale-110"
                           : "bg-zinc-800 text-zinc-500"
                       }`}
                     >
@@ -1701,7 +2060,11 @@ function RhythmTrainingPage() {
                 <div>
                   <h4 className="font-bold text-lg text-green-400">SUA VEZ!</h4>
                   <p className="text-zinc-300 text-xs mt-1">
-                    Aperte <kbd className="bg-white/10 px-1.5 py-0.5 rounded font-mono text-[10px]">ESPAÇO</kbd> ou clique no botão TAP!
+                    Aperte{" "}
+                    <kbd className="bg-white/10 px-1.5 py-0.5 rounded font-mono text-[10px]">
+                      ESPAÇO
+                    </kbd>{" "}
+                    ou clique no botão TAP!
                   </p>
                 </div>
                 {/* Beat track */}
@@ -1713,15 +2076,24 @@ function RhythmTrainingPage() {
                         key={bIdx}
                         className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-75 ${
                           tapResult
-                            ? tapResult.status === "perfect" ? "bg-green-500 shadow-[0_0_12px_rgba(34,197,94,0.6)]"
-                            : tapResult.status === "good" ? "bg-blue-500"
-                            : "bg-red-500"
-                            : bIdx === currentBeatIndex ? "bg-zinc-200 scale-125 text-black font-bold"
-                            : "bg-zinc-800 text-zinc-500"
+                            ? tapResult.status === "perfect"
+                              ? "bg-green-500 shadow-[0_0_12px_rgba(34,197,94,0.6)]"
+                              : tapResult.status === "good"
+                                ? "bg-blue-500"
+                                : "bg-red-500"
+                            : bIdx === currentBeatIndex
+                              ? "bg-zinc-200 scale-125 text-black font-bold"
+                              : "bg-zinc-800 text-zinc-500"
                         }`}
                       >
                         <span className="text-xs font-bold">
-                          {tapResult ? (tapResult.status === "perfect" ? "✓" : tapResult.status === "good" ? "ok" : "✗") : bIdx + 1}
+                          {tapResult
+                            ? tapResult.status === "perfect"
+                              ? "✓"
+                              : tapResult.status === "good"
+                                ? "ok"
+                                : "✗"
+                            : bIdx + 1}
                         </span>
                       </div>
                     );
@@ -1743,18 +2115,26 @@ function RhythmTrainingPage() {
             {/* ── FINISHED phase ── */}
             {gameState === "finished" && activeTab !== "genius" && (
               <div className="py-4 text-center space-y-5 relative z-10">
-                <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto border ${gameAccuracy >= 80 ? "bg-violet-500/20 border-violet-500/40 text-violet-400" : "bg-orange-500/10 border-orange-500/30 text-orange-400"}`}>
+                <div
+                  className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto border ${gameAccuracy >= 80 ? "bg-violet-500/20 border-violet-500/40 text-violet-400" : "bg-orange-500/10 border-orange-500/30 text-orange-400"}`}
+                >
                   <Trophy className="w-8 h-8" />
                 </div>
                 <div>
                   <h4 className="font-bold text-xl text-white">TREINO CONCLUÍDO!</h4>
-                  <p className="text-zinc-400 text-xs mt-1">Salve seu progresso ou repita para melhorar.</p>
+                  <p className="text-zinc-400 text-xs mt-1">
+                    Salve seu progresso ou repita para melhorar.
+                  </p>
                 </div>
 
                 {/* Results */}
                 <div className="grid grid-cols-3 gap-3 max-w-sm mx-auto">
                   <div className="bg-black/40 border border-white/5 rounded-2xl p-4">
-                    <div className={`text-2xl font-bold ${gameAccuracy >= 80 ? "text-green-400" : gameAccuracy >= 50 ? "text-yellow-400" : "text-red-400"}`}>{gameAccuracy}%</div>
+                    <div
+                      className={`text-2xl font-bold ${gameAccuracy >= 80 ? "text-green-400" : gameAccuracy >= 50 ? "text-yellow-400" : "text-red-400"}`}
+                    >
+                      {gameAccuracy}%
+                    </div>
                     <div className="text-[10px] text-zinc-500 mt-1">Precisão</div>
                   </div>
                   <div className="bg-black/40 border border-white/5 rounded-2xl p-4">
@@ -1762,7 +2142,9 @@ function RhythmTrainingPage() {
                     <div className="text-[10px] text-zinc-500 mt-1">XP Ganho</div>
                   </div>
                   <div className="bg-black/40 border border-white/5 rounded-2xl p-4">
-                    <div className="text-2xl font-bold text-blue-400">{taps.filter(t => t.status === "perfect").length}</div>
+                    <div className="text-2xl font-bold text-blue-400">
+                      {taps.filter((t) => t.status === "perfect").length}
+                    </div>
                     <div className="text-[10px] text-zinc-500 mt-1">Perfeitos</div>
                   </div>
                 </div>
@@ -1770,7 +2152,9 @@ function RhythmTrainingPage() {
                 {isChallengeModeGame && gameAccuracy >= 60 && (
                   <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-2xl px-5 py-3 flex items-center gap-3">
                     <Zap className="w-5 h-5 text-yellow-400 shrink-0" />
-                    <span className="text-yellow-400 text-sm font-bold">Desafio do Dia completado! +500 XP bônus</span>
+                    <span className="text-yellow-400 text-sm font-bold">
+                      Desafio do Dia completado! +500 XP bônus
+                    </span>
                   </div>
                 )}
 
@@ -1779,19 +2163,31 @@ function RhythmTrainingPage() {
                   <span className="text-xs text-zinc-500 mb-2 block">Análise:</span>
                   <div className="flex gap-1.5 flex-wrap">
                     {taps.map((t, idx) => (
-                      <span key={idx} className={`text-[9px] px-2 py-0.5 rounded font-medium border ${t.status === "perfect" ? "bg-green-500/10 text-green-400 border-green-500/20" : t.status === "good" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : "bg-red-500/10 text-red-400 border-red-500/20"}`}>
+                      <span
+                        key={idx}
+                        className={`text-[9px] px-2 py-0.5 rounded font-medium border ${t.status === "perfect" ? "bg-green-500/10 text-green-400 border-green-500/20" : t.status === "good" ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : "bg-red-500/10 text-red-400 border-red-500/20"}`}
+                      >
                         #{t.beat + 1} {t.status} ({t.diff > 0 ? `+${t.diff}` : t.diff}ms)
                       </span>
                     ))}
-                    {taps.length === 0 && <span className="text-xs text-zinc-500 italic">Nenhum toque registrado.</span>}
+                    {taps.length === 0 && (
+                      <span className="text-xs text-zinc-500 italic">Nenhum toque registrado.</span>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex gap-3 pt-2">
-                  <Button onClick={() => startTraining(activeExercise, isChallengeModeGame)} variant="outline" className="flex-1 border-white/10 text-white hover:bg-white/5 rounded-xl gap-2">
+                  <Button
+                    onClick={() => startTraining(activeExercise, isChallengeModeGame)}
+                    variant="outline"
+                    className="flex-1 border-white/10 text-white hover:bg-white/5 rounded-xl gap-2"
+                  >
                     <RotateCcw className="w-4 h-4" /> Repetir
                   </Button>
-                  <Button onClick={saveResults} className="flex-1 bg-violet-600 hover:bg-violet-700 text-white rounded-xl gap-2 font-bold shadow-lg shadow-violet-900/30">
+                  <Button
+                    onClick={saveResults}
+                    className="flex-1 bg-violet-600 hover:bg-violet-700 text-white rounded-xl gap-2 font-bold shadow-lg shadow-violet-900/30"
+                  >
                     Salvar e Sair
                   </Button>
                 </div>

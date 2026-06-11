@@ -11,31 +11,45 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { tenantId, stripe_secret_key, stripe_publishable_key, stripe_webhook_secret, pix_enabled, card_enabled } = await req.json();
+    const {
+      tenantId,
+      stripe_secret_key,
+      stripe_publishable_key,
+      stripe_webhook_secret,
+      pix_enabled,
+      card_enabled,
+    } = await req.json();
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) throw new Error("Missing auth header");
 
     const supabaseUser = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-      { global: { headers: { Authorization: authHeader } } }
+      { global: { headers: { Authorization: authHeader } } },
     );
-    const { data: { user } } = await supabaseUser.auth.getUser();
+    const {
+      data: { user },
+    } = await supabaseUser.auth.getUser();
     if (!user) throw new Error("Não autenticado");
 
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
     // Verify caller owns the tenant or is admin
     const { data: tenant } = await supabaseAdmin
-      .from("tenants").select("id,owner_id").eq("id", tenantId).single();
+      .from("tenants")
+      .select("id,owner_id")
+      .eq("id", tenantId)
+      .single();
     if (!tenant) throw new Error("Escola não encontrada");
 
     const { data: roles } = await supabaseAdmin
-      .from("user_roles").select("role").eq("user_id", user.id);
-    const isAdmin = roles?.some(r => r.role === "admin");
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id);
+    const isAdmin = roles?.some((r) => r.role === "admin");
 
     if (tenant.owner_id !== user.id && !isAdmin) {
       throw new Error("Apenas o dono da escola ou admin pode configurar pagamentos");
@@ -55,8 +69,10 @@ serve(async (req) => {
           stripe_payouts_enabled: !!acct.payouts_enabled,
           stripe_onboarding_completed: !!acct.details_submitted,
         };
-        if (stripe_publishable_key !== undefined) update.stripe_publishable_key = stripe_publishable_key;
-        if (stripe_webhook_secret !== undefined) update.stripe_webhook_secret = stripe_webhook_secret;
+        if (stripe_publishable_key !== undefined)
+          update.stripe_publishable_key = stripe_publishable_key;
+        if (stripe_webhook_secret !== undefined)
+          update.stripe_webhook_secret = stripe_webhook_secret;
         if (pix_enabled !== undefined) update.pix_enabled = pix_enabled;
         if (card_enabled !== undefined) update.card_enabled = card_enabled;
 
@@ -66,7 +82,8 @@ serve(async (req) => {
       }
     } else {
       const update: any = {};
-      if (stripe_publishable_key !== undefined) update.stripe_publishable_key = stripe_publishable_key;
+      if (stripe_publishable_key !== undefined)
+        update.stripe_publishable_key = stripe_publishable_key;
       if (stripe_webhook_secret !== undefined) update.stripe_webhook_secret = stripe_webhook_secret;
       if (pix_enabled !== undefined) update.pix_enabled = pix_enabled;
       if (card_enabled !== undefined) update.card_enabled = card_enabled;
@@ -76,12 +93,14 @@ serve(async (req) => {
     }
 
     return new Response(JSON.stringify({ ok: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
     });
   } catch (error) {
     console.error("save-stripe-config error:", error);
     return new Response(JSON.stringify({ error: (error as Error).message }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 400,
     });
   }
 });

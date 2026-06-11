@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Settings, Edit2, Play, Square, Circle, X } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
@@ -15,19 +21,25 @@ interface VirtualStringsProps {
   description: React.ReactNode;
 }
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const NOTE_LABELS = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const NOTE_LABELS = ["Dó", "Dó#", "Ré", "Ré#", "Mi", "Fá", "Fá#", "Sol", "Sol#", "Lá", "Lá#", "Si"];
 
 function getNoteLabel(midi: number) {
   return NOTE_LABELS[midi % 12];
 }
 
-export function VirtualStrings({ instrumentName, openStrings, fretsCount, title, description }: VirtualStringsProps) {
+export function VirtualStrings({
+  instrumentName,
+  openStrings,
+  fretsCount,
+  title,
+  description,
+}: VirtualStringsProps) {
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [volume, setVolume] = useState(50);
   const [showNotes, setShowNotes] = useState(false);
   const [activeNotes, setActiveNotes] = useState<Set<string>>(new Set());
-  
+
   // Mark mode
   const [isMarkMode, setIsMarkMode] = useState(false);
   const [markedNotes, setMarkedNotes] = useState<Set<string>>(new Set());
@@ -53,7 +65,7 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
     const noteId = `${stringIdx}-${fretIdx}`;
 
     if (isMarkMode) {
-      setMarkedNotes(prev => {
+      setMarkedNotes((prev) => {
         const next = new Set(prev);
         if (next.has(noteId)) next.delete(noteId);
         else next.add(noteId);
@@ -63,7 +75,7 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
     }
 
     if (engine) {
-      setActiveNotes(prev => new Set(prev).add(noteId));
+      setActiveNotes((prev) => new Set(prev).add(noteId));
       engine.playNote(midi, noteId);
     }
   };
@@ -71,8 +83,8 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
   const stopFret = (stringIdx: number, fretIdx: number) => {
     if (isMarkMode) return;
     const noteId = `${stringIdx}-${fretIdx}`;
-    
-    setActiveNotes(prev => {
+
+    setActiveNotes((prev) => {
       const next = new Set(prev);
       next.delete(noteId);
       return next;
@@ -90,27 +102,27 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
     // In our openStrings array, index 0 is the highest pitch, and the last index is the lowest.
     // So we sort by string index descending.
     const sortedNotes = Array.from(markedNotes).sort((a, b) => {
-      const strIdxA = Number(a.split('-')[0]);
-      const strIdxB = Number(b.split('-')[0]);
-      return strIdxB - strIdxA; 
+      const strIdxA = Number(a.split("-")[0]);
+      const strIdxB = Number(b.split("-")[0]);
+      return strIdxB - strIdxA;
     });
 
     for (let i = 0; i < sortedNotes.length; i++) {
       const noteId = sortedNotes[i];
-      const [strIdx, frIdx] = noteId.split('-').map(Number);
+      const [strIdx, frIdx] = noteId.split("-").map(Number);
       const midi = openStrings[strIdx] + frIdx;
-      
-      setActiveNotes(prev => new Set(prev).add(noteId));
+
+      setActiveNotes((prev) => new Set(prev).add(noteId));
       engine.playNote(midi, noteId);
-      
+
       // Delay for strumming effect
-      await new Promise(r => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 60));
     }
 
     // Wait a bit, then turn off all visual active states and stop audio
     setTimeout(() => {
-      sortedNotes.forEach(noteId => {
-        setActiveNotes(prev => {
+      sortedNotes.forEach((noteId) => {
+        setActiveNotes((prev) => {
           const next = new Set(prev);
           next.delete(noteId);
           return next;
@@ -122,39 +134,45 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
 
   // Keyboard mapping for the 4 lowest strings
   const keyboardRows = [
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='], 
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ç', 'º', '~'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '-', '', '']   
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="],
+    ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]"],
+    ["a", "s", "d", "f", "g", "h", "j", "k", "l", "ç", "º", "~"],
+    ["z", "x", "c", "v", "b", "n", "m", ",", ".", "-", "", ""],
   ];
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.repeat || isMarkMode) return;
-    const keyStr = e.key.toLowerCase();
-    for (let r = 0; r < keyboardRows.length; r++) {
-      const fretIdx = keyboardRows[r].indexOf(keyStr);
-      if (fretIdx !== -1) {
-        const stringIdx = openStrings.length > 4 ? openStrings.length - 4 + r : r;
-        if (stringIdx >= 0 && stringIdx < openStrings.length) {
-           playFret(stringIdx, fretIdx);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.repeat || isMarkMode) return;
+      const keyStr = e.key.toLowerCase();
+      for (let r = 0; r < keyboardRows.length; r++) {
+        const fretIdx = keyboardRows[r].indexOf(keyStr);
+        if (fretIdx !== -1) {
+          const stringIdx = openStrings.length > 4 ? openStrings.length - 4 + r : r;
+          if (stringIdx >= 0 && stringIdx < openStrings.length) {
+            playFret(stringIdx, fretIdx);
+          }
         }
       }
-    }
-  }, [openStrings, isMarkMode, engine, activeNotes]);
+    },
+    [openStrings, isMarkMode, engine, activeNotes],
+  );
 
-  const handleKeyUp = useCallback((e: KeyboardEvent) => {
-    if (isMarkMode) return;
-    const keyStr = e.key.toLowerCase();
-    for (let r = 0; r < keyboardRows.length; r++) {
-      const fretIdx = keyboardRows[r].indexOf(keyStr);
-      if (fretIdx !== -1) {
-        const stringIdx = openStrings.length > 4 ? openStrings.length - 4 + r : r;
-        if (stringIdx >= 0 && stringIdx < openStrings.length) {
-           stopFret(stringIdx, fretIdx);
+  const handleKeyUp = useCallback(
+    (e: KeyboardEvent) => {
+      if (isMarkMode) return;
+      const keyStr = e.key.toLowerCase();
+      for (let r = 0; r < keyboardRows.length; r++) {
+        const fretIdx = keyboardRows[r].indexOf(keyStr);
+        if (fretIdx !== -1) {
+          const stringIdx = openStrings.length > 4 ? openStrings.length - 4 + r : r;
+          if (stringIdx >= 0 && stringIdx < openStrings.length) {
+            stopFret(stringIdx, fretIdx);
+          }
         }
       }
-    }
-  }, [openStrings, isMarkMode, engine]);
+    },
+    [openStrings, isMarkMode, engine],
+  );
 
   useEffect(() => {
     window.addEventListener("keydown", handleKeyDown);
@@ -167,36 +185,56 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
-      
       {/* TOOLBAR */}
       <div className="flex flex-wrap items-center justify-center gap-3 mb-8 w-full bg-zinc-100 p-2 rounded-md">
-        <Button 
-          variant={isMarkMode ? "default" : "outline"} 
-          className={!isMarkMode ? "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium" : "bg-blue-600 hover:bg-blue-700 text-white font-medium"}
+        <Button
+          variant={isMarkMode ? "default" : "outline"}
+          className={
+            !isMarkMode
+              ? "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+              : "bg-blue-600 hover:bg-blue-700 text-white font-medium"
+          }
           onClick={() => setIsMarkMode(!isMarkMode)}
         >
           Marcar
         </Button>
-        <Button 
-          variant={showNotes ? "default" : "outline"} 
-          className={!showNotes ? "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium" : "bg-blue-600 hover:bg-blue-700 text-white font-medium"}
+        <Button
+          variant={showNotes ? "default" : "outline"}
+          className={
+            !showNotes
+              ? "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+              : "bg-blue-600 hover:bg-blue-700 text-white font-medium"
+          }
           onClick={() => setShowNotes(!showNotes)}
         >
           Mostrar
         </Button>
-        <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium" onClick={playMarkedNotes}>
+        <Button
+          variant="outline"
+          className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          onClick={playMarkedNotes}
+        >
           Tocar
         </Button>
-        <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium">
+        <Button
+          variant="outline"
+          className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+        >
           Afinador
         </Button>
-        <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium">
+        <Button
+          variant="outline"
+          className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+        >
           Guitarra
         </Button>
 
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium ml-auto">
+            <Button
+              variant="outline"
+              className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium ml-auto"
+            >
               <Settings className="w-4 h-4 mr-2" />
               Definições
             </Button>
@@ -212,7 +250,12 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
               </div>
               <div className="space-y-2">
                 <Label>Volume ({volume}%)</Label>
-                <Slider value={[volume]} onValueChange={v => setVolume(v[0])} max={100} step={1} />
+                <Slider
+                  value={[volume]}
+                  onValueChange={(v) => setVolume(v[0])}
+                  max={100}
+                  step={1}
+                />
               </div>
             </div>
           </DialogContent>
@@ -223,12 +266,15 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
       <div className="w-full overflow-x-auto pb-8">
         <div className="min-w-[800px] relative flex shadow-md bg-[#e6e6e6]">
           {/* Fret 0 / Wooden Nut */}
-          <div className="w-[50px] bg-[#d2a679] border-r-[6px] border-[#f5f5f5] flex flex-col justify-between py-1 relative z-20 rounded-l-md overflow-hidden" style={{ backgroundImage: 'linear-gradient(90deg, #e4ba8c, #c89d70)' }}>
+          <div
+            className="w-[50px] bg-[#d2a679] border-r-[6px] border-[#f5f5f5] flex flex-col justify-between py-1 relative z-20 rounded-l-md overflow-hidden"
+            style={{ backgroundImage: "linear-gradient(90deg, #e4ba8c, #c89d70)" }}
+          >
             {openStrings.map((openMidi, sIdx) => {
               const label = getNoteLabel(openMidi);
               return (
-                <div 
-                  key={`nut-${sIdx}`} 
+                <div
+                  key={`nut-${sIdx}`}
                   className="h-10 flex items-center justify-center text-white font-medium text-xs drop-shadow-md cursor-pointer hover:bg-black/10 transition-colors"
                   onMouseDown={() => playFret(sIdx, 0)}
                   onMouseUp={() => stopFret(sIdx, 0)}
@@ -245,15 +291,15 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
             {openStrings.map((openMidi, sIdx) => (
               <div key={`string-${sIdx}`} className="flex relative h-10 w-full group">
                 {/* The string line */}
-                <div 
+                <div
                   className="absolute top-1/2 left-0 right-0 bg-[#b0b0b0] shadow-sm pointer-events-none transform -translate-y-1/2 z-10"
-                  style={{ 
-                    height: `${2 + (openStrings.length - sIdx) * 0.4}px`, 
-                    boxShadow: '0 2px 2px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.8)',
-                    background: 'linear-gradient(to bottom, #d9d9d9 0%, #8c8c8c 50%, #d9d9d9 100%)' 
-                  }} 
+                  style={{
+                    height: `${2 + (openStrings.length - sIdx) * 0.4}px`,
+                    boxShadow: "0 2px 2px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.8)",
+                    background: "linear-gradient(to bottom, #d9d9d9 0%, #8c8c8c 50%, #d9d9d9 100%)",
+                  }}
                 />
-                
+
                 {/* Frets */}
                 {Array.from({ length: fretsCount }).map((_, fIndex) => {
                   const fIdx = fIndex + 1; // Start from fret 1
@@ -264,8 +310,8 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
                   const label = getNoteLabel(midi);
 
                   return (
-                    <div 
-                      key={`fret-${fIdx}`} 
+                    <div
+                      key={`fret-${fIdx}`}
                       className={`
                         relative flex-1 border-r-4 border-[#b0b0b0]
                         flex items-center justify-center cursor-pointer
@@ -274,13 +320,20 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
                       onMouseDown={() => playFret(sIdx, fIdx)}
                       onMouseUp={() => stopFret(sIdx, fIdx)}
                       onMouseLeave={() => stopFret(sIdx, fIdx)}
-                      onTouchStart={(e) => { e.preventDefault(); playFret(sIdx, fIdx); }}
-                      onTouchEnd={(e) => { e.preventDefault(); stopFret(sIdx, fIdx); }}
+                      onTouchStart={(e) => {
+                        e.preventDefault();
+                        playFret(sIdx, fIdx);
+                      }}
+                      onTouchEnd={(e) => {
+                        e.preventDefault();
+                        stopFret(sIdx, fIdx);
+                      }}
                     >
                       {/* Fret Markers (dots) */}
-                      {sIdx === Math.floor(openStrings.length / 2) && [3, 5, 7, 9, 15, 17, 19, 21].includes(fIdx) && (
-                        <div className="absolute top-1/2 left-1/2 w-4 h-4 bg-[#7a7a7a] rounded-full transform -translate-x-1/2 -translate-y-[150%] pointer-events-none z-0 shadow-inner" />
-                      )}
+                      {sIdx === Math.floor(openStrings.length / 2) &&
+                        [3, 5, 7, 9, 15, 17, 19, 21].includes(fIdx) && (
+                          <div className="absolute top-1/2 left-1/2 w-4 h-4 bg-[#7a7a7a] rounded-full transform -translate-x-1/2 -translate-y-[150%] pointer-events-none z-0 shadow-inner" />
+                        )}
                       {/* Double dots for 12 */}
                       {sIdx === Math.floor(openStrings.length / 2) && fIdx === 12 && (
                         <>
@@ -290,12 +343,20 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
                       )}
 
                       {/* Note indicator */}
-                      <div className={`
+                      <div
+                        className={`
                         z-20 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-100 select-none
-                        ${isActive ? 'bg-[#78b350] text-white scale-110 shadow-md' : 
-                          isMarked ? 'bg-blue-600 text-white shadow-sm' : 
-                          showNotes ? 'bg-zinc-800 text-white shadow-sm' : 'opacity-0'}
-                      `}>
+                        ${
+                          isActive
+                            ? "bg-[#78b350] text-white scale-110 shadow-md"
+                            : isMarked
+                              ? "bg-blue-600 text-white shadow-sm"
+                              : showNotes
+                                ? "bg-zinc-800 text-white shadow-sm"
+                                : "opacity-0"
+                        }
+                      `}
+                      >
                         {label}
                       </div>
                     </div>
@@ -314,7 +375,6 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
           {description}
         </div>
       </div>
-
     </div>
   );
 }

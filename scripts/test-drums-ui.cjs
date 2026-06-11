@@ -1,5 +1,5 @@
-const { chromium } = require('playwright');
-const fs = require('fs');
+const { chromium } = require("playwright");
+const fs = require("fs");
 
 const html = `
 <!DOCTYPE html>
@@ -24,14 +24,14 @@ const html = `
 </body>
 </html>
 `;
-fs.writeFileSync('scratch/drums-test.html', html);
+fs.writeFileSync("scratch/drums-test.html", html);
 
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
-  await page.goto('file:///' + __dirname.replace(/\\/g, '/') + '/../scratch/drums-test.html');
+  await page.goto("file:///" + __dirname.replace(/\\/g, "/") + "/../scratch/drums-test.html");
   await page.waitForTimeout(1000);
-  await page.screenshot({ path: 'scratch/drums-overlay.png' });
+  await page.screenshot({ path: "scratch/drums-overlay.png" });
   await browser.close();
-  console.log('Screenshot saved to scratch/drums-overlay.png');
+  console.log("Screenshot saved to scratch/drums-overlay.png");
 })();

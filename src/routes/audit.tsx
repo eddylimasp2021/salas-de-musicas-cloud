@@ -24,15 +24,32 @@ function AuditPage() {
 
   useEffect(() => {
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { navigate({ to: "/auth" }); return; }
-      const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).maybeSingle();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) {
+        navigate({ to: "/auth" });
+        return;
+      }
+      const { data: r } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
       let currentRole: Role = (r?.role as Role) || "student";
       if (session.user.email === "eddylimainformatica@gmail.com") currentRole = "admin";
       setRole(currentRole);
-      const { data: m } = await supabase.from("tenant_members").select("tenant_id").eq("user_id", session.user.id).limit(1);
+      const { data: m } = await supabase
+        .from("tenant_members")
+        .select("tenant_id")
+        .eq("user_id", session.user.id)
+        .limit(1);
       if (m && m.length > 0) {
-        const { data: t } = await supabase.from("tenants").select("slug").eq("id", m[0].tenant_id).maybeSingle();
+        const { data: t } = await supabase
+          .from("tenants")
+          .select("slug")
+          .eq("id", m[0].tenant_id)
+          .maybeSingle();
         if (t) setSchoolSlug(t.slug);
       }
       setReady(true);
@@ -42,8 +59,13 @@ function AuditPage() {
   const probe = async (path: string): Promise<Result> => {
     try {
       const url = schoolSlug ? `${path}?school=${encodeURIComponent(schoolSlug)}` : path;
-      const res = await fetch(url, { method: "GET", credentials: "same-origin", redirect: "manual" });
-      if (res.status >= 200 && res.status < 400) return { path, status: "ok", httpStatus: res.status };
+      const res = await fetch(url, {
+        method: "GET",
+        credentials: "same-origin",
+        redirect: "manual",
+      });
+      if (res.status >= 200 && res.status < 400)
+        return { path, status: "ok", httpStatus: res.status };
       return { path, status: "fail", httpStatus: res.status, message: `HTTP ${res.status}` };
     } catch (e: any) {
       return { path, status: "fail", message: e?.message || "Falha de rede" };
@@ -57,7 +79,11 @@ function AuditPage() {
       next[item.path] = { path: item.path, status: "running" };
       setResults({ ...next });
       if (!canAccess(item, role)) {
-        next[item.path] = { path: item.path, status: "blocked", message: `Bloqueado para papel "${role}"` };
+        next[item.path] = {
+          path: item.path,
+          status: "blocked",
+          message: `Bloqueado para papel "${role}"`,
+        };
         setResults({ ...next });
         continue;
       }
@@ -65,30 +91,62 @@ function AuditPage() {
       next[item.path] = r;
       setResults({ ...next });
       if (r.status === "fail") {
-        toast.error(`${item.title} falhou`, { description: `${item.path} — ${r.message ?? "erro"}` });
+        toast.error(`${item.title} falhou`, {
+          description: `${item.path} — ${r.message ?? "erro"}`,
+        });
       }
     }
     setRunning(false);
     const fails = Object.values(next).filter((r) => r.status === "fail").length;
-    if (fails === 0) toast.success("Auditoria concluída", { description: "Todas as rotas acessíveis responderam OK." });
+    if (fails === 0)
+      toast.success("Auditoria concluída", {
+        description: "Todas as rotas acessíveis responderam OK.",
+      });
     else toast.warning(`Auditoria concluída com ${fails} falha(s)`);
   };
 
-  if (!ready) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
+  if (!ready)
+    return (
+      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
+        Carregando…
+      </div>
+    );
 
   const StatusBadge = ({ s }: { s: Result | undefined }) => {
     if (!s || s.status === "idle") return <span className="text-xs text-muted-foreground">—</span>;
-    if (s.status === "running") return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> testando</span>;
-    if (s.status === "ok") return <span className="inline-flex items-center gap-1 text-xs text-green-400"><CheckCircle2 className="h-3 w-3" /> OK {s.httpStatus ? `(${s.httpStatus})` : ""}</span>;
-    if (s.status === "blocked") return <span className="inline-flex items-center gap-1 text-xs text-amber-400"><XCircle className="h-3 w-3" /> Bloqueado</span>;
-    return <span className="inline-flex items-center gap-1 text-xs text-red-400"><XCircle className="h-3 w-3" /> Falhou {s.httpStatus ? `(${s.httpStatus})` : ""}</span>;
+    if (s.status === "running")
+      return (
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <Loader2 className="h-3 w-3 animate-spin" /> testando
+        </span>
+      );
+    if (s.status === "ok")
+      return (
+        <span className="inline-flex items-center gap-1 text-xs text-green-400">
+          <CheckCircle2 className="h-3 w-3" /> OK {s.httpStatus ? `(${s.httpStatus})` : ""}
+        </span>
+      );
+    if (s.status === "blocked")
+      return (
+        <span className="inline-flex items-center gap-1 text-xs text-amber-400">
+          <XCircle className="h-3 w-3" /> Bloqueado
+        </span>
+      );
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-red-400">
+        <XCircle className="h-3 w-3" /> Falhou {s.httpStatus ? `(${s.httpStatus})` : ""}
+      </span>
+    );
   };
 
   return (
     <div className="min-h-screen">
       <header className="border-b border-border/50 backdrop-blur-xl sticky top-0 z-40 bg-background/60">
         <div className="mx-auto max-w-5xl px-4 py-4 flex items-center justify-between">
-          <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft className="h-4 w-4" /> Voltar ao Dashboard
           </Link>
           <Button onClick={runAudit} disabled={running} className="gap-2">
@@ -101,7 +159,14 @@ function AuditPage() {
         <h1 className="font-display text-3xl font-bold mb-2">Auditoria de Menus</h1>
         <p className="text-muted-foreground mb-8 text-sm">
           Sessão: papel <span className="capitalize font-semibold text-foreground">{role}</span>
-          {schoolSlug ? <> · escola <span className="font-mono text-foreground">{schoolSlug}</span></> : <> · sem escola ativa</>}
+          {schoolSlug ? (
+            <>
+              {" "}
+              · escola <span className="font-mono text-foreground">{schoolSlug}</span>
+            </>
+          ) : (
+            <> · sem escola ativa</>
+          )}
         </p>
 
         <div className="glass-panel rounded-2xl overflow-hidden">
@@ -122,12 +187,24 @@ function AuditPage() {
                 return (
                   <tr key={item.path} className="border-b border-border/30 hover:bg-muted/20">
                     <td className="px-4 py-3 font-medium">{item.title}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{item.path}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{item.roles.join(", ")}</td>
-                    <td className="px-4 py-3"><StatusBadge s={r} /></td>
+                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      {item.path}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {item.roles.join(", ")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge s={r} />
+                    </td>
                     <td className="px-4 py-3">
                       {allowed ? (
-                        <Link to={item.path} search={schoolSlug ? { school: schoolSlug } : undefined as any} className="text-xs text-primary hover:underline">abrir →</Link>
+                        <Link
+                          to={item.path}
+                          search={schoolSlug ? { school: schoolSlug } : (undefined as any)}
+                          className="text-xs text-primary hover:underline"
+                        >
+                          abrir →
+                        </Link>
                       ) : (
                         <span className="text-xs text-muted-foreground">indisponível</span>
                       )}

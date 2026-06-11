@@ -3,12 +3,42 @@ import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
 
 const plans = [
-  { name: "Starter", price: "R$ 0", desc: "Para começar a ensinar agora.", cta: "Começar grátis",
-    features: ["Até 10 alunos", "Aulas ao vivo HD", "Comunidade básica", "Pagamentos por PIX"] },
-  { name: "Pro", price: "R$ 97", featured: true, desc: "Para professores que vivem de música.", cta: "Iniciar trial",
-    features: ["Alunos ilimitados", "IA Musical completa", "Cursos gravados + certificados", "Studio multi-câmera", "Split & afiliados", "Analytics avançado"] },
-  { name: "Escola", price: "R$ 397", desc: "Para escolas e marcas.", cta: "Falar com vendas",
-    features: ["Multi-tenant + branding", "Domínio personalizado", "Equipe ilimitada", "API & webhooks", "SSO / SAML", "Suporte dedicado"] },
+  {
+    name: "Starter",
+    price: "R$ 0",
+    desc: "Para começar a ensinar agora.",
+    cta: "Começar grátis",
+    features: ["Até 10 alunos", "Aulas ao vivo HD", "Comunidade básica", "Pagamentos por PIX"],
+  },
+  {
+    name: "Pro",
+    price: "R$ 97",
+    featured: true,
+    desc: "Para professores que vivem de música.",
+    cta: "Iniciar trial",
+    features: [
+      "Alunos ilimitados",
+      "IA Musical completa",
+      "Cursos gravados + certificados",
+      "Studio multi-câmera",
+      "Split & afiliados",
+      "Analytics avançado",
+    ],
+  },
+  {
+    name: "Escola",
+    price: "R$ 397",
+    desc: "Para escolas e marcas.",
+    cta: "Falar com vendas",
+    features: [
+      "Multi-tenant + branding",
+      "Domínio personalizado",
+      "Equipe ilimitada",
+      "API & webhooks",
+      "SSO / SAML",
+      "Suporte dedicado",
+    ],
+  },
 ];
 
 export function Pricing() {

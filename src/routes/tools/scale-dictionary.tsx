@@ -1,10 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { ScaleDictionary } from '@/components/tools/scale-dictionary';
-import { ArrowLeft } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
-import { Button } from '@/components/ui/button';
+import { createFileRoute } from "@tanstack/react-router";
+import { ScaleDictionary } from "@/components/tools/scale-dictionary";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute('/tools/scale-dictionary')({
+export const Route = createFileRoute("/tools/scale-dictionary")({
   component: ScaleDictionaryPage,
 });
 

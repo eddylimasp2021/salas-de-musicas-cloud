@@ -5,11 +5,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import {
-  Music2, Plus, ArrowRight, Building2, School, Search, Users, BookOpen,
-  CreditCard, Settings2, Check, X, Palette, Shield, LogOut, ChevronDown,
-  Star, Globe, Trash2,
+  Music2,
+  Plus,
+  ArrowRight,
+  Building2,
+  School,
+  Search,
+  Users,
+  BookOpen,
+  CreditCard,
+  Settings2,
+  Check,
+  X,
+  Palette,
+  Shield,
+  LogOut,
+  ChevronDown,
+  Star,
+  Globe,
+  Trash2,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/schools")({
   head: () => ({ meta: [{ title: "Minhas Escolas · Sonata" }] }),
@@ -18,70 +40,87 @@ export const Route = createFileRoute("/schools")({
 
 // ── Theme color presets ──────────────────────────────────────────────────────
 const THEME_COLORS = [
-  { label: "Azul",    value: "#1E40AF" },
+  { label: "Azul", value: "#1E40AF" },
   { label: "Violeta", value: "#7C3AED" },
-  { label: "Rosa",    value: "#DB2777" },
-  { label: "Verde",   value: "#059669" },
+  { label: "Rosa", value: "#DB2777" },
+  { label: "Verde", value: "#059669" },
   { label: "Laranja", value: "#EA580C" },
-  { label: "Ciano",   value: "#0891B2" },
-  { label: "Âmbar",   value: "#D97706" },
-  { label: "Índigo",  value: "#4F46E5" },
+  { label: "Ciano", value: "#0891B2" },
+  { label: "Âmbar", value: "#D97706" },
+  { label: "Índigo", value: "#4F46E5" },
 ];
 
 type SchoolStats = { members: number; courses: number; subscriptions: number };
 
 function SchoolsPage() {
   const navigate = useNavigate();
-  const [schools, setSchools]           = useState<any[]>([]);
-  const [role, setRole]                 = useState<string>("student");
-  const [userId, setUserId]             = useState<string | null>(null);
-  const [loading, setLoading]           = useState(true);
-  const [search, setSearch]             = useState("");
+  const [schools, setSchools] = useState<any[]>([]);
+  const [role, setRole] = useState<string>("student");
+  const [userId, setUserId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   // Create form
-  const [isCreating, setIsCreating]     = useState(false);
-  const [newName, setNewName]           = useState("");
-  const [newSlug, setNewSlug]           = useState("");
-  const [newColor, setNewColor]         = useState("#1E40AF");
-  const [showCreate, setShowCreate]     = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newSlug, setNewSlug] = useState("");
+  const [newColor, setNewColor] = useState("#1E40AF");
+  const [showCreate, setShowCreate] = useState(false);
 
   // Edit school
-  const [editingId, setEditingId]       = useState<string | null>(null);
-  const [editName, setEditName]         = useState("");
-  const [editColor, setEditColor]       = useState("");
-  const [savingId, setSavingId]         = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editColor, setEditColor] = useState("");
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   // Delete dialog
   const [deleteDialog, setDeleteDialog] = useState<any | null>(null);
-  const [deleting, setDeleting]         = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Stats per school
-  const [statsMap, setStatsMap]         = useState<Record<string, SchoolStats>>({});
+  const [statsMap, setStatsMap] = useState<Record<string, SchoolStats>>({});
 
   // ── Fetch schools ──────────────────────────────────────────────────────────
   const fetchSchools = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate({ to: "/auth" }); return; }
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      navigate({ to: "/auth" });
+      return;
+    }
     setUserId(session.user.id);
 
-    const { data: rolesData } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
-    let currentRole = rolesData?.some(r => r.role === "admin") ? "admin"
-      : rolesData?.some(r => r.role === "teacher") ? "teacher" : "student";
+    const { data: rolesData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", session.user.id);
+    let currentRole = rolesData?.some((r) => r.role === "admin")
+      ? "admin"
+      : rolesData?.some((r) => r.role === "teacher")
+        ? "teacher"
+        : "student";
     if (session.user.email === "eddylimainformatica@gmail.com") currentRole = "admin";
     setRole(currentRole);
 
     let allSchools: any[] = [];
 
     if (currentRole === "admin") {
-      const { data } = await supabase.from("tenants").select("*").order("created_at", { ascending: false });
+      const { data } = await supabase
+        .from("tenants")
+        .select("*")
+        .order("created_at", { ascending: false });
       allSchools = data || [];
     } else {
       const [{ data: mySchools }, { data: owned }] = await Promise.all([
-        supabase.from("tenants").select("*, tenant_members!inner(user_id)").eq("tenant_members.user_id", session.user.id),
+        supabase
+          .from("tenants")
+          .select("*, tenant_members!inner(user_id)")
+          .eq("tenant_members.user_id", session.user.id),
         supabase.from("tenants").select("*").eq("owner_id", session.user.id),
       ]);
       const merged = [...(mySchools || []), ...(owned || [])];
-      allSchools = Array.from(new Map(merged.map(s => [s.id, s])).values());
+      allSchools = Array.from(new Map(merged.map((s) => [s.id, s])).values());
     }
 
     setSchools(allSchools);
@@ -91,22 +130,44 @@ function SchoolsPage() {
     const statsEntries = await Promise.all(
       allSchools.map(async (s) => {
         const [{ count: members }, { count: courses }, { count: subs }] = await Promise.all([
-          supabase.from("tenant_members").select("*", { count: "exact", head: true }).eq("tenant_id", s.id),
-          (supabase as any).from("courses").select("*", { count: "exact", head: true }).eq("tenant_id", s.id),
-          supabase.from("subscriptions").select("*", { count: "exact", head: true }).eq("tenant_id", s.id).eq("status", "active"),
+          supabase
+            .from("tenant_members")
+            .select("*", { count: "exact", head: true })
+            .eq("tenant_id", s.id),
+          (supabase as any)
+            .from("courses")
+            .select("*", { count: "exact", head: true })
+            .eq("tenant_id", s.id),
+          supabase
+            .from("subscriptions")
+            .select("*", { count: "exact", head: true })
+            .eq("tenant_id", s.id)
+            .eq("status", "active"),
         ]);
-        return [s.id, { members: members || 0, courses: courses || 0, subscriptions: subs || 0 }] as [string, SchoolStats];
-      })
+        return [
+          s.id,
+          { members: members || 0, courses: courses || 0, subscriptions: subs || 0 },
+        ] as [string, SchoolStats];
+      }),
     );
     setStatsMap(Object.fromEntries(statsEntries));
   }, [navigate]);
 
-  useEffect(() => { fetchSchools(); }, [fetchSchools]);
+  useEffect(() => {
+    fetchSchools();
+  }, [fetchSchools]);
 
   // ── Auto-generate slug from name ──────────────────────────────────────────
   const handleNameChange = (v: string) => {
     setNewName(v);
-    setNewSlug(v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""));
+    setNewSlug(
+      v
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, ""),
+    );
   };
 
   // ── Create school ──────────────────────────────────────────────────────────
@@ -116,17 +177,32 @@ function SchoolsPage() {
     setIsCreating(true);
     const safeSlug = newSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-");
 
-    const { data, error } = await supabase.from("tenants").insert([{
-      name: newName, slug: safeSlug, owner_id: userId, theme_color: newColor,
-    }]).select().single();
+    const { data, error } = await supabase
+      .from("tenants")
+      .insert([
+        {
+          name: newName,
+          slug: safeSlug,
+          owner_id: userId,
+          theme_color: newColor,
+        },
+      ])
+      .select()
+      .single();
 
     if (error) {
-      toast.error(error.message?.includes("unique") || error.code === "23505"
-        ? "Esse slug já está em uso! Tente outro." : `Erro: ${error.message}`);
+      toast.error(
+        error.message?.includes("unique") || error.code === "23505"
+          ? "Esse slug já está em uso! Tente outro."
+          : `Erro: ${error.message}`,
+      );
     } else if (data) {
       await supabase.from("tenant_members").insert([{ tenant_id: data.id, user_id: userId }]);
       toast.success("Escola criada com sucesso!");
-      setNewName(""); setNewSlug(""); setNewColor("#1E40AF"); setShowCreate(false);
+      setNewName("");
+      setNewSlug("");
+      setNewColor("#1E40AF");
+      setShowCreate(false);
       fetchSchools();
     }
     setIsCreating(false);
@@ -135,10 +211,18 @@ function SchoolsPage() {
   // ── Update school (name + color) ───────────────────────────────────────────
   const handleSave = async (school: any) => {
     setSavingId(school.id);
-    const { error } = await supabase.from("tenants").update({ name: editName, theme_color: editColor }).eq("id", school.id);
-    if (error) { toast.error("Erro ao salvar."); }
-    else {
-      setSchools(prev => prev.map(s => s.id === school.id ? { ...s, name: editName, theme_color: editColor } : s));
+    const { error } = await supabase
+      .from("tenants")
+      .update({ name: editName, theme_color: editColor })
+      .eq("id", school.id);
+    if (error) {
+      toast.error("Erro ao salvar.");
+    } else {
+      setSchools((prev) =>
+        prev.map((s) =>
+          s.id === school.id ? { ...s, name: editName, theme_color: editColor } : s,
+        ),
+      );
       toast.success("Escola atualizada!");
       setEditingId(null);
     }
@@ -150,10 +234,11 @@ function SchoolsPage() {
     if (!deleteDialog) return;
     setDeleting(true);
     const { error } = await supabase.from("tenants").delete().eq("id", deleteDialog.id);
-    if (error) { toast.error("Erro ao excluir escola."); }
-    else {
+    if (error) {
+      toast.error("Erro ao excluir escola.");
+    } else {
       toast.success("Escola excluída.");
-      setSchools(prev => prev.filter(s => s.id !== deleteDialog.id));
+      setSchools((prev) => prev.filter((s) => s.id !== deleteDialog.id));
       setDeleteDialog(null);
     }
     setDeleting(false);
@@ -161,30 +246,38 @@ function SchoolsPage() {
 
   // ── Apply as teacher ───────────────────────────────────────────────────────
   const handleApply = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     if (!session) return;
     toast.loading("Enviando solicitação...", { id: "apply" });
-    const { error } = await supabase.from("applications").insert([{
-      name: session.user.user_metadata?.full_name || session.user.email || "Professor",
-      profile_id: session.user.id, type: "teacher", status: "pending",
-    }]);
+    const { error } = await supabase.from("applications").insert([
+      {
+        name: session.user.user_metadata?.full_name || session.user.email || "Professor",
+        profile_id: session.user.id,
+        type: "teacher",
+        status: "pending",
+      },
+    ]);
     if (error) toast.error("Você já pode ter uma solicitação pendente.", { id: "apply" });
     else toast.success("Solicitação enviada! Aguarde aprovação.", { id: "apply" });
   };
 
-  const filtered = schools.filter(s =>
-    s.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.slug.toLowerCase().includes(search.toLowerCase())
+  const filtered = schools.filter(
+    (s) =>
+      s.name.toLowerCase().includes(search.toLowerCase()) ||
+      s.slug.toLowerCase().includes(search.toLowerCase()),
   );
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-        <div className="text-muted-foreground text-sm">Carregando escolas...</div>
+  if (loading)
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          <div className="text-muted-foreground text-sm">Carregando escolas...</div>
+        </div>
       </div>
-    </div>
-  );
+    );
 
   return (
     <div className="min-h-screen bg-background">
@@ -200,15 +293,28 @@ function SchoolsPage() {
           <div className="flex items-center gap-3">
             {role === "admin" && (
               <Link to="/admin">
-                <Button variant="outline" size="sm" className="text-red-400 border-red-500/20 hover:bg-red-500/10 gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-red-400 border-red-500/20 hover:bg-red-500/10 gap-2"
+                >
                   <Shield className="h-3.5 w-3.5" /> Admin
                 </Button>
               </Link>
             )}
             <Link to="/dashboard">
-              <Button variant="ghost" size="sm">Dashboard</Button>
+              <Button variant="ghost" size="sm">
+                Dashboard
+              </Button>
             </Link>
-            <Button variant="ghost" size="sm" onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                navigate({ to: "/auth" });
+              }}
+            >
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
@@ -223,23 +329,30 @@ function SchoolsPage() {
           </div>
           <h1 className="font-display text-3xl md:text-4xl font-bold mb-4">Minhas Escolas</h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            Gerencie suas escolas de música. Cada escola é um ambiente isolado com alunos, cursos e pagamentos próprios.
+            Gerencie suas escolas de música. Cada escola é um ambiente isolado com alunos, cursos e
+            pagamentos próprios.
           </p>
         </div>
 
         {/* ── SEARCH + CREATE ──────────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 mb-8 animate-slide-up" style={{ animationDelay: "0.1s" }}>
+        <div
+          className="flex flex-col sm:flex-row items-center gap-4 mb-8 animate-slide-up"
+          style={{ animationDelay: "0.1s" }}
+        >
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Buscar escola por nome ou slug..."
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
               className="pl-9 rounded-xl border-border/50 bg-background/50"
             />
           </div>
           {(role === "teacher" || role === "admin") && (
-            <Button onClick={() => setShowCreate(v => !v)} className="rounded-xl gap-2 shadow-glow shrink-0">
+            <Button
+              onClick={() => setShowCreate((v) => !v)}
+              className="rounded-xl gap-2 shadow-glow shrink-0"
+            >
               {showCreate ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               {showCreate ? "Cancelar" : "Nova Escola"}
             </Button>
@@ -255,17 +368,32 @@ function SchoolsPage() {
             <form onSubmit={handleCreate} className="space-y-5">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Nome da Escola</label>
-                  <Input required placeholder="Ex: Conservatório Mozart" value={newName}
-                    onChange={e => handleNameChange(e.target.value)}
-                    className="rounded-xl border-border/50" />
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                    Nome da Escola
+                  </label>
+                  <Input
+                    required
+                    placeholder="Ex: Conservatório Mozart"
+                    value={newName}
+                    onChange={(e) => handleNameChange(e.target.value)}
+                    className="rounded-xl border-border/50"
+                  />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Link público (slug)</label>
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                    Link público (slug)
+                  </label>
                   <div className="flex items-center">
-                    <span className="bg-muted/60 px-3 py-2 border border-r-0 border-border/50 rounded-l-xl text-sm text-muted-foreground whitespace-nowrap">sonata.app/</span>
-                    <Input required className="rounded-l-none rounded-r-xl border-border/50" placeholder="minha-escola"
-                      value={newSlug} onChange={e => setNewSlug(e.target.value)} />
+                    <span className="bg-muted/60 px-3 py-2 border border-r-0 border-border/50 rounded-l-xl text-sm text-muted-foreground whitespace-nowrap">
+                      sonata.app/
+                    </span>
+                    <Input
+                      required
+                      className="rounded-l-none rounded-r-xl border-border/50"
+                      placeholder="minha-escola"
+                      value={newSlug}
+                      onChange={(e) => setNewSlug(e.target.value)}
+                    />
                   </div>
                 </div>
               </div>
@@ -274,8 +402,11 @@ function SchoolsPage() {
                   <Palette className="inline w-3.5 h-3.5 mr-1" /> Cor da Escola
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {THEME_COLORS.map(c => (
-                    <button key={c.value} type="button" title={c.label}
+                  {THEME_COLORS.map((c) => (
+                    <button
+                      key={c.value}
+                      type="button"
+                      title={c.label}
                       onClick={() => setNewColor(c.value)}
                       className={`w-8 h-8 rounded-xl transition-all ${newColor === c.value ? "scale-110 ring-2 ring-white ring-offset-2 ring-offset-background" : "hover:scale-105"}`}
                       style={{ backgroundColor: c.value }}
@@ -283,12 +414,23 @@ function SchoolsPage() {
                       {newColor === c.value && <Check className="w-4 h-4 text-white mx-auto" />}
                     </button>
                   ))}
-                  <input type="color" value={newColor} onChange={e => setNewColor(e.target.value)}
-                    className="w-8 h-8 rounded-xl cursor-pointer border-0 bg-transparent" title="Cor personalizada" />
+                  <input
+                    type="color"
+                    value={newColor}
+                    onChange={(e) => setNewColor(e.target.value)}
+                    className="w-8 h-8 rounded-xl cursor-pointer border-0 bg-transparent"
+                    title="Cor personalizada"
+                  />
                 </div>
               </div>
               <Button type="submit" disabled={isCreating} className="rounded-xl shadow-glow gap-2">
-                {isCreating ? "Criando..." : <><Plus className="w-4 h-4" /> Criar Escola</>}
+                {isCreating ? (
+                  "Criando..."
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" /> Criar Escola
+                  </>
+                )}
               </Button>
             </form>
           </div>
@@ -297,8 +439,8 @@ function SchoolsPage() {
         {/* ── SCHOOLS GRID ────────────────────────────────────────────────── */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
           {filtered.map((school, i) => {
-            const stats  = statsMap[school.id];
-            const color  = school.theme_color || "#1E40AF";
+            const stats = statsMap[school.id];
+            const color = school.theme_color || "#1E40AF";
             const isOwner = school.owner_id === userId;
             const isEditing = editingId === school.id;
 
@@ -309,7 +451,10 @@ function SchoolsPage() {
                 style={{ animationDelay: `${i * 0.05}s` }}
               >
                 {/* Color bar */}
-                <div className="h-2" style={{ background: `linear-gradient(to right, ${color}, ${color}80)` }} />
+                <div
+                  className="h-2"
+                  style={{ background: `linear-gradient(to right, ${color}, ${color}80)` }}
+                />
 
                 <div className="p-6">
                   {/* Icon + badges */}
@@ -322,8 +467,10 @@ function SchoolsPage() {
                     </div>
                     <div className="flex items-center gap-2 flex-wrap justify-end">
                       {isOwner && (
-                        <span className="text-[9px] font-bold border px-1.5 py-0.5 rounded-full flex items-center gap-1"
-                          style={{ color, borderColor: color + "40", background: color + "10" }}>
+                        <span
+                          className="text-[9px] font-bold border px-1.5 py-0.5 rounded-full flex items-center gap-1"
+                          style={{ color, borderColor: color + "40", background: color + "10" }}
+                        >
                           <Star className="w-2.5 h-2.5" /> Dono
                         </span>
                       )}
@@ -340,13 +487,15 @@ function SchoolsPage() {
                     <div className="space-y-2 mb-4">
                       <Input
                         value={editName}
-                        onChange={e => setEditName(e.target.value)}
+                        onChange={(e) => setEditName(e.target.value)}
                         className="rounded-xl border-border/50 text-sm h-8"
                         autoFocus
                       />
                       <div className="flex flex-wrap gap-1.5">
-                        {THEME_COLORS.map(c => (
-                          <button key={c.value} type="button"
+                        {THEME_COLORS.map((c) => (
+                          <button
+                            key={c.value}
+                            type="button"
                             onClick={() => setEditColor(c.value)}
                             className={`w-6 h-6 rounded-lg transition-all ${editColor === c.value ? "scale-110 ring-2 ring-white ring-offset-1 ring-offset-background" : ""}`}
                             style={{ backgroundColor: c.value }}
@@ -354,18 +503,35 @@ function SchoolsPage() {
                         ))}
                       </div>
                       <div className="flex gap-2">
-                        <Button size="sm" className="h-7 text-xs rounded-lg gap-1 flex-1" disabled={!!savingId}
-                          onClick={() => handleSave(school)}>
-                          {savingId === school.id ? "..." : <><Check className="w-3 h-3" /> Salvar</>}
+                        <Button
+                          size="sm"
+                          className="h-7 text-xs rounded-lg gap-1 flex-1"
+                          disabled={!!savingId}
+                          onClick={() => handleSave(school)}
+                        >
+                          {savingId === school.id ? (
+                            "..."
+                          ) : (
+                            <>
+                              <Check className="w-3 h-3" /> Salvar
+                            </>
+                          )}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs rounded-lg" onClick={() => setEditingId(null)}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs rounded-lg"
+                          onClick={() => setEditingId(null)}
+                        >
                           <X className="w-3 h-3" />
                         </Button>
                       </div>
                     </div>
                   ) : (
                     <>
-                      <h3 className="font-display font-bold text-base leading-tight">{school.name}</h3>
+                      <h3 className="font-display font-bold text-base leading-tight">
+                        {school.name}
+                      </h3>
                       <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
                         <Globe className="w-3 h-3" /> sonata.app/{school.slug}
                       </p>
@@ -379,9 +545,11 @@ function SchoolsPage() {
                         { icon: Users, value: stats.members, label: "Membros" },
                         { icon: BookOpen, value: stats.courses, label: "Cursos" },
                         { icon: CreditCard, value: stats.subscriptions, label: "Assinat." },
-                      ].map(s => (
+                      ].map((s) => (
                         <div key={s.label} className="text-center bg-muted/20 rounded-xl py-2">
-                          <div className="font-bold text-sm" style={{ color }}>{s.value}</div>
+                          <div className="font-bold text-sm" style={{ color }}>
+                            {s.value}
+                          </div>
                           <div className="text-[10px] text-muted-foreground">{s.label}</div>
                         </div>
                       ))}
@@ -392,21 +560,37 @@ function SchoolsPage() {
                   {!isEditing && (
                     <div className="flex gap-2 mt-4">
                       <Link to="/dashboard" search={{ school: school.slug }} className="flex-1">
-                        <Button className="w-full gap-1.5 rounded-xl text-xs h-9" size="sm"
-                          style={{ background: color, borderColor: color }}>
+                        <Button
+                          className="w-full gap-1.5 rounded-xl text-xs h-9"
+                          size="sm"
+                          style={{ background: color, borderColor: color }}
+                        >
                           Acessar <ArrowRight className="w-3.5 h-3.5" />
                         </Button>
                       </Link>
                       {(isOwner || role === "admin") && (
                         <div className="flex gap-1.5">
-                          <Button size="sm" variant="outline" className="h-9 w-9 rounded-xl p-0"
-                            onClick={() => { setEditingId(school.id); setEditName(school.name); setEditColor(school.theme_color || "#1E40AF"); }}
-                            title="Editar escola">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-9 w-9 rounded-xl p-0"
+                            onClick={() => {
+                              setEditingId(school.id);
+                              setEditName(school.name);
+                              setEditColor(school.theme_color || "#1E40AF");
+                            }}
+                            title="Editar escola"
+                          >
                             <Settings2 className="w-3.5 h-3.5" />
                           </Button>
                           {role === "admin" && (
-                            <Button size="sm" variant="outline" className="h-9 w-9 rounded-xl p-0 text-red-400 border-red-500/20 hover:bg-red-500/10"
-                              onClick={() => setDeleteDialog(school)} title="Excluir escola">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-9 w-9 rounded-xl p-0 text-red-400 border-red-500/20 hover:bg-red-500/10"
+                              onClick={() => setDeleteDialog(school)}
+                              title="Excluir escola"
+                            >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
                           )}
@@ -427,7 +611,9 @@ function SchoolsPage() {
                 {search ? "Nenhuma escola encontrada" : "Você não está em nenhuma escola"}
               </h3>
               <p className="text-muted-foreground text-sm max-w-sm mx-auto">
-                {search ? "Tente outro termo de busca." : "Use um convite de escola para entrar ou crie a sua própria."}
+                {search
+                  ? "Tente outro termo de busca."
+                  : "Use um convite de escola para entrar ou crie a sua própria."}
               </p>
             </div>
           )}
@@ -441,7 +627,8 @@ function SchoolsPage() {
             </div>
             <h3 className="font-display text-xl font-bold mb-2">É professor de música?</h3>
             <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
-              Solicite uma conta de professor para criar sua própria escola, receber alunos, transmitir aulas em HD e gerenciar assinaturas.
+              Solicite uma conta de professor para criar sua própria escola, receber alunos,
+              transmitir aulas em HD e gerenciar assinaturas.
             </p>
             <Button onClick={handleApply} className="gap-2 px-8 rounded-full shadow-glow">
               <Plus className="w-4 h-4" /> Solicitar Conta de Professor
@@ -454,15 +641,15 @@ function SchoolsPage() {
       </main>
 
       {/* ── DELETE CONFIRM DIALOG ────────────────────────────────────────── */}
-      <Dialog open={!!deleteDialog} onOpenChange={o => !o && setDeleteDialog(null)}>
+      <Dialog open={!!deleteDialog} onOpenChange={(o) => !o && setDeleteDialog(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-400">
               <Trash2 className="w-5 h-5" /> Excluir Escola
             </DialogTitle>
             <DialogDescription>
-              Tem certeza que deseja excluir permanentemente a escola <strong>{deleteDialog?.name}</strong>?
-              Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir permanentemente a escola{" "}
+              <strong>{deleteDialog?.name}</strong>? Esta ação não pode ser desfeita.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
@@ -470,11 +657,26 @@ function SchoolsPage() {
               ⚠️ Todos os membros, cursos e dados associados serão removidos permanentemente.
             </div>
             <div className="flex gap-3">
-              <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setDeleteDialog(null)} disabled={deleting}>
+              <Button
+                variant="outline"
+                className="flex-1 rounded-xl"
+                onClick={() => setDeleteDialog(null)}
+                disabled={deleting}
+              >
                 Cancelar
               </Button>
-              <Button className="flex-1 rounded-xl bg-red-600 hover:bg-red-700 gap-2" onClick={handleDelete} disabled={deleting}>
-                {deleting ? "Excluindo..." : <><Trash2 className="w-4 h-4" /> Excluir</>}
+              <Button
+                className="flex-1 rounded-xl bg-red-600 hover:bg-red-700 gap-2"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? (
+                  "Excluindo..."
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" /> Excluir
+                  </>
+                )}
               </Button>
             </div>
           </div>

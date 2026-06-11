@@ -21,26 +21,34 @@ serve(async (req) => {
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-      { global: { headers: { Authorization: authHeader } } }
+      { global: { headers: { Authorization: authHeader } } },
     );
 
-    const { data: { user } } = await supabaseClient.auth.getUser();
+    const {
+      data: { user },
+    } = await supabaseClient.auth.getUser();
     if (!user) throw new Error("Unauthorized");
 
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
     const { data: product } = await supabaseAdmin
-      .from("products").select("*").eq("id", productId).single();
+      .from("products")
+      .select("*")
+      .eq("id", productId)
+      .single();
     if (!product) throw new Error("Plano não encontrado");
 
     const { data: tenant } = await supabaseAdmin
-      .from("tenants").select("id,name,stripe_secret_key,pix_enabled,card_enabled")
-      .eq("id", tenantId).single();
+      .from("tenants")
+      .select("id,name,stripe_secret_key,pix_enabled,card_enabled")
+      .eq("id", tenantId)
+      .single();
     if (!tenant) throw new Error("Escola não encontrada");
-    if (!tenant.stripe_secret_key) throw new Error("Esta escola ainda não configurou pagamentos Stripe");
+    if (!tenant.stripe_secret_key)
+      throw new Error("Esta escola ainda não configurou pagamentos Stripe");
 
     const stripe = new Stripe(tenant.stripe_secret_key, { apiVersion: "2023-10-16" });
 
@@ -62,18 +70,20 @@ serve(async (req) => {
       payment_method_types: methods,
       mode: useSubscription ? "subscription" : "payment",
       customer_email: user.email,
-      line_items: [{
-        price_data: {
-          currency: "brl",
-          product_data: {
-            name: `${product.name} - ${tenant.name}`,
-            description: product.description || undefined,
+      line_items: [
+        {
+          price_data: {
+            currency: "brl",
+            product_data: {
+              name: `${product.name} - ${tenant.name}`,
+              description: product.description || undefined,
+            },
+            unit_amount: amountCents,
+            ...(useSubscription ? { recurring: { interval: product.interval } } : {}),
           },
-          unit_amount: amountCents,
-          ...(useSubscription ? { recurring: { interval: product.interval } } : {}),
+          quantity: 1,
         },
-        quantity: 1,
-      }],
+      ],
       success_url: `${returnUrl}?session_id={CHECKOUT_SESSION_ID}&success=true`,
       cancel_url: `${returnUrl}?canceled=true`,
       metadata: { userId: user.id, tenantId, productId },

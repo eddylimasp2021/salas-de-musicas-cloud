@@ -16,33 +16,33 @@ export default defineConfig({
   vite: {
     plugins: [
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: "autoUpdate",
         manifest: {
-          name: 'Sonata - Salas de Aulas Online',
-          short_name: 'Sonata',
-          description: 'A plataforma definitiva para ensino musical.',
-          theme_color: '#1E40AF',
-          background_color: '#ffffff',
-          display: 'standalone',
+          name: "Sonata - Salas de Aulas Online",
+          short_name: "Sonata",
+          description: "A plataforma definitiva para ensino musical.",
+          theme_color: "#1E40AF",
+          background_color: "#ffffff",
+          display: "standalone",
           icons: [
             {
-              src: '/favicon.ico',
-              sizes: '64x64 32x32 24x24 16x16',
-              type: 'image/x-icon'
+              src: "/favicon.ico",
+              sizes: "64x64 32x32 24x24 16x16",
+              type: "image/x-icon",
             },
             {
-              src: '/icon-192.png',
-              type: 'image/png',
-              sizes: '192x192'
+              src: "/icon-192.png",
+              type: "image/png",
+              sizes: "192x192",
             },
             {
-              src: '/icon-512.png',
-              type: 'image/png',
-              sizes: '512x512'
-            }
-          ]
-        }
-      })
-    ]
-  }
+              src: "/icon-512.png",
+              type: "image/png",
+              sizes: "512x512",
+            },
+          ],
+        },
+      }),
+    ],
+  },
 });

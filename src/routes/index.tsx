@@ -11,9 +11,16 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Sonata — Plataforma SaaS de aulas de música online" },
-      { name: "description", content: "Crie sua escola de música online com streaming HD, IA musical, comunidade e monetização integradas." },
+      {
+        name: "description",
+        content:
+          "Crie sua escola de música online com streaming HD, IA musical, comunidade e monetização integradas.",
+      },
       { property: "og:title", content: "Sonata — Plataforma SaaS de aulas de música" },
-      { property: "og:description", content: "Aulas ao vivo, cursos, IA musical e comunidade num só ecossistema premium." },
+      {
+        property: "og:description",
+        content: "Aulas ao vivo, cursos, IA musical e comunidade num só ecossistema premium.",
+      },
     ],
   }),
   component: Index,

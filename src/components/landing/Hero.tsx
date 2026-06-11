@@ -14,11 +14,12 @@ export function Hero() {
             IA Musical · Streaming HD · Comunidade
           </div>
           <h1 className="font-display text-5xl md:text-7xl font-bold leading-[1.05] tracking-tight">
-            A escola de música <span className="text-gradient">do futuro</span>, em um só ecossistema.
+            A escola de música <span className="text-gradient">do futuro</span>, em um só
+            ecossistema.
           </h1>
           <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto">
-            Aulas ao vivo, cursos gravados, IA que escuta seu instrumento, comunidade e monetização —
-            tudo numa plataforma premium feita para professores e alunos de música.
+            Aulas ao vivo, cursos gravados, IA que escuta seu instrumento, comunidade e monetização
+            — tudo numa plataforma premium feita para professores e alunos de música.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <Link to="/auth">
@@ -52,7 +53,10 @@ export function Hero() {
             <div className="text-xs text-muted-foreground">Alunos online</div>
             <div className="font-display text-2xl font-bold text-gradient">12,847</div>
           </div>
-          <div className="absolute -top-6 -right-6 glass rounded-2xl p-4 hidden md:block animate-float" style={{ animationDelay: "1.5s" }}>
+          <div
+            className="absolute -top-6 -right-6 glass rounded-2xl p-4 hidden md:block animate-float"
+            style={{ animationDelay: "1.5s" }}
+          >
             <div className="text-xs text-muted-foreground">Latência stream</div>
             <div className="font-display text-2xl font-bold text-gradient">42ms</div>
           </div>

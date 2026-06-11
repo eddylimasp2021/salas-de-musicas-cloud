@@ -40,11 +40,19 @@ function autoCorrelate(buf: Float32Array, sampleRate: number) {
   rms = Math.sqrt(rms / size);
   if (rms < 0.01) return -1; // Not enough signal
 
-  let r1 = 0, r2 = size - 1, thres = 0.2;
+  let r1 = 0,
+    r2 = size - 1,
+    thres = 0.2;
   for (let i = 0; i < size / 2; i++)
-    if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+    if (Math.abs(buf[i]) < thres) {
+      r1 = i;
+      break;
+    }
   for (let i = 1; i < size / 2; i++)
-    if (Math.abs(buf[size - i]) < thres) { r2 = size - i; break; }
+    if (Math.abs(buf[size - i]) < thres) {
+      r2 = size - i;
+      break;
+    }
 
   buf = buf.slice(r1, r2);
   size = buf.length;
@@ -56,8 +64,10 @@ function autoCorrelate(buf: Float32Array, sampleRate: number) {
     }
   }
 
-  let d = 0; while (c[d] > c[d + 1]) d++;
-  let maxval = -1, maxpos = -1;
+  let d = 0;
+  while (c[d] > c[d + 1]) d++;
+  let maxval = -1,
+    maxpos = -1;
   for (let i = d; i < size; i++) {
     if (c[i] > maxval) {
       maxval = c[i];
@@ -66,9 +76,11 @@ function autoCorrelate(buf: Float32Array, sampleRate: number) {
   }
   let T0 = maxpos;
 
-  let x1 = c[T0 - 1], x2 = c[T0], x3 = c[T0 + 1];
-  let a = (x1 + x3 - 2 * x2) / 2;
-  let b = (x3 - x1) / 2;
+  const x1 = c[T0 - 1],
+    x2 = c[T0],
+    x3 = c[T0 + 1];
+  const a = (x1 + x3 - 2 * x2) / 2;
+  const b = (x3 - x1) / 2;
   if (a) T0 = T0 - b / (2 * a);
 
   return sampleRate / T0;
@@ -90,7 +102,7 @@ function TunerPage() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
-      
+
       const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
       audioCtxRef.current = audioCtx;
 
@@ -113,7 +125,7 @@ function TunerPage() {
   const stopListening = () => {
     if (reqIdRef.current) cancelAnimationFrame(reqIdRef.current);
     if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
     }
     if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
       audioCtxRef.current.close();
@@ -129,18 +141,18 @@ function TunerPage() {
 
     const buf = new Float32Array(analyserRef.current.fftSize);
     analyserRef.current.getFloatTimeDomainData(buf);
-    
+
     const ac = autoCorrelate(buf, audioCtxRef.current.sampleRate);
 
     if (ac !== -1) {
       const detectedPitch = ac;
       setPitch(detectedPitch);
-      
+
       const detectedNote = getNoteFromFrequency(detectedPitch);
       setNote(detectedNote);
-      
+
       const expectedFreq = getFrequencyFromNote(detectedNote);
-      const detune = Math.floor(1200 * Math.log(detectedPitch / expectedFreq) / Math.log(2));
+      const detune = Math.floor((1200 * Math.log(detectedPitch / expectedFreq)) / Math.log(2));
       setCents(detune);
     }
 
@@ -166,9 +178,9 @@ function TunerPage() {
   const noteName = note !== null ? getNoteName(note) : "--";
   const octave = note !== null ? getOctave(note) : "";
   const isTuned = Math.abs(cents) < 5;
-  
+
   // Calculate pointer position (from -50 to +50 cents -> 0% to 100%)
-  const pointerLeft = Math.max(0, Math.min(100, (cents + 50)));
+  const pointerLeft = Math.max(0, Math.min(100, cents + 50));
 
   return (
     <div className="min-h-screen bg-muted/20">
@@ -189,12 +201,18 @@ function TunerPage() {
       </header>
 
       <main className="mx-auto max-w-xl px-4 py-12">
-        <Card className={`border-2 shadow-xl transition-colors duration-500 ${
-          isListening && pitch && isTuned ? "border-green-500/50 shadow-green-500/10" : "border-primary/10 shadow-primary/5"
-        }`}>
+        <Card
+          className={`border-2 shadow-xl transition-colors duration-500 ${
+            isListening && pitch && isTuned
+              ? "border-green-500/50 shadow-green-500/10"
+              : "border-primary/10 shadow-primary/5"
+          }`}
+        >
           <CardHeader className="text-center pb-2">
             <CardTitle className="font-display text-3xl">Afinador</CardTitle>
-            <CardDescription>Afinação precisa usando o microfone do seu dispositivo.</CardDescription>
+            <CardDescription>
+              Afinação precisa usando o microfone do seu dispositivo.
+            </CardDescription>
           </CardHeader>
           <CardContent className="pt-8">
             {error ? (
@@ -204,10 +222,17 @@ function TunerPage() {
             ) : null}
 
             <div className="text-center mb-12 relative">
-              <div className={`text-8xl font-display font-bold transition-colors ${
-                isListening && pitch ? (isTuned ? "text-green-500 drop-shadow-[0_0_15px_rgba(34,197,94,0.5)]" : "text-foreground") : "text-muted-foreground opacity-50"
-              }`}>
-                {noteName}<span className="text-4xl align-top text-muted-foreground ml-1">{octave}</span>
+              <div
+                className={`text-8xl font-display font-bold transition-colors ${
+                  isListening && pitch
+                    ? isTuned
+                      ? "text-green-500 drop-shadow-[0_0_15px_rgba(34,197,94,0.5)]"
+                      : "text-foreground"
+                    : "text-muted-foreground opacity-50"
+                }`}
+              >
+                {noteName}
+                <span className="text-4xl align-top text-muted-foreground ml-1">{octave}</span>
               </div>
               <div className="text-muted-foreground mt-2 font-mono text-lg h-6">
                 {pitch ? `${pitch.toFixed(1)} Hz` : "-- Hz"}
@@ -220,10 +245,10 @@ function TunerPage() {
                 {/* Center marker */}
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-4 bg-background z-10" />
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-6 bg-green-500 z-10 shadow-[0_0_8px_rgba(34,197,94,1)]" />
-                
+
                 {/* The Pointer */}
                 {isListening && pitch && (
-                  <div 
+                  <div
                     className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-foreground rounded-full shadow-lg transition-all duration-75 border-2 border-background"
                     style={{ left: `${pointerLeft}%` }}
                   />
@@ -237,17 +262,21 @@ function TunerPage() {
             </div>
 
             <div className="flex justify-center">
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 onClick={isListening ? stopListening : startListening}
                 className={`h-16 px-8 rounded-full font-bold shadow-lg transition-transform hover:scale-105 active:scale-95 ${
                   isListening ? "bg-red-500 hover:bg-red-600 shadow-red-500/25" : ""
                 }`}
               >
                 {isListening ? (
-                  <><MicOff className="mr-2 h-6 w-6" /> Parar Microfone</>
+                  <>
+                    <MicOff className="mr-2 h-6 w-6" /> Parar Microfone
+                  </>
                 ) : (
-                  <><Mic className="mr-2 h-6 w-6" /> Ativar Microfone</>
+                  <>
+                    <Mic className="mr-2 h-6 w-6" /> Ativar Microfone
+                  </>
                 )}
               </Button>
             </div>

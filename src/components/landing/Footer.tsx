@@ -8,12 +8,20 @@ export function Footer() {
             <Music2 className="h-4 w-4 text-primary-foreground" />
           </div>
           <span className="font-display font-bold">Sonata</span>
-          <span className="text-xs text-muted-foreground ml-2">© 2026 · Toda a música, em uma plataforma.</span>
+          <span className="text-xs text-muted-foreground ml-2">
+            © 2026 · Toda a música, em uma plataforma.
+          </span>
         </div>
         <div className="flex gap-6 text-sm text-muted-foreground">
-          <a href="#" className="hover:text-foreground">Termos</a>
-          <a href="#" className="hover:text-foreground">Privacidade</a>
-          <a href="#" className="hover:text-foreground">Contato</a>
+          <a href="#" className="hover:text-foreground">
+            Termos
+          </a>
+          <a href="#" className="hover:text-foreground">
+            Privacidade
+          </a>
+          <a href="#" className="hover:text-foreground">
+            Contato
+          </a>
         </div>
       </div>
     </footer>

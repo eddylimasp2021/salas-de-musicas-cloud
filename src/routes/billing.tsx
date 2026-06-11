@@ -6,11 +6,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import {
-  ArrowLeft, CreditCard, CheckCircle2, DollarSign, PackagePlus,
-  QrCode, Zap, Shield, Star, AlertTriangle, Clock, XCircle, RefreshCw,
-  Sparkles, TrendingDown,
+  ArrowLeft,
+  CreditCard,
+  CheckCircle2,
+  DollarSign,
+  PackagePlus,
+  QrCode,
+  Zap,
+  Shield,
+  Star,
+  AlertTriangle,
+  Clock,
+  XCircle,
+  RefreshCw,
+  Sparkles,
+  TrendingDown,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/billing")({
   validateSearch: (search: Record<string, unknown>): { school?: string } => {
@@ -23,8 +41,20 @@ export const Route = createFileRoute("/billing")({
 // ── Plan features by tier ────────────────────────────────────────────────────
 const PLAN_FEATURES: Record<number, string[]> = {
   0: ["Acesso limitado a 2 cursos", "Ferramentas musicais básicas", "Sem certificados"],
-  1: ["Aulas ao vivo ilimitadas", "Todos os cursos gravados", "Ferramentas musicais completas", "Certificados de conclusão", "Suporte via chat"],
-  2: ["Tudo do plano anterior", "Sessões 1:1 com professor", "Feedback de IA ilimitado", "Prioridade no suporte", "Downloads offline"],
+  1: [
+    "Aulas ao vivo ilimitadas",
+    "Todos os cursos gravados",
+    "Ferramentas musicais completas",
+    "Certificados de conclusão",
+    "Suporte via chat",
+  ],
+  2: [
+    "Tudo do plano anterior",
+    "Sessões 1:1 com professor",
+    "Feedback de IA ilimitado",
+    "Prioridade no suporte",
+    "Downloads offline",
+  ],
 };
 
 function getPlanFeatures(price: number, allPrices: number[]): string[] {
@@ -51,41 +81,77 @@ function BillingPage() {
   const [cancelling, setCancelling] = useState(false);
 
   // Checkout dialog
-  const [methodDialog, setMethodDialog] = useState<{ open: boolean; product: any | null }>({ open: false, product: null });
+  const [methodDialog, setMethodDialog] = useState<{ open: boolean; product: any | null }>({
+    open: false,
+    product: null,
+  });
   const [paying, setPaying] = useState(false);
 
   // Create plan form
   const [isCreating, setIsCreating] = useState(false);
-  const [newPlan, setNewPlan] = useState({ name: "", price: "", interval: "month", description: "" });
+  const [newPlan, setNewPlan] = useState({
+    name: "",
+    price: "",
+    interval: "month",
+    description: "",
+  });
 
-  useEffect(() => { fetchData(); }, [search.school]);
+  useEffect(() => {
+    fetchData();
+  }, [search.school]);
 
   const fetchData = async () => {
     setLoading(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate({ to: "/auth" }); return; }
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      navigate({ to: "/auth" });
+      return;
+    }
 
     setUserId(session.user.id);
-    const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).maybeSingle();
+    const { data: r } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
     let currentRole = r?.role || "student";
     if (session.user.email === "eddylimainformatica@gmail.com") currentRole = "admin";
     setRole(currentRole);
 
     let currentTenant = null;
     if (search.school) {
-      const { data: t } = await supabase.from("tenants").select("*").eq("slug", search.school).maybeSingle();
+      const { data: t } = await supabase
+        .from("tenants")
+        .select("*")
+        .eq("slug", search.school)
+        .maybeSingle();
       currentTenant = t;
     } else {
-      const { data: mySchools } = await supabase.from("tenant_members").select("tenant_id").eq("user_id", session.user.id).limit(1);
+      const { data: mySchools } = await supabase
+        .from("tenant_members")
+        .select("tenant_id")
+        .eq("user_id", session.user.id)
+        .limit(1);
       if (mySchools && mySchools.length > 0) {
-        const { data: t } = await supabase.from("tenants").select("*").eq("id", mySchools[0].tenant_id).maybeSingle();
+        const { data: t } = await supabase
+          .from("tenants")
+          .select("*")
+          .eq("id", mySchools[0].tenant_id)
+          .maybeSingle();
         currentTenant = t;
       }
     }
 
     if (currentTenant) {
       setTenant(currentTenant);
-      const { data: prods } = await supabase.from("products").select("*").eq("tenant_id", currentTenant.id).eq("active", true).order("price");
+      const { data: prods } = await supabase
+        .from("products")
+        .select("*")
+        .eq("tenant_id", currentTenant.id)
+        .eq("active", true)
+        .order("price");
       if (prods) setProducts(prods);
 
       // Load active subscription
@@ -108,12 +174,22 @@ function BillingPage() {
     if (!tenant) return;
     setIsCreating(true);
     const priceNum = parseFloat(newPlan.price.replace(",", "."));
-    const { data, error } = await supabase.from("products").insert([{
-      tenant_id: tenant.id, name: newPlan.name, description: newPlan.description,
-      price: priceNum, interval: newPlan.interval,
-    }]).select().single();
-    if (error) { toast.error("Erro ao criar plano."); }
-    else if (data) {
+    const { data, error } = await supabase
+      .from("products")
+      .insert([
+        {
+          tenant_id: tenant.id,
+          name: newPlan.name,
+          description: newPlan.description,
+          price: priceNum,
+          interval: newPlan.interval,
+        },
+      ])
+      .select()
+      .single();
+    if (error) {
+      toast.error("Erro ao criar plano.");
+    } else if (data) {
       toast.success("Plano criado com sucesso!");
       setProducts([...products, data].sort((a, b) => a.price - b.price));
       setNewPlan({ name: "", price: "", interval: "month", description: "" });
@@ -140,7 +216,12 @@ function BillingPage() {
     try {
       const returnUrl = `${window.location.origin}/billing?school=${tenant.slug}`;
       const { data, error } = await supabase.functions.invoke("create-checkout-session", {
-        body: { productId: methodDialog.product.id, tenantId: tenant.id, returnUrl, paymentMethod: method },
+        body: {
+          productId: methodDialog.product.id,
+          tenantId: tenant.id,
+          returnUrl,
+          paymentMethod: method,
+        },
       });
       if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
       toast.dismiss("co");
@@ -174,14 +255,15 @@ function BillingPage() {
 
   const allPrices = products.map((p) => p.price);
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-        <div className="animate-pulse text-muted-foreground text-sm">Carregando planos...</div>
+  if (loading)
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          <div className="animate-pulse text-muted-foreground text-sm">Carregando planos...</div>
+        </div>
       </div>
-    </div>
-  );
+    );
 
   return (
     <div className="min-h-screen bg-background">
@@ -189,7 +271,9 @@ function BillingPage() {
         <div className="mx-auto max-w-5xl px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to="/dashboard" search={{ school: tenant?.slug }}>
-              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><ArrowLeft className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
             </Link>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-500/10">
               <CreditCard className="h-5 w-5 text-green-400" />
@@ -208,7 +292,6 @@ function BillingPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-12">
-
         {/* ── ACTIVE SUBSCRIPTION BANNER ───────────────────────────────────── */}
         {!subLoading && activeSub && (
           <div className="mb-10 animate-slide-up">
@@ -220,15 +303,30 @@ function BillingPage() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-bold text-base">{activeSub.products?.name || "Plano Ativo"}</span>
-                      <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full font-bold">ATIVO</span>
+                      <span className="font-bold text-base">
+                        {activeSub.products?.name || "Plano Ativo"}
+                      </span>
+                      <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full font-bold">
+                        ATIVO
+                      </span>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      R$ {Number(activeSub.products?.price || 0).toFixed(2).replace(".", ",")} /
-                      {activeSub.products?.interval === "month" ? "mês" : activeSub.products?.interval === "year" ? "ano" : "único"}
+                      R${" "}
+                      {Number(activeSub.products?.price || 0)
+                        .toFixed(2)
+                        .replace(".", ",")}{" "}
+                      /
+                      {activeSub.products?.interval === "month"
+                        ? "mês"
+                        : activeSub.products?.interval === "year"
+                          ? "ano"
+                          : "único"}
                       {activeSub.current_period_end && (
                         <span className="ml-2">
-                          · Próxima cobrança: <strong className="text-foreground">{new Date(activeSub.current_period_end).toLocaleDateString("pt-BR")}</strong>
+                          · Próxima cobrança:{" "}
+                          <strong className="text-foreground">
+                            {new Date(activeSub.current_period_end).toLocaleDateString("pt-BR")}
+                          </strong>
                         </span>
                       )}
                     </p>
@@ -253,10 +351,13 @@ function BillingPage() {
             <DollarSign className="h-4 w-4" /> Planos da Escola
           </div>
           <h2 className="font-display text-3xl md:text-4xl font-bold mb-4">Escolha seu acesso</h2>
-          <p className="text-muted-foreground mb-8">Invista no seu aprendizado musical na <strong className="text-foreground">{tenant?.name}</strong>.</p>
+          <p className="text-muted-foreground mb-8">
+            Invista no seu aprendizado musical na{" "}
+            <strong className="text-foreground">{tenant?.name}</strong>.
+          </p>
 
           {/* Billing cycle toggle */}
-          {products.some(p => p.interval === "year") && (
+          {products.some((p) => p.interval === "year") && (
             <div className="inline-flex items-center gap-1 bg-muted/40 border border-border/50 rounded-full p-1">
               <button
                 onClick={() => setBillingCycle("month")}
@@ -269,16 +370,25 @@ function BillingPage() {
                 className={`px-5 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${billingCycle === "year" ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
               >
                 Anual
-                <span className="text-[10px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded-full font-bold">-20%</span>
+                <span className="text-[10px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded-full font-bold">
+                  -20%
+                </span>
               </button>
             </div>
           )}
         </div>
 
         {/* ── PLANS GRID ────────────────────────────────────────────────────── */}
-        <div className="grid md:grid-cols-3 gap-6 mb-16 animate-slide-up" style={{ animationDelay: "0.15s" }}>
+        <div
+          className="grid md:grid-cols-3 gap-6 mb-16 animate-slide-up"
+          style={{ animationDelay: "0.15s" }}
+        >
           {products
-            .filter(p => billingCycle === "month" ? p.interval !== "year" : p.interval !== "month" || !products.some(q => q.interval === "year"))
+            .filter((p) =>
+              billingCycle === "month"
+                ? p.interval !== "year"
+                : p.interval !== "month" || !products.some((q) => q.interval === "year"),
+            )
             .map((prod, idx, arr) => {
               const isPopular = arr.length > 1 && idx === Math.floor(arr.length / 2);
               const isActive = activeSub?.product_id === prod.id;
@@ -286,33 +396,65 @@ function BillingPage() {
               const yearlyPrice = billingCycle === "year" ? prod.price * 0.8 : null;
 
               return (
-                <div key={prod.id} className={`relative glass-panel rounded-3xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 ${isActive ? "border-green-500/40 ring-2 ring-green-500/20" : isPopular ? "border-primary/40 ring-2 ring-primary/20" : "hover:border-primary/30"}`}>
-                  {isActive && <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-green-500 to-emerald-400" />}
-                  {!isActive && isPopular && <div className="absolute top-0 inset-x-0 h-1 bg-gradient-primary" />}
+                <div
+                  key={prod.id}
+                  className={`relative glass-panel rounded-3xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 ${isActive ? "border-green-500/40 ring-2 ring-green-500/20" : isPopular ? "border-primary/40 ring-2 ring-primary/20" : "hover:border-primary/30"}`}
+                >
+                  {isActive && (
+                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-green-500 to-emerald-400" />
+                  )}
+                  {!isActive && isPopular && (
+                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-primary" />
+                  )}
 
                   <div className="p-7 flex-1">
                     <div className="flex items-center justify-between mb-6">
                       <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-primary/10">
-                        {idx === 0 ? <Zap className="w-5 h-5 text-blue-400" /> : idx === 1 ? <Star className="w-5 h-5 text-primary" /> : <Sparkles className="w-5 h-5 text-amber-400" />}
+                        {idx === 0 ? (
+                          <Zap className="w-5 h-5 text-blue-400" />
+                        ) : idx === 1 ? (
+                          <Star className="w-5 h-5 text-primary" />
+                        ) : (
+                          <Sparkles className="w-5 h-5 text-amber-400" />
+                        )}
                       </div>
-                      {isActive && <span className="text-[10px] font-bold bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">ATUAL</span>}
-                      {!isActive && isPopular && <span className="text-[10px] font-bold bg-primary/20 text-primary border border-primary/20 px-2 py-0.5 rounded-full">POPULAR</span>}
+                      {isActive && (
+                        <span className="text-[10px] font-bold bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-full">
+                          ATUAL
+                        </span>
+                      )}
+                      {!isActive && isPopular && (
+                        <span className="text-[10px] font-bold bg-primary/20 text-primary border border-primary/20 px-2 py-0.5 rounded-full">
+                          POPULAR
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="font-display text-xl font-bold mb-1">{prod.name}</h3>
-                    <p className="text-sm text-muted-foreground min-h-[36px] mb-5">{prod.description}</p>
+                    <p className="text-sm text-muted-foreground min-h-[36px] mb-5">
+                      {prod.description}
+                    </p>
 
                     <div className="mb-6">
                       <div className="flex items-baseline gap-1">
                         <span className="text-4xl font-display font-bold text-gradient">
                           R$ {(yearlyPrice ?? prod.price).toFixed(2).replace(".", ",")}
                         </span>
-                        <span className="text-muted-foreground text-sm">/ {prod.interval === "month" ? "mês" : prod.interval === "year" ? "ano" : "único"}</span>
+                        <span className="text-muted-foreground text-sm">
+                          /{" "}
+                          {prod.interval === "month"
+                            ? "mês"
+                            : prod.interval === "year"
+                              ? "ano"
+                              : "único"}
+                        </span>
                       </div>
                       {yearlyPrice && (
                         <div className="flex items-center gap-1.5 mt-1">
                           <TrendingDown className="w-3.5 h-3.5 text-green-400" />
-                          <span className="text-xs text-green-400 font-medium">Economia de R$ {((prod.price - yearlyPrice) * 12).toFixed(0)}/ano</span>
+                          <span className="text-xs text-green-400 font-medium">
+                            Economia de R$ {((prod.price - yearlyPrice) * 12).toFixed(0)}/ano
+                          </span>
                         </div>
                       )}
                     </div>
@@ -329,7 +471,10 @@ function BillingPage() {
 
                   <div className="p-6 border-t border-border/30">
                     {isActive ? (
-                      <Button disabled className="w-full rounded-full bg-green-500/10 text-green-400 border border-green-500/20 gap-2">
+                      <Button
+                        disabled
+                        className="w-full rounded-full bg-green-500/10 text-green-400 border border-green-500/20 gap-2"
+                      >
                         <CheckCircle2 className="w-4 h-4" /> Plano Atual
                       </Button>
                     ) : (
@@ -367,7 +512,10 @@ function BillingPage() {
             { icon: Zap, text: "Acesso imediato após pagamento" },
             { icon: CheckCircle2, text: "Sem taxas ou multas de cancelamento" },
           ].map((b, i) => (
-            <div key={i} className="flex flex-col items-center gap-2 text-center p-4 rounded-2xl bg-muted/10 border border-border/30">
+            <div
+              key={i}
+              className="flex flex-col items-center gap-2 text-center p-4 rounded-2xl bg-muted/10 border border-border/30"
+            >
               <b.icon className="w-5 h-5 text-primary" />
               <span className="text-xs text-muted-foreground">{b.text}</span>
             </div>
@@ -376,34 +524,59 @@ function BillingPage() {
 
         {/* ── CREATE PLAN FORM (teacher/admin) ──────────────────────────────── */}
         {(role === "teacher" || role === "admin") && (
-          <div className="max-w-lg mx-auto glass-panel rounded-3xl p-8 animate-slide-up" style={{ animationDelay: "0.3s" }}>
+          <div
+            className="max-w-lg mx-auto glass-panel rounded-3xl p-8 animate-slide-up"
+            style={{ animationDelay: "0.3s" }}
+          >
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
                 <PackagePlus className="h-5 w-5 text-primary" />
               </div>
               <div>
                 <h2 className="font-display text-xl font-bold">Criar Novo Plano</h2>
-                <p className="text-sm text-muted-foreground">Configure o preço e intervalo de cobrança.</p>
+                <p className="text-sm text-muted-foreground">
+                  Configure o preço e intervalo de cobrança.
+                </p>
               </div>
             </div>
             <form onSubmit={handleCreatePlan} className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-1.5">Nome do Plano</label>
-                <Input required placeholder="Ex: Premium Mensal" value={newPlan.name}
-                  onChange={e => setNewPlan({ ...newPlan, name: e.target.value })}
-                  className="rounded-xl border-border/50 bg-background/50" />
+                <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                  Nome do Plano
+                </label>
+                <Input
+                  required
+                  placeholder="Ex: Premium Mensal"
+                  value={newPlan.name}
+                  onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
+                  className="rounded-xl border-border/50 bg-background/50"
+                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Preço (R$)</label>
-                  <Input required type="number" step="0.01" min="0" placeholder="49.90" value={newPlan.price}
-                    onChange={e => setNewPlan({ ...newPlan, price: e.target.value })}
-                    className="rounded-xl border-border/50 bg-background/50" />
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                    Preço (R$)
+                  </label>
+                  <Input
+                    required
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="49.90"
+                    value={newPlan.price}
+                    onChange={(e) => setNewPlan({ ...newPlan, price: e.target.value })}
+                    className="rounded-xl border-border/50 bg-background/50"
+                  />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">Cobrança</label>
-                  <select className="flex h-10 w-full rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    value={newPlan.interval} onChange={e => setNewPlan({ ...newPlan, interval: e.target.value })}>
+                  <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                    Cobrança
+                  </label>
+                  <select
+                    className="flex h-10 w-full rounded-xl border border-border/50 bg-background/50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    value={newPlan.interval}
+                    onChange={(e) => setNewPlan({ ...newPlan, interval: e.target.value })}
+                  >
                     <option value="month">Mensal</option>
                     <option value="year">Anual</option>
                     <option value="one_time">Pagamento Único</option>
@@ -411,12 +584,21 @@ function BillingPage() {
                 </div>
               </div>
               <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-1.5">Descrição Curta</label>
-                <Input placeholder="Benefícios do plano..." value={newPlan.description}
-                  onChange={e => setNewPlan({ ...newPlan, description: e.target.value })}
-                  className="rounded-xl border-border/50 bg-background/50" />
+                <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                  Descrição Curta
+                </label>
+                <Input
+                  placeholder="Benefícios do plano..."
+                  value={newPlan.description}
+                  onChange={(e) => setNewPlan({ ...newPlan, description: e.target.value })}
+                  className="rounded-xl border-border/50 bg-background/50"
+                />
               </div>
-              <Button type="submit" disabled={isCreating} className="w-full rounded-full shadow-glow mt-2">
+              <Button
+                type="submit"
+                disabled={isCreating}
+                className="w-full rounded-full shadow-glow mt-2"
+              >
                 {isCreating ? "Salvando..." : "Adicionar Plano"}
               </Button>
             </form>
@@ -425,15 +607,21 @@ function BillingPage() {
       </main>
 
       {/* ── CHECKOUT METHOD DIALOG ────────────────────────────────────────── */}
-      <Dialog open={methodDialog.open} onOpenChange={(o) => setMethodDialog({ open: o, product: o ? methodDialog.product : null })}>
+      <Dialog
+        open={methodDialog.open}
+        onOpenChange={(o) => setMethodDialog({ open: o, product: o ? methodDialog.product : null })}
+      >
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-primary" /> Escolha o método de pagamento
             </DialogTitle>
             <DialogDescription>
-              <strong>{methodDialog.product?.name}</strong> — R$ {Number(methodDialog.product?.price ?? 0).toFixed(2).replace(".", ",")} /
-              {methodDialog.product?.interval === "month" ? "mês" : "ano"}
+              <strong>{methodDialog.product?.name}</strong> — R${" "}
+              {Number(methodDialog.product?.price ?? 0)
+                .toFixed(2)
+                .replace(".", ",")}{" "}
+              /{methodDialog.product?.interval === "month" ? "mês" : "ano"}
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 pt-2">
@@ -466,7 +654,9 @@ function BillingPage() {
           </div>
           <div className="flex items-center gap-2 bg-muted/20 rounded-xl px-4 py-3 mt-2">
             <Shield className="w-4 h-4 text-green-400 shrink-0" />
-            <p className="text-xs text-muted-foreground">Pagamento 100% seguro via Stripe. O valor vai direto para a escola.</p>
+            <p className="text-xs text-muted-foreground">
+              Pagamento 100% seguro via Stripe. O valor vai direto para a escola.
+            </p>
           </div>
         </DialogContent>
       </Dialog>
@@ -486,10 +676,18 @@ function BillingPage() {
           <div className="space-y-3 pt-2">
             <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3 flex items-start gap-3">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-300">Após o cancelamento, você perderá o acesso a aulas ao vivo, cursos exclusivos e certificados.</p>
+              <p className="text-xs text-amber-300">
+                Após o cancelamento, você perderá o acesso a aulas ao vivo, cursos exclusivos e
+                certificados.
+              </p>
             </div>
             <div className="flex gap-3">
-              <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setCancelDialog(false)} disabled={cancelling}>
+              <Button
+                variant="outline"
+                className="flex-1 rounded-xl"
+                onClick={() => setCancelDialog(false)}
+                disabled={cancelling}
+              >
                 Manter Plano
               </Button>
               <Button
@@ -497,7 +695,11 @@ function BillingPage() {
                 onClick={handleCancelSubscription}
                 disabled={cancelling}
               >
-                {cancelling ? <RefreshCw className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
+                {cancelling ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <XCircle className="w-4 h-4" />
+                )}
                 {cancelling ? "Cancelando..." : "Confirmar Cancelamento"}
               </Button>
             </div>

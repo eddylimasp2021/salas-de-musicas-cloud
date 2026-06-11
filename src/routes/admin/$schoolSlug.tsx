@@ -5,8 +5,27 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Building2, Settings, Wallet, CreditCard, CheckCircle2, AlertCircle, Users, BarChart3, DollarSign, RefreshCw } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ArrowLeft,
+  Building2,
+  Settings,
+  Wallet,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Users,
+  BarChart3,
+  DollarSign,
+  RefreshCw,
+} from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/$schoolSlug")({
@@ -70,7 +89,6 @@ function SchoolAdminPage() {
         .eq("tenant_id", schoolData.id);
 
       setUsers(usersData || []);
-
     } catch (error) {
       console.error("Erro ao carregar dados da escola:", error);
       toast.error("Erro ao carregar dados da escola");
@@ -84,9 +102,9 @@ function SchoolAdminPage() {
     toast.loading("Verificando status do Stripe...", { id: "check-status" });
     try {
       const { data, error } = await supabase.functions.invoke("stripe-connect-status", {
-        body: { tenantId: school.id }
+        body: { tenantId: school.id },
       });
-      
+
       if (error) throw error;
       toast.success("Status atualizado com sucesso!", { id: "check-status" });
       loadSchoolData(); // Recarregar dados
@@ -109,7 +127,9 @@ function SchoolAdminPage() {
         <div className="text-center">
           <Building2 className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
           <h1 className="text-2xl font-bold mb-2">Escola não encontrada</h1>
-          <p className="text-muted-foreground mb-4">A escola solicitada não existe ou você não tem permissão para acessá-la.</p>
+          <p className="text-muted-foreground mb-4">
+            A escola solicitada não existe ou você não tem permissão para acessá-la.
+          </p>
           <Link to="/admin">
             <Button>Voltar para Admin</Button>
           </Link>
@@ -118,8 +138,10 @@ function SchoolAdminPage() {
     );
   }
 
-  const totalRevenue = payments.filter(p => p.status === "succeeded").reduce((sum, p) => sum + Number(p.amount), 0);
-  const activeSubscriptions = subscriptions.filter(s => s.status === "active").length;
+  const totalRevenue = payments
+    .filter((p) => p.status === "succeeded")
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+  const activeSubscriptions = subscriptions.filter((s) => s.status === "active").length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -130,7 +152,10 @@ function SchoolAdminPage() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: school.theme_color || '#8B5CF6', opacity: 0.8 }}>
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-xl"
+            style={{ backgroundColor: school.theme_color || "#8B5CF6", opacity: 0.8 }}
+          >
             <Building2 className="h-5 w-5 text-white" />
           </div>
           <div className="flex-1">
@@ -138,11 +163,20 @@ function SchoolAdminPage() {
             <p className="text-xs text-muted-foreground">Painel Administrativo</p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className={school.stripe_secret_key ? 
-              (school.stripe_charges_enabled ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-amber-500/15 text-amber-400 border-amber-500/30") 
-              : "bg-slate-500/15 text-slate-400 border-slate-500/30"}>
-              {school.stripe_secret_key ? 
-                (school.stripe_charges_enabled ? "✅ Pagamentos Ativos" : "⚠️ Configurado") 
+            <Badge
+              variant="outline"
+              className={
+                school.stripe_secret_key
+                  ? school.stripe_charges_enabled
+                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                  : "bg-slate-500/15 text-slate-400 border-slate-500/30"
+              }
+            >
+              {school.stripe_secret_key
+                ? school.stripe_charges_enabled
+                  ? "✅ Pagamentos Ativos"
+                  : "⚠️ Configurado"
                 : "❌ Não Configurado"}
             </Badge>
             <Button size="sm" variant="outline" onClick={checkPaymentStatus}>
@@ -158,7 +192,9 @@ function SchoolAdminPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Receita Total</CardDescription>
-              <CardTitle className="text-2xl text-emerald-400">R$ {totalRevenue.toFixed(2)}</CardTitle>
+              <CardTitle className="text-2xl text-emerald-400">
+                R$ {totalRevenue.toFixed(2)}
+              </CardTitle>
             </CardHeader>
           </Card>
           <Card>
@@ -202,39 +238,62 @@ function SchoolAdminPage() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${school.stripe_charges_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
+                      <div
+                        className={`w-2 h-2 rounded-full ${school.stripe_charges_enabled ? "bg-green-400" : "bg-red-400"}`}
+                      />
                       <span>Cobranças:</span>
-                      <span className={school.stripe_charges_enabled ? 'text-green-400' : 'text-red-400'}>
-                        {school.stripe_charges_enabled ? 'Ativas' : 'Inativas'}
+                      <span
+                        className={
+                          school.stripe_charges_enabled ? "text-green-400" : "text-red-400"
+                        }
+                      >
+                        {school.stripe_charges_enabled ? "Ativas" : "Inativas"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${school.stripe_payouts_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
+                      <div
+                        className={`w-2 h-2 rounded-full ${school.stripe_payouts_enabled ? "bg-green-400" : "bg-red-400"}`}
+                      />
                       <span>Repasses:</span>
-                      <span className={school.stripe_payouts_enabled ? 'text-green-400' : 'text-red-400'}>
-                        {school.stripe_payouts_enabled ? 'Ativos' : 'Inativos'}
+                      <span
+                        className={
+                          school.stripe_payouts_enabled ? "text-green-400" : "text-red-400"
+                        }
+                      >
+                        {school.stripe_payouts_enabled ? "Ativos" : "Inativos"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${school.pix_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
+                      <div
+                        className={`w-2 h-2 rounded-full ${school.pix_enabled ? "bg-green-400" : "bg-red-400"}`}
+                      />
                       <span>PIX:</span>
-                      <span className={school.pix_enabled ? 'text-green-400' : 'text-red-400'}>
-                        {school.pix_enabled ? 'Ativo' : 'Inativo'}
+                      <span className={school.pix_enabled ? "text-green-400" : "text-red-400"}>
+                        {school.pix_enabled ? "Ativo" : "Inativo"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${school.card_enabled ? 'bg-green-400' : 'bg-red-400'}`} />
+                      <div
+                        className={`w-2 h-2 rounded-full ${school.card_enabled ? "bg-green-400" : "bg-red-400"}`}
+                      />
                       <span>Cartão:</span>
-                      <span className={school.card_enabled ? 'text-green-400' : 'text-red-400'}>
-                        {school.card_enabled ? 'Ativo' : 'Inativo'}
+                      <span className={school.card_enabled ? "text-green-400" : "text-red-400"}>
+                        {school.card_enabled ? "Ativo" : "Inativo"}
                       </span>
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={() => window.open(`/payments-setup?school=${school.slug}`, '_blank')}>
+                    <Button
+                      size="sm"
+                      onClick={() => window.open(`/payments-setup?school=${school.slug}`, "_blank")}
+                    >
                       <Settings className="h-4 w-4 mr-1" /> Configurar Pagamentos
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => window.open(`/payments?school=${school.slug}`, '_blank')}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => window.open(`/payments?school=${school.slug}`, "_blank")}
+                    >
                       <Wallet className="h-4 w-4 mr-1" /> Ver Todos Pagamentos
                     </Button>
                   </div>
@@ -251,18 +310,28 @@ function SchoolAdminPage() {
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-muted-foreground">Pagamentos hoje</span>
-                      <span className="font-medium">{payments.filter(p => {
-                        const today = new Date().toDateString();
-                        return new Date(p.created_at).toDateString() === today;
-                      }).length}</span>
+                      <span className="font-medium">
+                        {
+                          payments.filter((p) => {
+                            const today = new Date().toDateString();
+                            return new Date(p.created_at).toDateString() === today;
+                          }).length
+                        }
+                      </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Novos usuários esta semana</span>
-                      <span className="font-medium">{users.filter(u => {
-                        const weekAgo = new Date();
-                        weekAgo.setDate(weekAgo.getDate() - 7);
-                        return new Date(u.created_at) > weekAgo;
-                      }).length}</span>
+                      <span className="text-sm text-muted-foreground">
+                        Novos usuários esta semana
+                      </span>
+                      <span className="font-medium">
+                        {
+                          users.filter((u) => {
+                            const weekAgo = new Date();
+                            weekAgo.setDate(weekAgo.getDate() - 7);
+                            return new Date(u.created_at) > weekAgo;
+                          }).length
+                        }
+                      </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-muted-foreground">Taxa de conversão</span>
@@ -286,7 +355,9 @@ function SchoolAdminPage() {
                   <div className="text-center py-12">
                     <Wallet className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                     <div className="text-lg font-medium">Nenhum pagamento registrado</div>
-                    <div className="text-muted-foreground text-sm mt-2">Os pagamentos aparecerão aqui quando os alunos começarem a assinar.</div>
+                    <div className="text-muted-foreground text-sm mt-2">
+                      Os pagamentos aparecerão aqui quando os alunos começarem a assinar.
+                    </div>
                   </div>
                 ) : (
                   <Table>
@@ -306,11 +377,15 @@ function SchoolAdminPage() {
                           <TableCell>{payment.products?.name || "-"}</TableCell>
                           <TableCell>R$ {Number(payment.amount).toFixed(2)}</TableCell>
                           <TableCell>
-                            <Badge variant={payment.status === "succeeded" ? "default" : "secondary"}>
+                            <Badge
+                              variant={payment.status === "succeeded" ? "default" : "secondary"}
+                            >
                               {payment.status === "succeeded" ? "Aprovado" : payment.status}
                             </Badge>
                           </TableCell>
-                          <TableCell>{new Date(payment.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                          <TableCell>
+                            {new Date(payment.created_at).toLocaleDateString("pt-BR")}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -332,7 +407,9 @@ function SchoolAdminPage() {
                   <div className="text-center py-12">
                     <DollarSign className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                     <div className="text-lg font-medium">Nenhuma assinatura ativa</div>
-                    <div className="text-muted-foreground text-sm mt-2">As assinaturas aparecerão aqui quando os alunos assinarem os planos.</div>
+                    <div className="text-muted-foreground text-sm mt-2">
+                      As assinaturas aparecerão aqui quando os alunos assinarem os planos.
+                    </div>
                   </div>
                 ) : (
                   <Table>
@@ -350,13 +427,19 @@ function SchoolAdminPage() {
                         <TableRow key={subscription.id}>
                           <TableCell>{subscription.profiles?.display_name || "Anônimo"}</TableCell>
                           <TableCell>{subscription.products?.name || "-"}</TableCell>
-                          <TableCell>R$ {Number(subscription.products?.price || 0).toFixed(2)}</TableCell>
                           <TableCell>
-                            <Badge variant={subscription.status === "active" ? "default" : "secondary"}>
+                            R$ {Number(subscription.products?.price || 0).toFixed(2)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={subscription.status === "active" ? "default" : "secondary"}
+                            >
                               {subscription.status === "active" ? "Ativa" : subscription.status}
                             </Badge>
                           </TableCell>
-                          <TableCell>{new Date(subscription.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                          <TableCell>
+                            {new Date(subscription.created_at).toLocaleDateString("pt-BR")}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -378,7 +461,9 @@ function SchoolAdminPage() {
                   <div className="text-center py-12">
                     <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                     <div className="text-lg font-medium">Nenhum usuário cadastrado</div>
-                    <div className="text-muted-foreground text-sm mt-2">Os usuários aparecerão aqui quando se cadastrarem na escola.</div>
+                    <div className="text-muted-foreground text-sm mt-2">
+                      Os usuários aparecerão aqui quando se cadastrarem na escola.
+                    </div>
                   </div>
                 ) : (
                   <Table>
@@ -396,11 +481,11 @@ function SchoolAdminPage() {
                           <TableCell>{user.profiles?.display_name || "Sem nome"}</TableCell>
                           <TableCell>{user.profiles?.email || "Sem email"}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">
-                              {user.role || "Membro"}
-                            </Badge>
+                            <Badge variant="outline">{user.role || "Membro"}</Badge>
                           </TableCell>
-                          <TableCell>{new Date(user.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                          <TableCell>
+                            {new Date(user.created_at).toLocaleDateString("pt-BR")}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -423,11 +508,18 @@ function SchoolAdminPage() {
                 <div>
                   <h4 className="font-medium mb-4">Configurações de Pagamento</h4>
                   <div className="space-y-3">
-                    <Button onClick={() => window.open(`/payments-setup?school=${school.slug}`, '_blank')} className="w-full justify-start">
+                    <Button
+                      onClick={() => window.open(`/payments-setup?school=${school.slug}`, "_blank")}
+                      className="w-full justify-start"
+                    >
                       <CreditCard className="h-4 w-4 mr-2" />
                       Configurar Stripe
                     </Button>
-                    <Button variant="outline" onClick={() => window.open(`/payments?school=${school.slug}`, '_blank')} className="w-full justify-start">
+                    <Button
+                      variant="outline"
+                      onClick={() => window.open(`/payments?school=${school.slug}`, "_blank")}
+                      className="w-full justify-start"
+                    >
                       <Wallet className="h-4 w-4 mr-2" />
                       Gerenciar Pagamentos
                     </Button>
@@ -437,11 +529,19 @@ function SchoolAdminPage() {
                 <div>
                   <h4 className="font-medium mb-4">Ações Rápidas</h4>
                   <div className="space-y-3">
-                    <Button variant="outline" onClick={checkPaymentStatus} className="w-full justify-start">
+                    <Button
+                      variant="outline"
+                      onClick={checkPaymentStatus}
+                      className="w-full justify-start"
+                    >
                       <RefreshCw className="h-4 w-4 mr-2" />
                       Verificar Status do Stripe
                     </Button>
-                    <Button variant="outline" onClick={() => window.open(`/dashboard?school=${school.slug}`, '_blank')} className="w-full justify-start">
+                    <Button
+                      variant="outline"
+                      onClick={() => window.open(`/dashboard?school=${school.slug}`, "_blank")}
+                      className="w-full justify-start"
+                    >
                       <Building2 className="h-4 w-4 mr-2" />
                       Abrir Dashboard da Escola
                     </Button>

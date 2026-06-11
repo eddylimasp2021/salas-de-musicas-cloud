@@ -17,8 +17,8 @@ export function Stack() {
               Infraestrutura de <span className="text-gradient">grandes plataformas globais</span>.
             </h2>
             <p className="mt-5 text-muted-foreground text-lg">
-              Construído sobre uma stack moderna pronta para escalar de 1 a 1 milhão de alunos.
-              Edge functions, CDN global, cache distribuído e segurança de nível bancário.
+              Construído sobre uma stack moderna pronta para escalar de 1 a 1 milhão de alunos. Edge
+              functions, CDN global, cache distribuído e segurança de nível bancário.
             </p>
             <div className="mt-10 grid grid-cols-2 gap-6">
               {items.map((s) => (
@@ -33,8 +33,24 @@ export function Stack() {
             <div className="absolute -inset-8 bg-gradient-primary opacity-20 blur-3xl rounded-full" />
             <div className="relative glass rounded-3xl p-8 shadow-elevated">
               <div className="grid grid-cols-3 gap-3 text-xs">
-                {["Next.js","React","TypeScript","WebRTC","LiveKit","Postgres","Redis","Stripe","OpenAI","Cloudflare","FFmpeg","ElevenLabs"].map((t) => (
-                  <div key={t} className="rounded-xl bg-muted/40 border border-border/50 px-3 py-3 text-center font-mono text-muted-foreground hover:text-foreground hover:border-primary/40 transition">
+                {[
+                  "Next.js",
+                  "React",
+                  "TypeScript",
+                  "WebRTC",
+                  "LiveKit",
+                  "Postgres",
+                  "Redis",
+                  "Stripe",
+                  "OpenAI",
+                  "Cloudflare",
+                  "FFmpeg",
+                  "ElevenLabs",
+                ].map((t) => (
+                  <div
+                    key={t}
+                    className="rounded-xl bg-muted/40 border border-border/50 px-3 py-3 text-center font-mono text-muted-foreground hover:text-foreground hover:border-primary/40 transition"
+                  >
                     {t}
                   </div>
                 ))}
