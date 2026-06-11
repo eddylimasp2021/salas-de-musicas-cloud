@@ -71,6 +71,8 @@ export class SoundfontEngine {
   getFolder() {
     if (this.instrumentName === 'guitar-acoustic') return 'guitar';
     if (this.instrumentName === 'bass-electric') return 'bass';
+    if (this.instrumentName === 'drums') return 'drums';
+    if (this.instrumentName === 'xylophone') return 'xylophone';
     return 'ukulele'; // for guitar-nylon which is our uke
   }
 
@@ -92,6 +94,15 @@ export class SoundfontEngine {
   }
 
   findBestSample(stringIdx: number, requestedFret: number) {
+    if (this.instrumentName === 'drums') {
+      // For drums, the id is directly the note name
+      return { noteName: requestedFret.toString(), offset: 0 };
+    }
+    if (this.instrumentName === 'xylophone') {
+      // For xylophone, id is directly the midi note
+      return { noteName: requestedFret.toString(), offset: 0 };
+    }
+
     const letter = this.getStringLetter(stringIdx);
     const available = this.availableNotes[this.instrumentName]?.[letter] || [0];
     
@@ -119,14 +130,25 @@ export class SoundfontEngine {
       this.stopNote(id, 0.1); 
     }
 
-    // id format is "stringIdx-fretIdx"
-    const [strIdxStr, fretIdxStr] = id.split('-');
-    const stringIdx = parseInt(strIdxStr);
-    const fretIdx = parseInt(fretIdxStr);
+    let noteName = id;
+    let offset = 0;
 
-    if (isNaN(stringIdx) || isNaN(fretIdx)) return;
+    if (this.instrumentName === 'drums') {
+      noteName = id; // id is "kick", "snare", etc.
+    } else if (this.instrumentName === 'xylophone') {
+      noteName = id; // id is "40", "42", etc.
+      // If we don't have the exact xylophone note, we can implement closest-note pitch shifting later if needed.
+    } else {
+      // String logic: id format is "stringIdx-fretIdx"
+      const [strIdxStr, fretIdxStr] = id.split('-');
+      const stringIdx = parseInt(strIdxStr);
+      const fretIdx = parseInt(fretIdxStr);
+      if (isNaN(stringIdx) || isNaN(fretIdx)) return;
+      const res = this.findBestSample(stringIdx, fretIdx);
+      noteName = res.noteName;
+      offset = res.offset;
+    }
 
-    const { noteName, offset } = this.findBestSample(stringIdx, fretIdx);
     const buffer = await this.getBuffer(this.getFolder(), noteName);
     if (!buffer) return;
 

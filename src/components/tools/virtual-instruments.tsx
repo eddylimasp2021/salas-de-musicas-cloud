@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { Music, AlertCircle, ArrowLeft } from "lucide-react";
 import { VirtualPiano } from "./virtual-piano";
 import { VirtualStrings } from "./virtual-strings";
+import { VirtualDrums } from "./virtual-drums";
+import { VirtualXylophone } from "./virtual-xylophone";
 
 const instruments = [
   {
@@ -154,6 +156,36 @@ export function VirtualInstruments() {
                 <br/>
                 <p className="text-sm leading-relaxed">
                   Clica em "Marcar" para marcares notas no braço do uquelele quando clicares nelas. Toca as notas marcadas clicando em "Tocar".
+                </p>
+              </>
+            }
+          />
+        );
+      case "Bateria":
+        return (
+          <VirtualDrums 
+            title="Bateria virtual"
+            description={
+              <>
+                <p className="text-sm leading-relaxed">
+                  Toca a bateria virtual usando o teu rato ou o teclado do teu computador.
+                </p>
+                <br/>
+                <p className="text-sm leading-relaxed">
+                  Podes usar as teclas indicadas abaixo para tocar cada elemento da bateria.
+                </p>
+              </>
+            }
+          />
+        );
+      case "Xilofone":
+        return (
+          <VirtualXylophone 
+            title="Xilofone virtual"
+            description={
+              <>
+                <p className="text-sm leading-relaxed">
+                  Toca o xilofone virtual usando o teu rato. As lâminas maiores produzem sons mais graves e as menores sons mais agudos.
                 </p>
               </>
             }
