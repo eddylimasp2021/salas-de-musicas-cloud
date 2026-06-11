@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import { Music, AlertCircle, ArrowLeft } from "lucide-react";
 import { VirtualPiano } from "./virtual-piano";
+import { VirtualStrings } from "./virtual-strings";
 
 const instruments = [
   {
@@ -77,13 +78,89 @@ export function VirtualInstruments() {
   const [activeInstrument, setActiveInstrument] = useState<string | null>(null);
 
   const handleInstrumentClick = (instrumentName: string) => {
-    if (instrumentName === "Piano") {
-      setActiveInstrument("Piano");
+    if (["Piano", "Guitarra", "Baixo", "Uquelele"].includes(instrumentName)) {
+      setActiveInstrument(instrumentName);
     } else {
       toast(`O instrumento ${instrumentName} está em desenvolvimento!`, {
         icon: <AlertCircle className="h-5 w-5 text-amber-500" />,
         description: "Em breve você poderá tocá-lo diretamente aqui."
       });
+    }
+  };
+
+  const renderActiveInstrument = () => {
+    switch (activeInstrument) {
+      case "Piano":
+        return (
+          <>
+            <h1 className="text-3xl font-light text-white mb-10 border-b border-zinc-800 pb-4">
+              Piano virtual
+            </h1>
+            <VirtualPiano />
+          </>
+        );
+      case "Guitarra":
+        return (
+          <VirtualStrings 
+            title="Guitarra virtual"
+            instrumentName="acoustic_guitar_nylon"
+            openStrings={[64, 59, 55, 50, 45, 40]} // E4, B3, G3, D3, A2, E2
+            fretsCount={22}
+            description={
+              <>
+                <p className="text-sm leading-relaxed">
+                  Usa o teclado do teu computador ou clica nas cordas da guitarra para a tocares. As quatro filas de teclas com letras e números correspondem às quatro cordas inferiores da guitarra.
+                </p>
+                <br/>
+                <p className="text-sm leading-relaxed">
+                  Clica em "Marcar" para marcares notas no braço da guitarra quando clicares nelas. Toca as notas marcadas clicando em "Tocar".
+                </p>
+              </>
+            }
+          />
+        );
+      case "Baixo":
+        return (
+          <VirtualStrings 
+            title="Baixo virtual"
+            instrumentName="electric_bass_finger"
+            openStrings={[43, 38, 33, 28]} // G2, D2, A1, E1
+            fretsCount={22}
+            description={
+              <>
+                <p className="text-sm leading-relaxed">
+                  Usa o teclado do teu computador ou clica nas cordas do baixo para o tocares.
+                </p>
+                <br/>
+                <p className="text-sm leading-relaxed">
+                  Clica em "Marcar" para marcares notas no braço do baixo quando clicares nelas. Toca as notas marcadas clicando em "Tocar".
+                </p>
+              </>
+            }
+          />
+        );
+      case "Uquelele":
+        return (
+          <VirtualStrings 
+            title="Uquelele virtual"
+            instrumentName="acoustic_guitar_nylon" // Close enough to uke
+            openStrings={[69, 64, 60, 67]} // A4, E4, C4, G4
+            fretsCount={15}
+            description={
+              <>
+                <p className="text-sm leading-relaxed">
+                  Usa o teclado do teu computador ou clica nas cordas do uquelele para o tocares.
+                </p>
+                <br/>
+                <p className="text-sm leading-relaxed">
+                  Clica em "Marcar" para marcares notas no braço do uquelele quando clicares nelas. Toca as notas marcadas clicando em "Tocar".
+                </p>
+              </>
+            }
+          />
+        );
+      default:
+        return null;
     }
   };
 
@@ -123,19 +200,16 @@ export function VirtualInstruments() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-5xl">
-        {activeInstrument === "Piano" ? (
-          <div className="bg-white p-6 shadow-sm border border-gray-200 min-h-screen">
+        {activeInstrument && ["Piano", "Guitarra", "Baixo", "Uquelele"].includes(activeInstrument) ? (
+          <div className="bg-[#111] p-6 shadow-sm border border-[#222] min-h-[calc(100vh-6rem)]">
             <button 
               onClick={() => setActiveInstrument(null)}
-              className="flex items-center text-sm text-gray-500 hover:text-gray-900 mb-6 transition-colors"
+              className="flex items-center text-sm text-zinc-400 hover:text-white mb-6 transition-colors"
             >
               <ArrowLeft className="w-4 h-4 mr-1" />
               Voltar aos instrumentos
             </button>
-            <h1 className="text-3xl font-light text-gray-800 mb-10 border-b pb-4">
-              Piano virtual
-            </h1>
-            <VirtualPiano />
+            {renderActiveInstrument()}
           </div>
         ) : (
           <>
