@@ -80,7 +80,7 @@ export function VirtualInstruments() {
   const [activeInstrument, setActiveInstrument] = useState<string | null>(null);
 
   const handleInstrumentClick = (instrumentName: string) => {
-    if (["Piano", "Guitarra", "Baixo", "Uquelele"].includes(instrumentName)) {
+    if (["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone"].includes(instrumentName)) {
       setActiveInstrument(instrumentName);
     } else {
       toast(`O instrumento ${instrumentName} está em desenvolvimento!`, {
@@ -232,7 +232,7 @@ export function VirtualInstruments() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-5xl">
-        {activeInstrument && ["Piano", "Guitarra", "Baixo", "Uquelele"].includes(activeInstrument) ? (
+        {activeInstrument && ["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone"].includes(activeInstrument) ? (
           <div className="bg-[#111] p-6 shadow-sm border border-[#222] min-h-[calc(100vh-6rem)]">
             <button 
               onClick={() => setActiveInstrument(null)}
