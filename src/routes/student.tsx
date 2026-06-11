@@ -257,6 +257,7 @@ function StudentPage() {
                   { label: "Treino de Ritmo", path: "/tools/rhythm-training", icon: "👏" },
                   { label: "Roda das Quintas", path: "/tools/circle-of-fifths", icon: "🎡" },
                   { label: "Dicionário de Acordes", path: "/tools/chord-dictionary", icon: "🎸" },
+                  { label: "Percepção Musical", path: "/tools/ear-training", icon: "👂" },
                   { label: "Comunidade", path: "/community", icon: "💬" },
                 ].map(a => (
                   <Link key={a.label} to={a.path} search={{ school: tenant?.slug }}

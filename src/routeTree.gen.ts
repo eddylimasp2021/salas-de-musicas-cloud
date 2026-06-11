@@ -35,6 +35,7 @@ import { Route as ToolsTunerRouteImport } from './routes/tools/tuner'
 import { Route as ToolsSmartPlayerRouteImport } from './routes/tools/smart-player'
 import { Route as ToolsRhythmTrainingRouteImport } from './routes/tools/rhythm-training'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
+import { Route as ToolsEarTrainingRouteImport } from './routes/tools/ear-training'
 import { Route as ToolsCircleOfFifthsRouteImport } from './routes/tools/circle-of-fifths'
 import { Route as ToolsChordDictionaryRouteImport } from './routes/tools/chord-dictionary'
 import { Route as JoinInviteCodeRouteImport } from './routes/join.$inviteCode'
@@ -171,6 +172,11 @@ const ToolsMetronomeRoute = ToolsMetronomeRouteImport.update({
   path: '/tools/metronome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsEarTrainingRoute = ToolsEarTrainingRouteImport.update({
+  id: '/tools/ear-training',
+  path: '/tools/ear-training',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsCircleOfFifthsRoute = ToolsCircleOfFifthsRouteImport.update({
   id: '/tools/circle-of-fifths',
   path: '/tools/circle-of-fifths',
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
+  '/tools/ear-training': typeof ToolsEarTrainingRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
+  '/tools/ear-training': typeof ToolsEarTrainingRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
+  '/tools/ear-training': typeof ToolsEarTrainingRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
@@ -327,6 +336,7 @@ export interface FileRouteTypes {
     | '/join/$inviteCode'
     | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
+    | '/tools/ear-training'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/smart-player'
@@ -360,6 +370,7 @@ export interface FileRouteTypes {
     | '/join/$inviteCode'
     | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
+    | '/tools/ear-training'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/smart-player'
@@ -393,6 +404,7 @@ export interface FileRouteTypes {
     | '/join/$inviteCode'
     | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
+    | '/tools/ear-training'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/smart-player'
@@ -426,6 +438,7 @@ export interface RootRouteChildren {
   JoinInviteCodeRoute: typeof JoinInviteCodeRoute
   ToolsChordDictionaryRoute: typeof ToolsChordDictionaryRoute
   ToolsCircleOfFifthsRoute: typeof ToolsCircleOfFifthsRoute
+  ToolsEarTrainingRoute: typeof ToolsEarTrainingRoute
   ToolsMetronomeRoute: typeof ToolsMetronomeRoute
   ToolsRhythmTrainingRoute: typeof ToolsRhythmTrainingRoute
   ToolsSmartPlayerRoute: typeof ToolsSmartPlayerRoute
@@ -616,6 +629,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsMetronomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/ear-training': {
+      id: '/tools/ear-training'
+      path: '/tools/ear-training'
+      fullPath: '/tools/ear-training'
+      preLoaderRoute: typeof ToolsEarTrainingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/circle-of-fifths': {
       id: '/tools/circle-of-fifths'
       path: '/tools/circle-of-fifths'
@@ -691,6 +711,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinInviteCodeRoute: JoinInviteCodeRoute,
   ToolsChordDictionaryRoute: ToolsChordDictionaryRoute,
   ToolsCircleOfFifthsRoute: ToolsCircleOfFifthsRoute,
+  ToolsEarTrainingRoute: ToolsEarTrainingRoute,
   ToolsMetronomeRoute: ToolsMetronomeRoute,
   ToolsRhythmTrainingRoute: ToolsRhythmTrainingRoute,
   ToolsSmartPlayerRoute: ToolsSmartPlayerRoute,
