@@ -4,13 +4,6 @@ import { Check } from "lucide-react";
 
 const plans = [
   {
-    name: "Starter",
-    price: "R$ 0",
-    desc: "Para começar a ensinar agora.",
-    cta: "Começar grátis",
-    features: ["Até 10 alunos", "Aulas ao vivo HD", "Comunidade básica", "Pagamentos por PIX"],
-  },
-  {
     name: "Pro",
     price: "R$ 97",
     featured: true,
@@ -51,7 +44,7 @@ export function Pricing() {
             Escolha o ritmo do seu <span className="text-gradient">crescimento</span>
           </h2>
         </div>
-        <div className="mt-16 grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div className="mt-16 grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           {plans.map((p) => (
             <div
               key={p.name}
