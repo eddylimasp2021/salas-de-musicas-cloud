@@ -83,24 +83,41 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
     }
   };
 
-  const playMarkedNotes = () => {
+  const playMarkedNotes = async () => {
     if (!engine || markedNotes.size === 0) return;
-    markedNotes.forEach(noteId => {
+
+    // To strum, we usually play from lowest pitch string to highest.
+    // In our openStrings array, index 0 is the highest pitch, and the last index is the lowest.
+    // So we sort by string index descending.
+    const sortedNotes = Array.from(markedNotes).sort((a, b) => {
+      const strIdxA = Number(a.split('-')[0]);
+      const strIdxB = Number(b.split('-')[0]);
+      return strIdxB - strIdxA; 
+    });
+
+    for (let i = 0; i < sortedNotes.length; i++) {
+      const noteId = sortedNotes[i];
       const [strIdx, frIdx] = noteId.split('-').map(Number);
       const midi = openStrings[strIdx] + frIdx;
       
       setActiveNotes(prev => new Set(prev).add(noteId));
       engine.playNote(midi, noteId);
       
-      setTimeout(() => {
+      // Delay for strumming effect
+      await new Promise(r => setTimeout(r, 60));
+    }
+
+    // Wait a bit, then turn off all visual active states and stop audio
+    setTimeout(() => {
+      sortedNotes.forEach(noteId => {
         setActiveNotes(prev => {
           const next = new Set(prev);
           next.delete(noteId);
           return next;
         });
         engine.stopNote(noteId, 0.5);
-      }, 1000);
-    });
+      });
+    }, 1500);
   };
 
   // Keyboard mapping for the 4 lowest strings
