@@ -105,7 +105,7 @@ export function VirtualInstruments() {
         return (
           <VirtualStrings 
             title="Guitarra virtual"
-            instrumentName="guitar-acoustic"
+            instrumentName="guitar-electric"
             openStrings={[64, 59, 55, 50, 45, 40]} // E4, B3, G3, D3, A2, E2
             fretsCount={22}
             description={
