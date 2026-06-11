@@ -5,6 +5,7 @@ import { VirtualPiano } from "./virtual-piano";
 import { VirtualStrings } from "./virtual-strings";
 import { VirtualDrums } from "./virtual-drums";
 import { VirtualXylophone } from "./virtual-xylophone";
+import { VirtualDrumMachine } from "./virtual-drum-machine";
 
 const instruments = [
   {
@@ -80,7 +81,7 @@ export function VirtualInstruments() {
   const [activeInstrument, setActiveInstrument] = useState<string | null>(null);
 
   const handleInstrumentClick = (instrumentName: string) => {
-    if (["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone"].includes(instrumentName)) {
+    if (["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone", "Caixa de ritmos"].includes(instrumentName)) {
       setActiveInstrument(instrumentName);
     } else {
       toast(`O instrumento ${instrumentName} está em desenvolvimento!`, {
@@ -173,6 +174,19 @@ export function VirtualInstruments() {
                 <br/>
                 <p className="text-sm leading-relaxed">
                   Podes usar as teclas indicadas abaixo para tocar cada elemento da bateria.
+                </p>
+              </>
+            }
+          />
+        );
+      case "Caixa de ritmos":
+        return (
+          <VirtualDrumMachine
+            title="Caixa de ritmos"
+            description={
+              <>
+                <p className="text-sm leading-relaxed">
+                  Cria os teus próprios ritmos de bateria e ouve-os.
                 </p>
               </>
             }
