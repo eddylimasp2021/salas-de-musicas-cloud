@@ -36,6 +36,7 @@ import {
 
 import { GeniusMode } from "@/components/tools/genius-mode";
 import { PerceptionMode } from "@/components/tools/perception-mode";
+import { VirtualInstruments } from "@/components/tools/virtual-instruments";
 
 // ── Beginner Lessons ─────────────────────────────────────────────────────────
 const BEGINNER_LESSONS = [
@@ -325,7 +326,7 @@ function RhythmTrainingPage() {
   const [tenant, setTenant] = useState<any>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats" | "genius" | "perception" | "musicca">("beginner");
+  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats" | "genius" | "perception" | "musicca" | "instruments">("beginner");
 
   // ── Beginner mode state ───────────────────────────────────────────────────
   const [beginnerLesson, setBeginnerLesson] = useState<typeof BEGINNER_LESSONS[0] | null>(null);
@@ -889,6 +890,7 @@ function RhythmTrainingPage() {
             { id: "exercises", label: "Exercícios", icon: Music },
             { id: "perception", label: "Percepção", icon: Ear },
             { id: "musicca", label: "Ritmos", icon: Music2 },
+            { id: "instruments", label: "Instrumentos", icon: AudioLines },
             { id: "genius", label: "Genius 3D", icon: Gamepad2 },
             { id: "challenge", label: "Desafio", icon: Zap },
             { id: "history", label: "Histórico", icon: Clock },
@@ -911,6 +913,13 @@ function RhythmTrainingPage() {
             );
           })}
         </div>
+
+        {/* ── INSTRUMENTS TAB ───────────────────────────────────────────────────────── */}
+        {activeTab === "instruments" && (
+          <div className="animate-slide-up">
+            <VirtualInstruments />
+          </div>
+        )}
 
         {/* ── BEGINNER TAB ──────────────────────────────────────────────────── */}
         {activeTab === "beginner" && !beginnerLesson && (
