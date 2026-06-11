@@ -30,9 +30,11 @@ import {
   TrendingUp,
   Award,
   Gamepad2,
+  Ear,
 } from "lucide-react";
 
 import { GeniusMode } from "@/components/tools/genius-mode";
+import { PerceptionMode } from "@/components/tools/perception-mode";
 
 // ── Beginner Lessons ─────────────────────────────────────────────────────────
 const BEGINNER_LESSONS = [
@@ -809,8 +811,9 @@ function RhythmTrainingPage() {
         {/* TABS */}
         <div className="flex flex-wrap gap-1 bg-white/5 border border-white/5 rounded-2xl p-1 mb-8">
           {[
-            { id: "beginner", label: "🎓 Iniciante", icon: HelpCircle },
+            { id: "beginner", label: "🔰 Iniciante", icon: HelpCircle },
             { id: "exercises", label: "Exercícios", icon: Music },
+            { id: "perception", label: "Percepção", icon: Ear },
             { id: "genius", label: "Genius 3D", icon: Gamepad2 },
             { id: "challenge", label: "Desafio", icon: Zap },
             { id: "history", label: "Histórico", icon: Clock },
@@ -1215,6 +1218,9 @@ function RhythmTrainingPage() {
             </div>
           </div>
         )}
+
+        {/* ── PERCEPTION TAB ─────────────────────────────────────────────────── */}
+        {activeTab === "perception" && <PerceptionMode />}
 
         {/* ── CHALLENGE TAB ─────────────────────────────────────────────────── */}
         {activeTab === "challenge" && (
