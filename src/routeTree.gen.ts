@@ -34,6 +34,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsTunerRouteImport } from './routes/tools/tuner'
 import { Route as ToolsSmartPlayerRouteImport } from './routes/tools/smart-player'
 import { Route as ToolsSightReadingRouteImport } from './routes/tools/sight-reading'
+import { Route as ToolsScaleDictionaryRouteImport } from './routes/tools/scale-dictionary'
 import { Route as ToolsRhythmTrainingRouteImport } from './routes/tools/rhythm-training'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
 import { Route as ToolsFretboardTrainerRouteImport } from './routes/tools/fretboard-trainer'
@@ -169,6 +170,11 @@ const ToolsSightReadingRoute = ToolsSightReadingRouteImport.update({
   path: '/tools/sight-reading',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsScaleDictionaryRoute = ToolsScaleDictionaryRouteImport.update({
+  id: '/tools/scale-dictionary',
+  path: '/tools/scale-dictionary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsRhythmTrainingRoute = ToolsRhythmTrainingRouteImport.update({
   id: '/tools/rhythm-training',
   path: '/tools/rhythm-training',
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/tools/fretboard-trainer': typeof ToolsFretboardTrainerRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
+  '/tools/scale-dictionary': typeof ToolsScaleDictionaryRoute
   '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/tools/fretboard-trainer': typeof ToolsFretboardTrainerRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
+  '/tools/scale-dictionary': typeof ToolsScaleDictionaryRoute
   '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
@@ -320,6 +328,7 @@ export interface FileRoutesById {
   '/tools/fretboard-trainer': typeof ToolsFretboardTrainerRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
+  '/tools/scale-dictionary': typeof ToolsScaleDictionaryRoute
   '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | '/tools/fretboard-trainer'
     | '/tools/metronome'
     | '/tools/rhythm-training'
+    | '/tools/scale-dictionary'
     | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/tools/fretboard-trainer'
     | '/tools/metronome'
     | '/tools/rhythm-training'
+    | '/tools/scale-dictionary'
     | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
@@ -430,6 +441,7 @@ export interface FileRouteTypes {
     | '/tools/fretboard-trainer'
     | '/tools/metronome'
     | '/tools/rhythm-training'
+    | '/tools/scale-dictionary'
     | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
@@ -466,6 +478,7 @@ export interface RootRouteChildren {
   ToolsFretboardTrainerRoute: typeof ToolsFretboardTrainerRoute
   ToolsMetronomeRoute: typeof ToolsMetronomeRoute
   ToolsRhythmTrainingRoute: typeof ToolsRhythmTrainingRoute
+  ToolsScaleDictionaryRoute: typeof ToolsScaleDictionaryRoute
   ToolsSightReadingRoute: typeof ToolsSightReadingRoute
   ToolsSmartPlayerRoute: typeof ToolsSmartPlayerRoute
   ToolsTunerRoute: typeof ToolsTunerRoute
@@ -648,6 +661,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsSightReadingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/scale-dictionary': {
+      id: '/tools/scale-dictionary'
+      path: '/tools/scale-dictionary'
+      fullPath: '/tools/scale-dictionary'
+      preLoaderRoute: typeof ToolsScaleDictionaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/rhythm-training': {
       id: '/tools/rhythm-training'
       path: '/tools/rhythm-training'
@@ -755,6 +775,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsFretboardTrainerRoute: ToolsFretboardTrainerRoute,
   ToolsMetronomeRoute: ToolsMetronomeRoute,
   ToolsRhythmTrainingRoute: ToolsRhythmTrainingRoute,
+  ToolsScaleDictionaryRoute: ToolsScaleDictionaryRoute,
   ToolsSightReadingRoute: ToolsSightReadingRoute,
   ToolsSmartPlayerRoute: ToolsSmartPlayerRoute,
   ToolsTunerRoute: ToolsTunerRoute,
