@@ -35,6 +35,7 @@ import { Route as ToolsTunerRouteImport } from './routes/tools/tuner'
 import { Route as ToolsSmartPlayerRouteImport } from './routes/tools/smart-player'
 import { Route as ToolsRhythmTrainingRouteImport } from './routes/tools/rhythm-training'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
+import { Route as ToolsCircleOfFifthsRouteImport } from './routes/tools/circle-of-fifths'
 import { Route as JoinInviteCodeRouteImport } from './routes/join.$inviteCode'
 import { Route as EscolaSchoolSlugRouteImport } from './routes/escola/$schoolSlug'
 import { Route as AdminSchoolSlugRouteImport } from './routes/admin/$schoolSlug'
@@ -169,6 +170,11 @@ const ToolsMetronomeRoute = ToolsMetronomeRouteImport.update({
   path: '/tools/metronome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsCircleOfFifthsRoute = ToolsCircleOfFifthsRouteImport.update({
+  id: '/tools/circle-of-fifths',
+  path: '/tools/circle-of-fifths',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinInviteCodeRoute = JoinInviteCodeRouteImport.update({
   id: '/join/$inviteCode',
   path: '/join/$inviteCode',
@@ -211,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
+  '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
@@ -242,6 +249,7 @@ export interface FileRoutesByTo {
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
+  '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
@@ -274,6 +282,7 @@ export interface FileRoutesById {
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
+  '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
+    | '/tools/circle-of-fifths'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/smart-player'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
+    | '/tools/circle-of-fifths'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/smart-player'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
+    | '/tools/circle-of-fifths'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/smart-player'
@@ -400,6 +412,7 @@ export interface RootRouteChildren {
   WhiteboardRoute: typeof WhiteboardRoute
   EscolaSchoolSlugRoute: typeof EscolaSchoolSlugRoute
   JoinInviteCodeRoute: typeof JoinInviteCodeRoute
+  ToolsCircleOfFifthsRoute: typeof ToolsCircleOfFifthsRoute
   ToolsMetronomeRoute: typeof ToolsMetronomeRoute
   ToolsRhythmTrainingRoute: typeof ToolsRhythmTrainingRoute
   ToolsSmartPlayerRoute: typeof ToolsSmartPlayerRoute
@@ -590,6 +603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsMetronomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/circle-of-fifths': {
+      id: '/tools/circle-of-fifths'
+      path: '/tools/circle-of-fifths'
+      fullPath: '/tools/circle-of-fifths'
+      preLoaderRoute: typeof ToolsCircleOfFifthsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$inviteCode': {
       id: '/join/$inviteCode'
       path: '/join/$inviteCode'
@@ -649,6 +669,7 @@ const rootRouteChildren: RootRouteChildren = {
   WhiteboardRoute: WhiteboardRoute,
   EscolaSchoolSlugRoute: EscolaSchoolSlugRoute,
   JoinInviteCodeRoute: JoinInviteCodeRoute,
+  ToolsCircleOfFifthsRoute: ToolsCircleOfFifthsRoute,
   ToolsMetronomeRoute: ToolsMetronomeRoute,
   ToolsRhythmTrainingRoute: ToolsRhythmTrainingRoute,
   ToolsSmartPlayerRoute: ToolsSmartPlayerRoute,

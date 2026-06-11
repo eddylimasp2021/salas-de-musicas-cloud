@@ -255,6 +255,7 @@ function StudentPage() {
                   { label: "Afinador", path: "/tools/tuner", icon: "🎵" },
                   { label: "Metrônomo", path: "/tools/metronome", icon: "🥁" },
                   { label: "Treino de Ritmo", path: "/tools/rhythm-training", icon: "👏" },
+                  { label: "Roda das Quintas", path: "/tools/circle-of-fifths", icon: "🎡" },
                   { label: "Comunidade", path: "/community", icon: "💬" },
                 ].map(a => (
                   <Link key={a.label} to={a.path} search={{ school: tenant?.slug }}
