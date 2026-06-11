@@ -6,12 +6,42 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 
-// --- Audio Synth Engine ---
+// --- Audio Synth Engine (Acoustic Grand Piano Samples) ---
+const AVAILABLE_SAMPLES = ['A0', 'C1', 'Ds1', 'Fs1', 'A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6', 'Ds6', 'Fs6', 'A6', 'C7', 'Ds7', 'Fs7', 'A7', 'C8'];
+
+const MIDI_MAP: Record<string, number> = {
+  'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11
+};
+
+function getMidiNumber(noteStr: string) {
+  let note = noteStr.slice(0, -1);
+  if (note === 'Ds') note = 'D#';
+  if (note === 'Fs') note = 'F#';
+  const octave = parseInt(noteStr.slice(-1));
+  return (octave + 1) * 12 + MIDI_MAP[note];
+}
+
+const SAMPLE_MIDI = AVAILABLE_SAMPLES.map(s => ({ note: s, midi: getMidiNumber(s) }));
+
+function getBestSample(midi: number) {
+  let bestSample = SAMPLE_MIDI[0];
+  let minDiff = Math.abs(midi - bestSample.midi);
+  for (const s of SAMPLE_MIDI) {
+    const diff = Math.abs(midi - s.midi);
+    if (diff < minDiff) {
+      minDiff = diff;
+      bestSample = s;
+    }
+  }
+  return { file: bestSample.note + '.mp3', offset: midi - bestSample.midi };
+}
+
 class PianoSynth {
   audioCtx: AudioContext | null = null;
   masterGain: GainNode | null = null;
-  activeOscillators: Map<number, { osc: OscillatorNode; gain: GainNode }> = new Map();
+  activeSources: Map<number, { source: AudioBufferSourceNode; gain: GainNode }> = new Map();
   volume: number = 0.5;
+  buffers: Map<string, AudioBuffer> = new Map();
 
   init() {
     if (!this.audioCtx) {
@@ -25,6 +55,22 @@ class PianoSynth {
     }
   }
 
+  async getBuffer(file: string) {
+    if (this.buffers.has(file)) return this.buffers.get(file);
+    if (!this.audioCtx) return null;
+    const url = `https://tonejs.github.io/audio/salamander/${file}`;
+    try {
+      const res = await fetch(url);
+      const arrayBuffer = await res.arrayBuffer();
+      const audioBuffer = await this.audioCtx.decodeAudioData(arrayBuffer);
+      this.buffers.set(file, audioBuffer);
+      return audioBuffer;
+    } catch (e) {
+      console.error('Failed to load sample', file, e);
+      return null;
+    }
+  }
+
   setVolume(vol: number) {
     this.volume = vol;
     if (this.masterGain) {
@@ -32,44 +78,53 @@ class PianoSynth {
     }
   }
 
-  playNote(midiNote: number) {
+  async playNote(midiNote: number) {
     this.init();
     if (!this.audioCtx || !this.masterGain) return;
 
-    if (this.activeOscillators.has(midiNote)) {
+    if (this.activeSources.has(midiNote)) {
       this.stopNote(midiNote);
     }
 
-    const freq = 440 * Math.pow(2, (midiNote - 69) / 12);
+    const { file, offset } = getBestSample(midiNote);
+    
+    let buffer = this.buffers.get(file);
+    if (!buffer) {
+       const loaded = await this.getBuffer(file);
+       if (!loaded) return;
+       buffer = loaded;
+    }
+    
+    // Ensure it hasn't been stopped while loading
+    if (this.activeSources.has(midiNote) && this.activeSources.get(midiNote)?.source.buffer) {
+       // already playing from another rapid trigger
+       this.stopNote(midiNote);
+    }
 
-    const osc = this.audioCtx.createOscillator();
-    osc.type = 'triangle'; // triangle sounds a bit softer, closer to piano than square/saw
-    osc.frequency.setValueAtTime(freq, this.audioCtx.currentTime);
+    const source = this.audioCtx.createBufferSource();
+    source.buffer = buffer;
+    // Pitch shift according to the offset
+    source.playbackRate.value = Math.pow(2, offset / 12);
 
     const gain = this.audioCtx.createGain();
-    gain.gain.setValueAtTime(0, this.audioCtx.currentTime);
-    // Attack
-    gain.gain.linearRampToValueAtTime(1, this.audioCtx.currentTime + 0.02);
-    // Decay
-    gain.gain.exponentialRampToValueAtTime(0.3, this.audioCtx.currentTime + 0.3);
-
-    osc.connect(gain);
+    gain.gain.setValueAtTime(1, this.audioCtx.currentTime);
+    
+    source.connect(gain);
     gain.connect(this.masterGain);
 
-    osc.start();
-    this.activeOscillators.set(midiNote, { osc, gain });
+    source.start();
+    this.activeSources.set(midiNote, { source, gain });
   }
 
   stopNote(midiNote: number) {
     if (!this.audioCtx) return;
-    const active = this.activeOscillators.get(midiNote);
+    const active = this.activeSources.get(midiNote);
     if (active) {
-      // Release
       active.gain.gain.cancelScheduledValues(this.audioCtx.currentTime);
       active.gain.gain.setValueAtTime(active.gain.gain.value, this.audioCtx.currentTime);
-      active.gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.1);
-      active.osc.stop(this.audioCtx.currentTime + 0.1);
-      this.activeOscillators.delete(midiNote);
+      active.gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.3);
+      active.source.stop(this.audioCtx.currentTime + 0.3);
+      this.activeSources.delete(midiNote);
     }
   }
 }
