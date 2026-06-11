@@ -36,6 +36,7 @@ import { Route as ToolsSmartPlayerRouteImport } from './routes/tools/smart-playe
 import { Route as ToolsRhythmTrainingRouteImport } from './routes/tools/rhythm-training'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
 import { Route as ToolsCircleOfFifthsRouteImport } from './routes/tools/circle-of-fifths'
+import { Route as ToolsChordDictionaryRouteImport } from './routes/tools/chord-dictionary'
 import { Route as JoinInviteCodeRouteImport } from './routes/join.$inviteCode'
 import { Route as EscolaSchoolSlugRouteImport } from './routes/escola/$schoolSlug'
 import { Route as AdminSchoolSlugRouteImport } from './routes/admin/$schoolSlug'
@@ -175,6 +176,11 @@ const ToolsCircleOfFifthsRoute = ToolsCircleOfFifthsRouteImport.update({
   path: '/tools/circle-of-fifths',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsChordDictionaryRoute = ToolsChordDictionaryRouteImport.update({
+  id: '/tools/chord-dictionary',
+  path: '/tools/chord-dictionary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinInviteCodeRoute = JoinInviteCodeRouteImport.update({
   id: '/join/$inviteCode',
   path: '/join/$inviteCode',
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
+  '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
@@ -249,6 +256,7 @@ export interface FileRoutesByTo {
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
+  '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
@@ -282,6 +290,7 @@ export interface FileRoutesById {
   '/admin/$schoolSlug': typeof AdminSchoolSlugRoute
   '/escola/$schoolSlug': typeof EscolaSchoolSlugRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
+  '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
@@ -316,6 +325,7 @@ export interface FileRouteTypes {
     | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
+    | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
     | '/tools/metronome'
     | '/tools/rhythm-training'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
+    | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
     | '/tools/metronome'
     | '/tools/rhythm-training'
@@ -380,6 +391,7 @@ export interface FileRouteTypes {
     | '/admin/$schoolSlug'
     | '/escola/$schoolSlug'
     | '/join/$inviteCode'
+    | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
     | '/tools/metronome'
     | '/tools/rhythm-training'
@@ -412,6 +424,7 @@ export interface RootRouteChildren {
   WhiteboardRoute: typeof WhiteboardRoute
   EscolaSchoolSlugRoute: typeof EscolaSchoolSlugRoute
   JoinInviteCodeRoute: typeof JoinInviteCodeRoute
+  ToolsChordDictionaryRoute: typeof ToolsChordDictionaryRoute
   ToolsCircleOfFifthsRoute: typeof ToolsCircleOfFifthsRoute
   ToolsMetronomeRoute: typeof ToolsMetronomeRoute
   ToolsRhythmTrainingRoute: typeof ToolsRhythmTrainingRoute
@@ -610,6 +623,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsCircleOfFifthsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/chord-dictionary': {
+      id: '/tools/chord-dictionary'
+      path: '/tools/chord-dictionary'
+      fullPath: '/tools/chord-dictionary'
+      preLoaderRoute: typeof ToolsChordDictionaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$inviteCode': {
       id: '/join/$inviteCode'
       path: '/join/$inviteCode'
@@ -669,6 +689,7 @@ const rootRouteChildren: RootRouteChildren = {
   WhiteboardRoute: WhiteboardRoute,
   EscolaSchoolSlugRoute: EscolaSchoolSlugRoute,
   JoinInviteCodeRoute: JoinInviteCodeRoute,
+  ToolsChordDictionaryRoute: ToolsChordDictionaryRoute,
   ToolsCircleOfFifthsRoute: ToolsCircleOfFifthsRoute,
   ToolsMetronomeRoute: ToolsMetronomeRoute,
   ToolsRhythmTrainingRoute: ToolsRhythmTrainingRoute,
