@@ -31,6 +31,7 @@ import {
   Award,
   Gamepad2,
   Ear,
+  Music2,
 } from "lucide-react";
 
 import { GeniusMode } from "@/components/tools/genius-mode";
@@ -201,7 +202,81 @@ function PulseBar({ active, beat }: { active: boolean; beat: number }) {
   );
 }
 
-// ── Difficulty badge ─────────────────────────────────────────────────────────
+// ── Musicca Lessons (Clone) ──────────────────────────────────────────────────
+export const MUSICCA_LESSONS = [
+  {
+    id: "m1",
+    step: 1,
+    emoji: "1",
+    title: "Introdução.",
+    subtitle: "",
+    bpm: 60,
+    beats: 4,
+    pattern: [1, 1, 1, 1], // Semínimas
+    instruction: "Siga o pulso básico marcando as semínimas (1 tempo).",
+    taskLabel: "Toque em todos os tempos.",
+    tip: "Cada batida da bolha vale 1 tempo.",
+    tolerance: 300,
+  },
+  {
+    id: "m2",
+    step: 2,
+    emoji: "2",
+    title: "Semibreves e mínimas.",
+    subtitle: "",
+    bpm: 60,
+    beats: 8,
+    pattern: [1, 0, 0, 0, 1, 0, 1, 0], // Semibreve (4), Mínima (2), Mínima (2)
+    instruction: "Semibreves (4 tempos) e mínimas (2 tempos).",
+    taskLabel: "Atenção: bata e segure o tempo na mente.",
+    tip: "Não bata nos tempos vazios (0). Deixe o som soar.",
+    tolerance: 300,
+  },
+  {
+    id: "m3",
+    step: 3,
+    emoji: "3",
+    title: "Mínimas e semínimas. Sem pausas.",
+    subtitle: "",
+    bpm: 60,
+    beats: 8,
+    pattern: [1, 0, 1, 1, 1, 0, 1, 1], // Mínima, Semínima, Semínima
+    instruction: "Mistura de mínimas (2 tempos) e semínimas (1 tempo).",
+    taskLabel: "Alterne entre notas longas e curtas.",
+    tip: "Mantenha o pulso constante.",
+    tolerance: 300,
+  },
+  {
+    id: "m4",
+    step: 4,
+    emoji: "4",
+    title: "Mínimas e semínimas.",
+    subtitle: "",
+    bpm: 60,
+    beats: 8,
+    pattern: [1, 0, 0, 1, 1, 0, 0, 1], // Mínima (2), Pausa (1), Semínima (1)
+    instruction: "Inclui pausas. O silêncio também faz parte da música.",
+    taskLabel: "Não bata durante o silêncio (pausas).",
+    tip: "Respeite o vazio.",
+    tolerance: 300,
+  },
+  {
+    id: "m5",
+    step: 5,
+    emoji: "5",
+    title: "Semibreves, mínimas, e semínimas.",
+    subtitle: "",
+    bpm: 60,
+    beats: 16,
+    pattern: [1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1],
+    instruction: "O desafio final misturando todas as figuras rítmicas.",
+    taskLabel: "Atenção máxima em todas as durações.",
+    tip: "Cuidado com as transições.",
+    tolerance: 300,
+  }
+];
+
+// ── Default Exercise Presets ─────────────────────────────────────────────────────────
 function DiffBadge({ diff }: { diff: string }) {
   const map: Record<string, string> = {
     Fácil: "bg-green-500/10 text-green-400 border-green-500/20",
@@ -250,7 +325,7 @@ function RhythmTrainingPage() {
   const [tenant, setTenant] = useState<any>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats" | "genius">("beginner");
+  const [activeTab, setActiveTab] = useState<"beginner" | "exercises" | "challenge" | "history" | "stats" | "genius" | "perception" | "musicca">("beginner");
 
   // ── Beginner mode state ───────────────────────────────────────────────────
   const [beginnerLesson, setBeginnerLesson] = useState<typeof BEGINNER_LESSONS[0] | null>(null);
@@ -670,7 +745,6 @@ function RhythmTrainingPage() {
     setCurrentBeatIndex(-1);
   };
 
-  // ── Calculate results ──────────────────────────────────────────────────────
   const calculateResults = () => {
     if (!activeExercise) return;
     setGameState("finished");
@@ -814,6 +888,7 @@ function RhythmTrainingPage() {
             { id: "beginner", label: "🔰 Iniciante", icon: HelpCircle },
             { id: "exercises", label: "Exercícios", icon: Music },
             { id: "perception", label: "Percepção", icon: Ear },
+            { id: "musicca", label: "Ritmos", icon: Music2 },
             { id: "genius", label: "Genius 3D", icon: Gamepad2 },
             { id: "challenge", label: "Desafio", icon: Zap },
             { id: "history", label: "Histórico", icon: Clock },
@@ -838,13 +913,10 @@ function RhythmTrainingPage() {
         </div>
 
         {/* ── BEGINNER TAB ──────────────────────────────────────────────────── */}
-        {activeTab === "beginner" && (
+        {activeTab === "beginner" && !beginnerLesson && (
           <div className="animate-slide-up max-w-3xl mx-auto">
-
-            {/* Lesson list OR lesson player */}
-            {!beginnerLesson ? (
-              <>
-                <div className="text-center mb-8">
+            <>
+              <div className="text-center mb-8">
                   <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/20 px-4 py-2 rounded-full text-green-400 text-sm font-semibold mb-4">
                     <HelpCircle className="w-4 h-4" /> Para quem nunca estudou ritmo
                   </div>
@@ -911,10 +983,56 @@ function RhythmTrainingPage() {
                   </div>
                 )}
               </>
-            ) : (
-              /* ── LESSON PLAYER ─────────────────────────────────────── */
-              <div>
-                {/* Lesson header */}
+          </div>
+        )}
+
+        {/* ── MUSICCA TAB ──────────────────────────────────────────────────── */}
+        {activeTab === "musicca" && !beginnerLesson && (
+          <div className="animate-slide-up max-w-4xl mx-auto">
+            <div className="bg-white rounded shadow-sm overflow-hidden text-zinc-800 p-8 pb-12">
+              <div className="text-sm text-zinc-500 mb-6 flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-zinc-600">Ritmos</span>
+                <span>→</span>
+                <span>Semibreves, mínimas e semínimas</span>
+                <span>→</span>
+                <span className="font-semibold text-zinc-800">Imitação</span>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {MUSICCA_LESSONS.map((lesson) => (
+                  <div key={lesson.id} className="border border-zinc-200 rounded p-6 flex flex-col min-h-[200px] shadow-[0_2px_4px_rgba(0,0,0,0.02)]">
+                    <div className="font-bold text-xl mb-3">{lesson.step}</div>
+                    <div className="text-zinc-700 font-medium mb-auto leading-tight">{lesson.title}</div>
+                    <button 
+                      onClick={() => {
+                        setBeginnerLesson(lesson as any);
+                        setBeginnerPhase("intro");
+                        setBeginnerTaps([]);
+                        setBeginnerBeat(-1);
+                        setBeginnerPulse(false);
+                        setBeginnerFeedback("");
+                        setBeginnerScore(0);
+                      }}
+                      className={`mt-6 py-2 px-6 rounded text-center w-full max-w-[160px] mx-auto font-medium transition-colors ${
+                        lesson.step === 1 
+                          ? "bg-[#7CB342] hover:bg-[#689F38] text-white border-transparent" 
+                          : "bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 border-solid"
+                      }`}
+                    >
+                      Começar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── LESSON PLAYER (Shared) ─────────────────────────────────────── */
+        (activeTab === "beginner" || activeTab === "musicca") && beginnerLesson && (
+          <div className="animate-slide-up max-w-3xl mx-auto">
+            <div>
+              {/* Lesson header */}
                 <div className="flex items-center gap-3 mb-6">
                   <button onClick={() => { setBeginnerLesson(null); if (beginnerTimerRef.current) clearInterval(beginnerTimerRef.current); }}
                     className="text-zinc-400 hover:text-white transition-colors">
@@ -1070,10 +1188,10 @@ function RhythmTrainingPage() {
                     </div>
                   );
                 })()}
+                {/* END INTRO */}
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          )}
 
         {/* ── EXERCISES TAB ─────────────────────────────────────────────────── */}
         {activeTab === "exercises" && (

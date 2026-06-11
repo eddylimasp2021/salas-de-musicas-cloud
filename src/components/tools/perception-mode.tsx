@@ -39,7 +39,7 @@ export function PerceptionMode() {
 
   const handleTap = useCallback((e?: React.MouseEvent | TouchEvent | KeyboardEvent) => {
     // If we click the input or button, don't tap
-    if (e && e.target && (e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "BUTTON") {
+    if (e && e.target && (((e.target as HTMLElement).tagName === "INPUT") || ((e.target as HTMLElement).tagName === "BUTTON"))) {
       return;
     }
 
