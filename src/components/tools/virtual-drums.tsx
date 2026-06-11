@@ -86,47 +86,42 @@ export function VirtualDrums({ title, description }: VirtualDrumsProps) {
             {/* Crash Cymbal */}
             <div 
               onClick={() => playPad('crash')}
-              className={`absolute top-[18%] left-[10%] w-[25%] h-[15%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'crash' ? 'bg-white/30' : 'hover:bg-white/10'}`}
-              style={{ transform: 'rotate(-10deg)' }}
+              className={`absolute top-[12%] left-[10%] w-[26%] h-[22%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'crash' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
             {/* Hi-Hat */}
             <div 
               onClick={() => playPad('hihat')}
-              className={`absolute top-[35%] left-[5%] w-[18%] h-[12%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'hihat' ? 'bg-white/30' : 'hover:bg-white/10'}`}
-              style={{ transform: 'rotate(-5deg)' }}
+              className={`absolute top-[38%] left-[4%] w-[22%] h-[18%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'hihat' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
             {/* Snare */}
             <div 
               onClick={() => playPad('snare-drum')}
-              className={`absolute top-[48%] left-[22%] w-[18%] h-[18%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'snare-drum' ? 'bg-white/30' : 'hover:bg-white/10'}`}
-              style={{ transform: 'rotate(-5deg)' }}
+              className={`absolute top-[48%] left-[23%] w-[20%] h-[22%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'snare-drum' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
             {/* Tom 1 */}
             <div 
               onClick={() => playPad('tom1')}
-              className={`absolute top-[35%] left-[34%] w-[14%] h-[16%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'tom1' ? 'bg-white/30' : 'hover:bg-white/10'}`}
+              className={`absolute top-[28%] left-[32%] w-[16%] h-[20%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'tom1' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
             {/* Tom 2 */}
             <div 
               onClick={() => playPad('tom2')}
-              className={`absolute top-[35%] right-[34%] w-[14%] h-[16%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'tom2' ? 'bg-white/30' : 'hover:bg-white/10'}`}
+              className={`absolute top-[28%] right-[32%] w-[16%] h-[20%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'tom2' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
             {/* Floor Tom */}
             <div 
               onClick={() => playPad('floor-tom')}
-              className={`absolute top-[50%] right-[18%] w-[20%] h-[25%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'floor-tom' ? 'bg-white/30' : 'hover:bg-white/10'}`}
-              style={{ transform: 'rotate(5deg)' }}
+              className={`absolute top-[50%] right-[17%] w-[22%] h-[32%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'floor-tom' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
             {/* Ride Cymbal */}
             <div 
               onClick={() => playPad('ride')}
-              className={`absolute top-[20%] right-[8%] w-[25%] h-[15%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'ride' ? 'bg-white/30' : 'hover:bg-white/10'}`}
-              style={{ transform: 'rotate(10deg)' }}
+              className={`absolute top-[16%] right-[6%] w-[28%] h-[22%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'ride' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
             {/* Kick / Bass Drum */}
             <div 
               onClick={() => playPad('bass')}
-              className={`absolute bottom-[10%] left-[35%] w-[30%] h-[40%] rounded-[50%] cursor-pointer transition-opacity ${activePad === 'bass' ? 'bg-white/30' : 'hover:bg-white/10'}`}
+              className={`absolute bottom-[10%] left-[36%] w-[28%] h-[42%] rounded-[50%] cursor-pointer transition-colors duration-100 ${activePad === 'bass' ? 'bg-white/30' : 'hover:bg-white/10'}`}
             />
           </div>
         </div>
