@@ -1,0 +1,481 @@
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Settings, Circle, Edit2, Play, Square, X, Download } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+
+// --- Audio Synth Engine ---
+class PianoSynth {
+  audioCtx: AudioContext | null = null;
+  masterGain: GainNode | null = null;
+  activeOscillators: Map<number, { osc: OscillatorNode; gain: GainNode }> = new Map();
+  volume: number = 0.5;
+
+  init() {
+    if (!this.audioCtx) {
+      this.audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      this.masterGain = this.audioCtx.createGain();
+      this.masterGain.gain.value = this.volume;
+      this.masterGain.connect(this.audioCtx.destination);
+    }
+    if (this.audioCtx.state === 'suspended') {
+      this.audioCtx.resume();
+    }
+  }
+
+  setVolume(vol: number) {
+    this.volume = vol;
+    if (this.masterGain) {
+      this.masterGain.gain.value = vol;
+    }
+  }
+
+  playNote(midiNote: number) {
+    this.init();
+    if (!this.audioCtx || !this.masterGain) return;
+
+    if (this.activeOscillators.has(midiNote)) {
+      this.stopNote(midiNote);
+    }
+
+    const freq = 440 * Math.pow(2, (midiNote - 69) / 12);
+
+    const osc = this.audioCtx.createOscillator();
+    osc.type = 'triangle'; // triangle sounds a bit softer, closer to piano than square/saw
+    osc.frequency.setValueAtTime(freq, this.audioCtx.currentTime);
+
+    const gain = this.audioCtx.createGain();
+    gain.gain.setValueAtTime(0, this.audioCtx.currentTime);
+    // Attack
+    gain.gain.linearRampToValueAtTime(1, this.audioCtx.currentTime + 0.02);
+    // Decay
+    gain.gain.exponentialRampToValueAtTime(0.3, this.audioCtx.currentTime + 0.3);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start();
+    this.activeOscillators.set(midiNote, { osc, gain });
+  }
+
+  stopNote(midiNote: number) {
+    if (!this.audioCtx) return;
+    const active = this.activeOscillators.get(midiNote);
+    if (active) {
+      // Release
+      active.gain.gain.cancelScheduledValues(this.audioCtx.currentTime);
+      active.gain.gain.setValueAtTime(active.gain.gain.value, this.audioCtx.currentTime);
+      active.gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.1);
+      active.osc.stop(this.audioCtx.currentTime + 0.1);
+      this.activeOscillators.delete(midiNote);
+    }
+  }
+}
+
+const synth = new PianoSynth();
+
+// --- Key Mappings ---
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const NOTE_LABELS = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
+const NOTE_LABELS_FLAT = ['Dó', 'Réb', 'Ré', 'Mib', 'Mi', 'Fá', 'Solb', 'Sol', 'Láb', 'Lá', 'Sib', 'Si'];
+const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
+
+// Musicca mapping roughly:
+// White: Q W E R T Y U I O P [ ] \ a s d f
+// Black: 2 3   5 6 7   9 0   =   backspace
+// We'll define a straight array of shortcuts for 29 keys
+const SHORTCUTS = [
+  'q', '2', 'w', '3', 'e', 'r', '5', 't', '6', 'y', '7', 'u',
+  'i', '9', 'o', '0', 'p', '[', '=', ']', 'a', '\\', 's', 'z',
+  'x', 'd', 'c', 'f', 'v'
+];
+
+interface PianoKey {
+  id: number;
+  midi: number;
+  noteName: string;
+  labelSharp: string;
+  labelFlat: string;
+  isBlack: boolean;
+  shortcut: string;
+}
+
+function generateKeys(startOctave: number = 3, numKeys: number = 29): PianoKey[] {
+  const keys: PianoKey[] = [];
+  const startMidi = (startOctave + 1) * 12; // C3 is MIDI 48
+  for (let i = 0; i < numKeys; i++) {
+    const midi = startMidi + i;
+    const noteIdx = midi % 12;
+    keys.push({
+      id: i,
+      midi,
+      noteName: NOTE_NAMES[noteIdx],
+      labelSharp: NOTE_LABELS[noteIdx],
+      labelFlat: NOTE_LABELS_FLAT[noteIdx],
+      isBlack: IS_BLACK[noteIdx],
+      shortcut: SHORTCUTS[i] || '',
+    });
+  }
+  return keys;
+}
+
+export function VirtualPiano() {
+  const [octaveShift, setOctaveShift] = useState(0);
+  const [keys, setKeys] = useState<PianoKey[]>([]);
+  const [activeKeys, setActiveKeys] = useState<Set<number>>(new Set());
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [volume, setVolume] = useState(50);
+  
+  // Modes
+  const [isMarkMode, setIsMarkMode] = useState(false);
+  const [markedKeys, setMarkedKeys] = useState<Set<number>>(new Set());
+  
+  // Recording
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordedNotes, setRecordedNotes] = useState<{midi: number, time: number, type: 'on'|'off'}[]>([]);
+  const [recordStartTime, setRecordStartTime] = useState(0);
+  const [isPlayingRecord, setIsPlayingRecord] = useState(false);
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const [hasRecording, setHasRecording] = useState(false);
+
+  useEffect(() => {
+    setKeys(generateKeys(3 + octaveShift));
+  }, [octaveShift]);
+
+  useEffect(() => {
+    synth.setVolume(volume / 100);
+  }, [volume]);
+
+  // Handle Recording Timer
+  useEffect(() => {
+    let interval: any;
+    if (isRecording) {
+      interval = setInterval(() => {
+        setRecordingDuration(Math.floor((Date.now() - recordStartTime) / 1000));
+      }, 1000);
+    } else {
+      clearInterval(interval);
+    }
+    return () => clearInterval(interval);
+  }, [isRecording, recordStartTime]);
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.repeat) return;
+    const keyStr = e.key.toLowerCase();
+    const keyObj = keys.find(k => k.shortcut === keyStr);
+    if (keyObj) {
+      pressKey(keyObj.midi);
+    }
+  }, [keys, isMarkMode, isRecording, recordStartTime]);
+
+  const handleKeyUp = useCallback((e: KeyboardEvent) => {
+    const keyStr = e.key.toLowerCase();
+    const keyObj = keys.find(k => k.shortcut === keyStr);
+    if (keyObj) {
+      releaseKey(keyObj.midi);
+    }
+  }, [keys, isRecording, recordStartTime]);
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, [handleKeyDown, handleKeyUp]);
+
+  const pressKey = (midi: number) => {
+    if (isMarkMode) {
+      setMarkedKeys(prev => {
+        const next = new Set(prev);
+        if (next.has(midi)) next.delete(midi);
+        else next.add(midi);
+        return next;
+      });
+      return;
+    }
+
+    setActiveKeys(prev => new Set(prev).add(midi));
+    synth.playNote(midi);
+
+    if (isRecording) {
+      setRecordedNotes(prev => [...prev, { midi, time: Date.now() - recordStartTime, type: 'on' }]);
+    }
+  };
+
+  const releaseKey = (midi: number) => {
+    if (isMarkMode) return;
+    
+    setActiveKeys(prev => {
+      const next = new Set(prev);
+      next.delete(midi);
+      return next;
+    });
+    synth.stopNote(midi);
+
+    if (isRecording) {
+      setRecordedNotes(prev => [...prev, { midi, time: Date.now() - recordStartTime, type: 'off' }]);
+    }
+  };
+
+  const toggleRecording = () => {
+    if (isRecording) {
+      setIsRecording(false);
+      setHasRecording(true);
+    } else {
+      setIsRecording(true);
+      setRecordStartTime(Date.now());
+      setRecordedNotes([]);
+      setRecordingDuration(0);
+      setHasRecording(false);
+      setIsMarkMode(false);
+    }
+  };
+
+  const playRecording = () => {
+    if (recordedNotes.length === 0 || isPlayingRecord) return;
+    setIsPlayingRecord(true);
+    
+    recordedNotes.forEach(noteEvent => {
+      setTimeout(() => {
+        if (noteEvent.type === 'on') {
+          setActiveKeys(prev => new Set(prev).add(noteEvent.midi));
+          synth.playNote(noteEvent.midi);
+        } else {
+          setActiveKeys(prev => {
+            const next = new Set(prev);
+            next.delete(noteEvent.midi);
+            return next;
+          });
+          synth.stopNote(noteEvent.midi);
+        }
+      }, noteEvent.time);
+    });
+
+    const lastEventTime = recordedNotes[recordedNotes.length - 1]?.time || 0;
+    setTimeout(() => {
+      setIsPlayingRecord(false);
+    }, lastEventTime + 500);
+  };
+
+  const discardRecording = () => {
+    setHasRecording(false);
+    setRecordedNotes([]);
+    setRecordingDuration(0);
+  };
+
+  const playMarkedKeys = () => {
+    if (markedKeys.size === 0) return;
+    markedKeys.forEach(midi => {
+      setActiveKeys(prev => new Set(prev).add(midi));
+      synth.playNote(midi);
+      setTimeout(() => {
+        setActiveKeys(prev => {
+          const next = new Set(prev);
+          next.delete(midi);
+          return next;
+        });
+        synth.stopNote(midi);
+      }, 500); // play for half a second
+    });
+  };
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
+
+  return (
+    <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
+      
+      {/* TOOLBAR */}
+      <div className="flex flex-wrap items-center justify-center gap-3 mb-8 w-full">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300">
+              <Settings className="w-4 h-4 mr-2" />
+              Definições
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
+            <DialogHeader>
+              <DialogTitle>Definições do Piano</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
+              <div className="flex items-center justify-between">
+                <Label>Mostrar atalhos do teclado</Label>
+                <Switch checked={showShortcuts} onCheckedChange={setShowShortcuts} />
+              </div>
+              <div className="space-y-2">
+                <Label>Volume ({volume}%)</Label>
+                <Slider value={[volume]} onValueChange={v => setVolume(v[0])} max={100} step={1} />
+              </div>
+              <div className="space-y-2">
+                <Label>Oitava ({octaveShift > 0 ? `+${octaveShift}` : octaveShift})</Label>
+                <Slider value={[octaveShift]} onValueChange={v => setOctaveShift(v[0])} min={-2} max={2} step={1} />
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {hasRecording ? (
+          <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/20 rounded-md px-3 py-1.5">
+            <span className="text-sm font-medium text-green-400 mr-2">{formatTime(recordingDuration)}</span>
+            <Button size="sm" variant="ghost" className="h-8 px-2 text-green-400 hover:text-green-300 hover:bg-green-500/20" onClick={playRecording} disabled={isPlayingRecord}>
+              <Play className="w-4 h-4 mr-1" /> Ouvir
+            </Button>
+            <Button size="sm" variant="ghost" className="h-8 px-2 text-zinc-400 hover:text-white hover:bg-white/10" onClick={discardRecording} disabled={isPlayingRecord}>
+              <X className="w-4 h-4 mr-1" /> Descartar
+            </Button>
+          </div>
+        ) : (
+          <Button 
+            variant={isRecording ? "destructive" : "outline"} 
+            className={!isRecording ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300" : ""}
+            onClick={toggleRecording}
+          >
+            {isRecording ? <Square className="w-4 h-4 mr-2" /> : <Circle fill="currentColor" className="text-red-500 w-4 h-4 mr-2" />}
+            {isRecording ? `Parar Gravação (${formatTime(recordingDuration)})` : "Gravar"}
+          </Button>
+        )}
+
+        <Button 
+          variant={isMarkMode ? "default" : "outline"} 
+          className={!isMarkMode ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300" : "bg-violet-600 hover:bg-violet-700 text-white"}
+          onClick={() => { setIsMarkMode(!isMarkMode); setHasRecording(false); setIsRecording(false); }}
+        >
+          <Edit2 className="w-4 h-4 mr-2" />
+          Marcar
+        </Button>
+
+        {isMarkMode && markedKeys.size > 0 && (
+          <Button variant="default" className="bg-green-600 hover:bg-green-700 text-white" onClick={playMarkedKeys}>
+            <Play className="w-4 h-4 mr-2" />
+            Tocar
+          </Button>
+        )}
+      </div>
+
+      {/* PIANO KEYBOARD */}
+      <div className="relative flex select-none mb-12 shadow-2xl rounded-xl p-2 bg-zinc-800 border border-zinc-700 overflow-x-auto max-w-full">
+        {keys.filter(k => !k.isBlack).map((whiteKey, idx) => {
+          const isActive = activeKeys.has(whiteKey.midi);
+          const isMarked = markedKeys.has(whiteKey.midi);
+          return (
+            <div
+              key={whiteKey.midi}
+              onMouseDown={() => pressKey(whiteKey.midi)}
+              onMouseUp={() => releaseKey(whiteKey.midi)}
+              onMouseLeave={() => releaseKey(whiteKey.midi)}
+              onTouchStart={(e) => { e.preventDefault(); pressKey(whiteKey.midi); }}
+              onTouchEnd={(e) => { e.preventDefault(); releaseKey(whiteKey.midi); }}
+              className={`
+                relative w-12 sm:w-16 h-48 sm:h-64 border-x border-b border-zinc-300 rounded-b-md
+                flex flex-col justify-end pb-3 items-center cursor-pointer transition-colors
+                ${isActive ? 'bg-zinc-200' : isMarked ? 'bg-violet-200' : 'bg-white hover:bg-zinc-50'}
+              `}
+              style={{
+                boxShadow: isActive ? 'inset 0 0 10px rgba(0,0,0,0.2)' : 'inset 0 -3px 5px rgba(0,0,0,0.1)'
+              }}
+            >
+              <span className="text-[10px] sm:text-xs font-semibold text-zinc-500 uppercase">
+                {showShortcuts ? whiteKey.shortcut : whiteKey.labelSharp}
+              </span>
+            </div>
+          );
+        })}
+
+        {/* Black keys container overlay */}
+        <div className="absolute top-2 left-2 right-2 flex pointer-events-none">
+          {keys.map((key, i) => {
+            if (!key.isBlack) {
+              // We need a spacer for white keys, except we only space where black keys would be.
+              // Actually, black keys are positioned relative to the white keys.
+              // It's easier to absolute position black keys.
+              return null;
+            }
+            
+            // Calculate absolute position based on how many white keys came before it
+            const whiteKeysBefore = keys.slice(0, i).filter(k => !k.isBlack).length;
+            
+            const isActive = activeKeys.has(key.midi);
+            const isMarked = markedKeys.has(key.midi);
+
+            return (
+              <div
+                key={key.midi}
+                className="pointer-events-auto absolute z-10"
+                style={{
+                  // The offset is: whiteKeysBefore * whiteKeyWidth - (blackKeyWidth / 2)
+                  // using % for fluid width
+                  left: `calc(${whiteKeysBefore} * (100% / 17) - (100% / 17 / 3))`,
+                  width: `calc(100% / 17 / 1.5)`
+                }}
+              >
+                <div
+                  onMouseDown={() => pressKey(key.midi)}
+                  onMouseUp={() => releaseKey(key.midi)}
+                  onMouseLeave={() => releaseKey(key.midi)}
+                  onTouchStart={(e) => { e.preventDefault(); pressKey(key.midi); }}
+                  onTouchEnd={(e) => { e.preventDefault(); releaseKey(key.midi); }}
+                  className={`
+                    w-full h-28 sm:h-40 rounded-b-md flex flex-col justify-end pb-3 items-center cursor-pointer transition-colors
+                    ${isActive ? 'bg-zinc-700' : isMarked ? 'bg-violet-800' : 'bg-zinc-900 hover:bg-zinc-800'}
+                  `}
+                  style={{
+                    boxShadow: isActive ? 'inset 0 0 10px rgba(0,0,0,0.8)' : '2px 2px 5px rgba(0,0,0,0.3), inset 0 -3px 5px rgba(255,255,255,0.1)'
+                  }}
+                >
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="text-[9px] sm:text-[10px] font-semibold text-zinc-300 uppercase leading-none">
+                      {showShortcuts ? key.shortcut : key.labelSharp}
+                    </span>
+                    {!showShortcuts && (
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-zinc-400 uppercase leading-none">
+                        {key.labelFlat}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* INSTRUCTIONS TEXT */}
+      <div className="w-full text-left space-y-6 text-zinc-300 px-4">
+        <div>
+          <h2 className="text-xl font-bold text-white mb-3">Tocar piano online</h2>
+          <p className="text-sm leading-relaxed">
+            Usa o teclado do teu computador ou clica nas teclas do piano para o tocares. A fila superior de teclas do teclado corresponde às teclas brancas, e a fila de algarismos corresponde às teclas pretas. Podes tocar múltiplas notas simultaneamente.
+          </p>
+          <br/>
+          <p className="text-sm leading-relaxed">
+            Clica em "Definições" para personalizares o piano. Uma janela pop-up vai aparecer, onde vais poder escolher mostrar os atalhos do teclado em vez dos nomes das notas, ajustar o volume, e mudar a oitava se quiseres tocar notas mais agudas ou mais graves.
+          </p>
+          <br/>
+          <p className="text-sm leading-relaxed">
+            Clica no botão "Gravar" para gravares o que estás a tocar. Podes gravar até um máximo de 5 minutos. Clica no botão outra vez para parares a gravação. Podes usar o mesmo botão para reproduzires a gravação novamente, descarregá-la, ou começares uma nova.
+          </p>
+          <br/>
+          <p className="text-sm leading-relaxed">
+            Clica no botão "Marcar" para marcares notas no piano. Toca as notas marcadas clicando em "Tocar" (visível apenas após as notas terem sido marcadas) ou na barra de espaços. Podes salvar ou partilhar as tuas marcações copiando o endereço web na janela do teu navegador.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-xl font-bold text-white mb-3">Exercícios de piano online grátis</h2>
+          <p className="text-sm leading-relaxed">
+            Experimenta os nossos <a href="#" className="text-violet-400 hover:underline">exercícios de piano grátis</a> e aprende a tocar notas, intervalos, acordes e escalas no piano. Irás também encontrar vários outros exercícios musicais que irão expandir o teu conhecimento musical e ajudar-te a tocar piano melhor.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  );
+}

@@ -1,5 +1,7 @@
+import React, { useState } from "react";
 import { toast } from "sonner";
-import { Music, AlertCircle } from "lucide-react";
+import { Music, AlertCircle, ArrowLeft } from "lucide-react";
+import { VirtualPiano } from "./virtual-piano";
 
 const instruments = [
   {
@@ -72,11 +74,17 @@ const categories = [
 ];
 
 export function VirtualInstruments() {
+  const [activeInstrument, setActiveInstrument] = useState<string | null>(null);
+
   const handleInstrumentClick = (instrumentName: string) => {
-    toast(`O instrumento ${instrumentName} está em desenvolvimento!`, {
-      icon: <AlertCircle className="h-5 w-5 text-amber-500" />,
-      description: "Em breve você poderá tocá-lo diretamente aqui."
-    });
+    if (instrumentName === "Piano") {
+      setActiveInstrument("Piano");
+    } else {
+      toast(`O instrumento ${instrumentName} está em desenvolvimento!`, {
+        icon: <AlertCircle className="h-5 w-5 text-amber-500" />,
+        description: "Em breve você poderá tocá-lo diretamente aqui."
+      });
+    }
   };
 
   return (
@@ -114,36 +122,54 @@ export function VirtualInstruments() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-4xl">
-        <h1 className="text-3xl font-light text-gray-800 mb-6">
-          Instrumentos virtuais
-        </h1>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {instruments.map((instrument) => (
-            <div 
-              key={instrument.id}
-              className="bg-white flex flex-col cursor-pointer transition-transform hover:-translate-y-1 shadow-sm border border-gray-200 overflow-hidden group"
-              onClick={() => handleInstrumentClick(instrument.title)}
+      <main className="flex-1 max-w-5xl">
+        {activeInstrument === "Piano" ? (
+          <div className="bg-white p-6 shadow-sm border border-gray-200 min-h-screen">
+            <button 
+              onClick={() => setActiveInstrument(null)}
+              className="flex items-center text-sm text-gray-500 hover:text-gray-900 mb-6 transition-colors"
             >
-              <div className="p-6 flex-1">
-                <h2 className="text-xl font-semibold text-gray-800 mb-2 group-hover:text-[#78b350] transition-colors">
-                  {instrument.title}
-                </h2>
-                <p className="text-gray-600 text-sm leading-relaxed">
-                  {instrument.description}
-                </p>
-              </div>
-              <div className="h-48 overflow-hidden bg-gray-100">
-                <img 
-                  src={instrument.image} 
-                  alt={instrument.title} 
-                  className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-500"
-                />
-              </div>
+              <ArrowLeft className="w-4 h-4 mr-1" />
+              Voltar aos instrumentos
+            </button>
+            <h1 className="text-3xl font-light text-gray-800 mb-10 border-b pb-4">
+              Piano virtual
+            </h1>
+            <VirtualPiano />
+          </div>
+        ) : (
+          <>
+            <h1 className="text-3xl font-light text-gray-800 mb-6">
+              Instrumentos virtuais
+            </h1>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {instruments.map((instrument) => (
+                <div 
+                  key={instrument.id}
+                  className="bg-white flex flex-col cursor-pointer transition-transform hover:-translate-y-1 shadow-sm border border-gray-200 overflow-hidden group"
+                  onClick={() => handleInstrumentClick(instrument.title)}
+                >
+                  <div className="p-6 flex-1">
+                    <h2 className="text-xl font-semibold text-gray-800 mb-2 group-hover:text-[#78b350] transition-colors">
+                      {instrument.title}
+                    </h2>
+                    <p className="text-gray-600 text-sm leading-relaxed">
+                      {instrument.description}
+                    </p>
+                  </div>
+                  <div className="h-48 overflow-hidden bg-gray-100">
+                    <img 
+                      src={instrument.image} 
+                      alt={instrument.title} 
+                      className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-500"
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </>
+        )}
       </main>
     </div>
   );
