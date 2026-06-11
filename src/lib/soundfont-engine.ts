@@ -6,11 +6,28 @@ export class SoundfontEngine {
   volume: number = 0.5;
   instrumentName: string = '';
 
-  // Maps of available notes in the tonejs-instruments library for each type
-  availableNotes: Record<string, string[]> = {
-    'guitar-acoustic': ['F4', 'F3', 'F2', 'E4', 'E3', 'E2', 'D5', 'D4', 'D3', 'D2', 'C5', 'C4', 'C3', 'B4', 'B3', 'B2', 'A4', 'A3', 'A2', 'G4', 'G3', 'G2'],
-    'guitar-nylon': ['Fs4', 'Fs3', 'Fs2', 'E4', 'E3', 'E2', 'Ds4', 'Ds3', 'D5', 'D4', 'D3', 'D2', 'Cs5', 'Cs4', 'Cs3', 'C5', 'C4', 'C3', 'B4', 'B3', 'B2', 'A4', 'A3', 'A2', 'Gs4', 'Gs3', 'Gs2', 'G4', 'G3', 'G2'],
-    'bass-electric': ['As2', 'As1', 'As0', 'A2', 'A1', 'A0', 'Gs2', 'Gs1', 'Gs0', 'G2', 'G1', 'G0', 'Fs2', 'Fs1', 'Fs0', 'F2', 'F1', 'F0', 'E2', 'E1', 'E0', 'Ds2', 'Ds1', 'Ds0', 'D2', 'D1', 'D0', 'Cs2', 'Cs1', 'Cs0', 'C2', 'C1', 'C0', 'B2', 'B1', 'B0'],
+  // Maps of available notes in the local samples
+  availableNotes: Record<string, Record<string, number[]>> = {
+    'guitar-acoustic': {
+      'f': [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+      'h': [0, 1, 2, 3, 4, 5, 9],
+      'g': [0, 1, 2, 3, 4],
+      'd': [0, 1, 2, 3, 4, 5],
+      'a': [0, 1, 2, 3, 4, 5],
+      'e': [0, 1, 2, 3, 4, 5]
+    },
+    'bass-electric': {
+      'g': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+      'd': [0, 1, 2, 3, 4, 5],
+      'a': [0, 1, 2, 3, 4, 5],
+      'e': [0, 1, 2, 3, 4, 5]
+    },
+    'guitar-nylon': { // Used for Ukulele
+      'a': [0, 1, 2, 3, 4, 5, 6, 7],
+      'e': [0, 1, 2, 3, 4, 5, 6, 7],
+      'c': [0, 1, 2, 3, 4, 5, 6, 7],
+      'g': [0, 1, 2, 3, 4, 5, 6, 7]
+    }
   };
 
   constructor(instrumentName: string) {
@@ -37,55 +54,61 @@ export class SoundfontEngine {
   }
 
   async loadSoundfont() {
-    // We don't need to preload everything, we will lazy-load the notes
+    // Lazy loaded on play
   }
 
-  getSampleBaseUrl() {
-    return `https://nbrosowsky.github.io/tonejs-instruments/samples/${this.instrumentName}/`;
+  getStringLetter(stringIdx: number): string {
+    if (this.instrumentName === 'guitar-acoustic') {
+      return ['f', 'h', 'g', 'd', 'a', 'e'][stringIdx] || 'e';
+    } else if (this.instrumentName === 'bass-electric') {
+      return ['g', 'd', 'a', 'e'][stringIdx] || 'e';
+    } else if (this.instrumentName === 'guitar-nylon') {
+      return ['a', 'e', 'c', 'g'][stringIdx] || 'a';
+    }
+    return 'e';
   }
 
-  async getBuffer(note: string) {
-    if (this.buffers.has(note)) return this.buffers.get(note);
+  getFolder() {
+    if (this.instrumentName === 'guitar-acoustic') return 'guitar';
+    if (this.instrumentName === 'bass-electric') return 'bass';
+    return 'ukulele'; // for guitar-nylon which is our uke
+  }
+
+  async getBuffer(folder: string, noteName: string) {
+    const url = `/samples/${folder}/${noteName}.mp3`;
+    if (this.buffers.has(url)) return this.buffers.get(url);
     if (!this.audioCtx) return null;
 
     try {
-      // replace s with sharp for filename, since tonejs-instruments uses 's' for sharps
-      const url = `${this.getSampleBaseUrl()}${note}.mp3`;
       const res = await fetch(url);
       const arrayBuffer = await res.arrayBuffer();
       const audioBuffer = await this.audioCtx.decodeAudioData(arrayBuffer);
-      this.buffers.set(note, audioBuffer);
+      this.buffers.set(url, audioBuffer);
       return audioBuffer;
     } catch (e) {
-      console.error('Failed to decode buffer for', note, e);
+      console.error('Failed to decode buffer for', url, e);
       return null;
     }
   }
 
-  noteNameToMidi(noteName: string) {
-    const notes: Record<string, number> = { 'C':0, 'Cs':1, 'D':2, 'Ds':3, 'E':4, 'F':5, 'Fs':6, 'G':7, 'Gs':8, 'A':9, 'As':10, 'B':11 };
-    const note = noteName.match(/^[A-G]s?/)?.[0];
-    const octave = parseInt(noteName.replace(/^[A-G]s?/, ''));
-    if (!note || isNaN(octave)) return 60;
-    return (octave + 1) * 12 + notes[note];
-  }
-
-  findBestSample(midiNote: number) {
-    const notes = this.availableNotes[this.instrumentName] || this.availableNotes['guitar-acoustic'];
-    let bestNote = notes[0];
-    let bestMidi = this.noteNameToMidi(bestNote);
-    let minDiff = Math.abs(midiNote - bestMidi);
-
-    for (const note of notes) {
-      const midi = this.noteNameToMidi(note);
-      const diff = Math.abs(midiNote - midi);
+  findBestSample(stringIdx: number, requestedFret: number) {
+    const letter = this.getStringLetter(stringIdx);
+    const available = this.availableNotes[this.instrumentName]?.[letter] || [0];
+    
+    // find closest fret
+    let closestFret = available[0];
+    let minDiff = Math.abs(requestedFret - closestFret);
+    
+    for (const fret of available) {
+      const diff = Math.abs(requestedFret - fret);
       if (diff < minDiff) {
         minDiff = diff;
-        bestNote = note;
-        bestMidi = midi;
+        closestFret = fret;
       }
     }
-    return { note: bestNote, offset: midiNote - bestMidi };
+    
+    const offset = requestedFret - closestFret;
+    return { noteName: `${letter}${closestFret}`, offset };
   }
 
   async playNote(midiNote: number, id: string = midiNote.toString()) {
@@ -96,8 +119,15 @@ export class SoundfontEngine {
       this.stopNote(id, 0.1); 
     }
 
-    const { note: targetNote, offset } = this.findBestSample(midiNote);
-    const buffer = await this.getBuffer(targetNote);
+    // id format is "stringIdx-fretIdx"
+    const [strIdxStr, fretIdxStr] = id.split('-');
+    const stringIdx = parseInt(strIdxStr);
+    const fretIdx = parseInt(fretIdxStr);
+
+    if (isNaN(stringIdx) || isNaN(fretIdx)) return;
+
+    const { noteName, offset } = this.findBestSample(stringIdx, fretIdx);
+    const buffer = await this.getBuffer(this.getFolder(), noteName);
     if (!buffer) return;
 
     if (this.activeSources.has(id) && this.activeSources.get(id)?.source.buffer) {

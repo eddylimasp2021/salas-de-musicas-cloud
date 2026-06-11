@@ -152,15 +152,39 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
       
       {/* TOOLBAR */}
-      <div className="flex flex-wrap items-center justify-center gap-3 mb-8 w-full">
+      <div className="flex flex-wrap items-center justify-center gap-3 mb-8 w-full bg-zinc-100 p-2 rounded-md">
+        <Button 
+          variant={isMarkMode ? "default" : "outline"} 
+          className={!isMarkMode ? "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium" : "bg-blue-600 hover:bg-blue-700 text-white font-medium"}
+          onClick={() => setIsMarkMode(!isMarkMode)}
+        >
+          Marcar
+        </Button>
+        <Button 
+          variant={showNotes ? "default" : "outline"} 
+          className={!showNotes ? "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium" : "bg-blue-600 hover:bg-blue-700 text-white font-medium"}
+          onClick={() => setShowNotes(!showNotes)}
+        >
+          Mostrar
+        </Button>
+        <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium" onClick={playMarkedNotes}>
+          Tocar
+        </Button>
+        <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium">
+          Afinador
+        </Button>
+        <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium">
+          Guitarra
+        </Button>
+
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" className="bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300">
+            <Button variant="outline" className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium ml-auto">
               <Settings className="w-4 h-4 mr-2" />
               Definições
             </Button>
           </DialogTrigger>
-          <DialogContent className="bg-zinc-900 border-zinc-800 text-white">
+          <DialogContent className="bg-white border-zinc-200 text-zinc-900">
             <DialogHeader>
               <DialogTitle>Definições</DialogTitle>
             </DialogHeader>
@@ -176,90 +200,100 @@ export function VirtualStrings({ instrumentName, openStrings, fretsCount, title,
             </div>
           </DialogContent>
         </Dialog>
-
-        <Button 
-          variant={isMarkMode ? "default" : "outline"} 
-          className={!isMarkMode ? "bg-white/5 border-white/10 hover:bg-white/10 text-zinc-300" : "bg-violet-600 hover:bg-violet-700 text-white"}
-          onClick={() => setIsMarkMode(!isMarkMode)}
-        >
-          <Edit2 className="w-4 h-4 mr-2" />
-          Marcar
-        </Button>
-
-        {isMarkMode && markedNotes.size > 0 && (
-          <Button variant="default" className="bg-green-600 hover:bg-green-700 text-white" onClick={playMarkedNotes}>
-            <Play className="w-4 h-4 mr-2" />
-            Tocar
-          </Button>
-        )}
       </div>
 
       {/* FRETBOARD */}
       <div className="w-full overflow-x-auto pb-8">
-        <div className="min-w-[800px] bg-[#3e2723] rounded-sm p-1 shadow-2xl relative border-y-4 border-[#2d1b15]">
-          {openStrings.map((openMidi, sIdx) => (
-            <div key={sIdx} className="flex relative h-10 w-full group">
-              {/* The string line */}
-              <div 
-                className="absolute top-1/2 left-0 right-0 h-1 bg-zinc-300 shadow-sm pointer-events-none transform -translate-y-1/2 z-10"
-                style={{ opacity: 0.8, height: `${1 + (openStrings.length - sIdx) * 0.3}px` }} 
-              />
-              
-              {/* Frets */}
-              {Array.from({ length: fretsCount + 1 }).map((_, fIdx) => {
-                const noteId = `${sIdx}-${fIdx}`;
-                const isActive = activeNotes.has(noteId);
-                const isMarked = markedNotes.has(noteId);
-                const midi = openMidi + fIdx;
-                const label = getNoteLabel(midi);
+        <div className="min-w-[800px] relative flex shadow-md bg-[#e6e6e6]">
+          {/* Fret 0 / Wooden Nut */}
+          <div className="w-[50px] bg-[#d2a679] border-r-[6px] border-[#f5f5f5] flex flex-col justify-between py-1 relative z-20 rounded-l-md overflow-hidden" style={{ backgroundImage: 'linear-gradient(90deg, #e4ba8c, #c89d70)' }}>
+            {openStrings.map((openMidi, sIdx) => {
+              const label = getNoteLabel(openMidi);
+              return (
+                <div 
+                  key={`nut-${sIdx}`} 
+                  className="h-10 flex items-center justify-center text-white font-medium text-xs drop-shadow-md cursor-pointer hover:bg-black/10 transition-colors"
+                  onMouseDown={() => playFret(sIdx, 0)}
+                  onMouseUp={() => stopFret(sIdx, 0)}
+                  onMouseLeave={() => stopFret(sIdx, 0)}
+                >
+                  {label}
+                </div>
+              );
+            })}
+          </div>
 
-                return (
-                  <div 
-                    key={fIdx} 
-                    className={`
-                      relative flex-1 border-r border-[#1a100b] border-opacity-50
-                      flex items-center justify-center cursor-pointer
-                      ${fIdx === 0 ? 'bg-[#1a100b] max-w-[40px]' : 'hover:bg-white/10'}
-                    `}
-                    onMouseDown={() => playFret(sIdx, fIdx)}
-                    onMouseUp={() => stopFret(sIdx, fIdx)}
-                    onMouseLeave={() => stopFret(sIdx, fIdx)}
-                    onTouchStart={(e) => { e.preventDefault(); playFret(sIdx, fIdx); }}
-                    onTouchEnd={(e) => { e.preventDefault(); stopFret(sIdx, fIdx); }}
-                  >
-                    {/* Fret Markers (dots) - common on frets 3, 5, 7, 9, 12, 15, 17, 19, 21 */}
-                    {sIdx === Math.floor(openStrings.length / 2) && fIdx > 0 && [3, 5, 7, 9, 15, 17, 19, 21].includes(fIdx) && (
-                      <div className="absolute top-1/2 left-1/2 w-4 h-4 bg-white/20 rounded-full transform -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0" />
-                    )}
-                    {/* Double dots for 12 */}
-                    {sIdx === Math.floor(openStrings.length / 2) && fIdx === 12 && (
-                      <>
-                        <div className="absolute top-0 left-1/2 w-4 h-4 bg-white/20 rounded-full transform -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0" />
-                        <div className="absolute bottom-0 left-1/2 w-4 h-4 bg-white/20 rounded-full transform -translate-x-1/2 translate-y-1/2 pointer-events-none z-0" />
-                      </>
-                    )}
+          {/* Frets Container */}
+          <div className="flex-1 flex flex-col relative bg-[#f9f9f9]">
+            {openStrings.map((openMidi, sIdx) => (
+              <div key={`string-${sIdx}`} className="flex relative h-10 w-full group">
+                {/* The string line */}
+                <div 
+                  className="absolute top-1/2 left-0 right-0 bg-[#b0b0b0] shadow-sm pointer-events-none transform -translate-y-1/2 z-10"
+                  style={{ 
+                    height: `${2 + (openStrings.length - sIdx) * 0.4}px`, 
+                    boxShadow: '0 2px 2px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.8)',
+                    background: 'linear-gradient(to bottom, #d9d9d9 0%, #8c8c8c 50%, #d9d9d9 100%)' 
+                  }} 
+                />
+                
+                {/* Frets */}
+                {Array.from({ length: fretsCount }).map((_, fIndex) => {
+                  const fIdx = fIndex + 1; // Start from fret 1
+                  const noteId = `${sIdx}-${fIdx}`;
+                  const isActive = activeNotes.has(noteId);
+                  const isMarked = markedNotes.has(noteId);
+                  const midi = openMidi + fIdx;
+                  const label = getNoteLabel(midi);
 
-                    {/* Note indicator */}
-                    <div className={`
-                      z-20 w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-100 select-none
-                      ${isActive ? 'bg-zinc-200 text-black scale-110 shadow-lg' : 
-                        isMarked ? 'bg-violet-600 text-white shadow-md' : 
-                        showNotes ? 'bg-zinc-800/80 text-zinc-300' : 'opacity-0'}
-                    `}>
-                      {label}
+                  return (
+                    <div 
+                      key={`fret-${fIdx}`} 
+                      className={`
+                        relative flex-1 border-r-4 border-[#b0b0b0]
+                        flex items-center justify-center cursor-pointer
+                        hover:bg-black/5 transition-colors
+                      `}
+                      onMouseDown={() => playFret(sIdx, fIdx)}
+                      onMouseUp={() => stopFret(sIdx, fIdx)}
+                      onMouseLeave={() => stopFret(sIdx, fIdx)}
+                      onTouchStart={(e) => { e.preventDefault(); playFret(sIdx, fIdx); }}
+                      onTouchEnd={(e) => { e.preventDefault(); stopFret(sIdx, fIdx); }}
+                    >
+                      {/* Fret Markers (dots) */}
+                      {sIdx === Math.floor(openStrings.length / 2) && [3, 5, 7, 9, 15, 17, 19, 21].includes(fIdx) && (
+                        <div className="absolute top-1/2 left-1/2 w-4 h-4 bg-[#7a7a7a] rounded-full transform -translate-x-1/2 -translate-y-[150%] pointer-events-none z-0 shadow-inner" />
+                      )}
+                      {/* Double dots for 12 */}
+                      {sIdx === Math.floor(openStrings.length / 2) && fIdx === 12 && (
+                        <>
+                          <div className="absolute top-1/2 left-1/2 w-4 h-4 bg-[#7a7a7a] rounded-full transform -translate-x-1/2 -translate-y-[250%] pointer-events-none z-0 shadow-inner" />
+                          <div className="absolute top-1/2 left-1/2 w-4 h-4 bg-[#7a7a7a] rounded-full transform -translate-x-1/2 -translate-y-[50%] pointer-events-none z-0 shadow-inner" />
+                        </>
+                      )}
+
+                      {/* Note indicator */}
+                      <div className={`
+                        z-20 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-100 select-none
+                        ${isActive ? 'bg-[#78b350] text-white scale-110 shadow-md' : 
+                          isMarked ? 'bg-blue-600 text-white shadow-sm' : 
+                          showNotes ? 'bg-zinc-800 text-white shadow-sm' : 'opacity-0'}
+                      `}>
+                        {label}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* INSTRUCTIONS TEXT */}
-      <div className="w-full text-left space-y-6 text-zinc-300 px-4">
+      <div className="w-full text-left space-y-6 text-zinc-700 px-4 mt-8">
         <div>
-          <h2 className="text-xl font-bold text-white mb-3">{title}</h2>
+          <h2 className="text-xl font-bold text-zinc-900 mb-3">{title}</h2>
           {description}
         </div>
       </div>
