@@ -33,6 +33,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsTunerRouteImport } from './routes/tools/tuner'
 import { Route as ToolsSmartPlayerRouteImport } from './routes/tools/smart-player'
+import { Route as ToolsSightReadingRouteImport } from './routes/tools/sight-reading'
 import { Route as ToolsRhythmTrainingRouteImport } from './routes/tools/rhythm-training'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
 import { Route as ToolsEarTrainingRouteImport } from './routes/tools/ear-training'
@@ -162,6 +163,11 @@ const ToolsSmartPlayerRoute = ToolsSmartPlayerRouteImport.update({
   path: '/tools/smart-player',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsSightReadingRoute = ToolsSightReadingRouteImport.update({
+  id: '/tools/sight-reading',
+  path: '/tools/sight-reading',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsRhythmTrainingRoute = ToolsRhythmTrainingRouteImport.update({
   id: '/tools/rhythm-training',
   path: '/tools/rhythm-training',
@@ -234,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/tools/ear-training': typeof ToolsEarTrainingRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
+  '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
 }
@@ -268,6 +275,7 @@ export interface FileRoutesByTo {
   '/tools/ear-training': typeof ToolsEarTrainingRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
+  '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
 }
@@ -303,6 +311,7 @@ export interface FileRoutesById {
   '/tools/ear-training': typeof ToolsEarTrainingRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
+  '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
 }
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/tools/ear-training'
     | '/tools/metronome'
     | '/tools/rhythm-training'
+    | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
   fileRoutesByTo: FileRoutesByTo
@@ -373,6 +383,7 @@ export interface FileRouteTypes {
     | '/tools/ear-training'
     | '/tools/metronome'
     | '/tools/rhythm-training'
+    | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
   id:
@@ -407,6 +418,7 @@ export interface FileRouteTypes {
     | '/tools/ear-training'
     | '/tools/metronome'
     | '/tools/rhythm-training'
+    | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
   fileRoutesById: FileRoutesById
@@ -441,6 +453,7 @@ export interface RootRouteChildren {
   ToolsEarTrainingRoute: typeof ToolsEarTrainingRoute
   ToolsMetronomeRoute: typeof ToolsMetronomeRoute
   ToolsRhythmTrainingRoute: typeof ToolsRhythmTrainingRoute
+  ToolsSightReadingRoute: typeof ToolsSightReadingRoute
   ToolsSmartPlayerRoute: typeof ToolsSmartPlayerRoute
   ToolsTunerRoute: typeof ToolsTunerRoute
 }
@@ -615,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsSmartPlayerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/sight-reading': {
+      id: '/tools/sight-reading'
+      path: '/tools/sight-reading'
+      fullPath: '/tools/sight-reading'
+      preLoaderRoute: typeof ToolsSightReadingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/rhythm-training': {
       id: '/tools/rhythm-training'
       path: '/tools/rhythm-training'
@@ -714,6 +734,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsEarTrainingRoute: ToolsEarTrainingRoute,
   ToolsMetronomeRoute: ToolsMetronomeRoute,
   ToolsRhythmTrainingRoute: ToolsRhythmTrainingRoute,
+  ToolsSightReadingRoute: ToolsSightReadingRoute,
   ToolsSmartPlayerRoute: ToolsSmartPlayerRoute,
   ToolsTunerRoute: ToolsTunerRoute,
 }
