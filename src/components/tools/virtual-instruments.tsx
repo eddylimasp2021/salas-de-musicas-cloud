@@ -103,7 +103,7 @@ export function VirtualInstruments() {
         return (
           <VirtualStrings 
             title="Guitarra virtual"
-            instrumentName="acoustic_guitar_nylon"
+            instrumentName="guitar-acoustic"
             openStrings={[64, 59, 55, 50, 45, 40]} // E4, B3, G3, D3, A2, E2
             fretsCount={22}
             description={
@@ -123,7 +123,7 @@ export function VirtualInstruments() {
         return (
           <VirtualStrings 
             title="Baixo virtual"
-            instrumentName="electric_bass_finger"
+            instrumentName="bass-electric"
             openStrings={[43, 38, 33, 28]} // G2, D2, A1, E1
             fretsCount={22}
             description={
@@ -143,7 +143,7 @@ export function VirtualInstruments() {
         return (
           <VirtualStrings 
             title="Uquelele virtual"
-            instrumentName="acoustic_guitar_nylon" // Close enough to uke
+            instrumentName="guitar-nylon" // Close enough to uke
             openStrings={[69, 64, 60, 67]} // A4, E4, C4, G4
             fretsCount={15}
             description={

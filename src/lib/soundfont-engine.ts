@@ -4,9 +4,14 @@ export class SoundfontEngine {
   buffers: Map<string, AudioBuffer> = new Map();
   activeSources: Map<string, { source: AudioBufferSourceNode; gain: GainNode }> = new Map();
   volume: number = 0.5;
-  loading: boolean = false;
   instrumentName: string = '';
-  base64Cache: Map<string, string> = new Map();
+
+  // Maps of available notes in the tonejs-instruments library for each type
+  availableNotes: Record<string, string[]> = {
+    'guitar-acoustic': ['F4', 'F3', 'F2', 'E4', 'E3', 'E2', 'D5', 'D4', 'D3', 'D2', 'C5', 'C4', 'C3', 'B4', 'B3', 'B2', 'A4', 'A3', 'A2', 'G4', 'G3', 'G2'],
+    'guitar-nylon': ['Fs4', 'Fs3', 'Fs2', 'E4', 'E3', 'E2', 'Ds4', 'Ds3', 'D5', 'D4', 'D3', 'D2', 'Cs5', 'Cs4', 'Cs3', 'C5', 'C4', 'C3', 'B4', 'B3', 'B2', 'A4', 'A3', 'A2', 'Gs4', 'Gs3', 'Gs2', 'G4', 'G3', 'G2'],
+    'bass-electric': ['As2', 'As1', 'As0', 'A2', 'A1', 'A0', 'Gs2', 'Gs1', 'Gs0', 'G2', 'G1', 'G0', 'Fs2', 'Fs1', 'Fs0', 'F2', 'F1', 'F0', 'E2', 'E1', 'E0', 'Ds2', 'Ds1', 'Ds0', 'D2', 'D1', 'D0', 'Cs2', 'Cs1', 'Cs0', 'C2', 'C1', 'C0', 'B2', 'B1', 'B0'],
+  };
 
   constructor(instrumentName: string) {
     this.instrumentName = instrumentName;
@@ -32,50 +37,23 @@ export class SoundfontEngine {
   }
 
   async loadSoundfont() {
-    if (this.base64Cache.size > 0 || this.loading) return;
-    this.loading = true;
-    try {
-      const url = `https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/${this.instrumentName}-mp3.js`;
-      const res = await fetch(url);
-      const text = await res.text();
-      
-      const matches = [...text.matchAll(/"([A-Gb#]+\d)":\s*"([^"]+)"/g)];
-      for (const match of matches) {
-        let note = match[1];
-        // handle flats, gleitz uses 'b' (e.g. Bb3), replace with sharp if necessary or just keep it
-        this.base64Cache.set(note, match[2]);
-      }
-    } catch (e) {
-      console.error('Failed to load soundfont', e);
-    } finally {
-      this.loading = false;
-    }
+    // We don't need to preload everything, we will lazy-load the notes
+  }
+
+  getSampleBaseUrl() {
+    return `https://nbrosowsky.github.io/tonejs-instruments/samples/${this.instrumentName}/`;
   }
 
   async getBuffer(note: string) {
     if (this.buffers.has(note)) return this.buffers.get(note);
     if (!this.audioCtx) return null;
 
-    if (this.base64Cache.size === 0 && !this.loading) {
-      await this.loadSoundfont();
-    }
-    // wait if loading
-    while (this.loading) {
-      await new Promise(r => setTimeout(r, 100));
-    }
-
-    const base64URI = this.base64Cache.get(note);
-    if (!base64URI) return null;
-
     try {
-      const base64Data = base64URI.split(',')[1];
-      const binaryStr = window.atob(base64Data);
-      const len = binaryStr.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
-      }
-      const audioBuffer = await this.audioCtx.decodeAudioData(bytes.buffer);
+      // replace s with sharp for filename, since tonejs-instruments uses 's' for sharps
+      const url = `${this.getSampleBaseUrl()}${note}.mp3`;
+      const res = await fetch(url);
+      const arrayBuffer = await res.arrayBuffer();
+      const audioBuffer = await this.audioCtx.decodeAudioData(arrayBuffer);
       this.buffers.set(note, audioBuffer);
       return audioBuffer;
     } catch (e) {
@@ -84,12 +62,30 @@ export class SoundfontEngine {
     }
   }
 
-  // MIDI to note name helper
-  midiToNoteName(midi: number) {
-    const notes = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-    const octave = Math.floor(midi / 12) - 1;
-    const note = notes[midi % 12];
-    return `${note}${octave}`;
+  noteNameToMidi(noteName: string) {
+    const notes: Record<string, number> = { 'C':0, 'Cs':1, 'D':2, 'Ds':3, 'E':4, 'F':5, 'Fs':6, 'G':7, 'Gs':8, 'A':9, 'As':10, 'B':11 };
+    const note = noteName.match(/^[A-G]s?/)?.[0];
+    const octave = parseInt(noteName.replace(/^[A-G]s?/, ''));
+    if (!note || isNaN(octave)) return 60;
+    return (octave + 1) * 12 + notes[note];
+  }
+
+  findBestSample(midiNote: number) {
+    const notes = this.availableNotes[this.instrumentName] || this.availableNotes['guitar-acoustic'];
+    let bestNote = notes[0];
+    let bestMidi = this.noteNameToMidi(bestNote);
+    let minDiff = Math.abs(midiNote - bestMidi);
+
+    for (const note of notes) {
+      const midi = this.noteNameToMidi(note);
+      const diff = Math.abs(midiNote - midi);
+      if (diff < minDiff) {
+        minDiff = diff;
+        bestNote = note;
+        bestMidi = midi;
+      }
+    }
+    return { note: bestNote, offset: midiNote - bestMidi };
   }
 
   async playNote(midiNote: number, id: string = midiNote.toString()) {
@@ -97,37 +93,11 @@ export class SoundfontEngine {
     if (!this.audioCtx || !this.masterGain) return;
 
     if (this.activeSources.has(id)) {
-      this.stopNote(id, 0.1); // Quick fade out for same note
+      this.stopNote(id, 0.1); 
     }
 
-    const noteName = this.midiToNoteName(midiNote);
-    
-    // Nearest note logic if exact note not found (some soundfonts skip notes)
-    let targetNote = noteName;
-    let offset = 0;
-    
-    // Ensure cache is loaded
-    if (this.base64Cache.size === 0) {
-       await this.loadSoundfont();
-    }
-
-    if (!this.base64Cache.has(noteName)) {
-      // Find nearest
-      let minDist = 100;
-      let bestMidi = midiNote;
-      for (const key of this.base64Cache.keys()) {
-        const keyMidi = this.noteNameToMidi(key);
-        const dist = Math.abs(keyMidi - midiNote);
-        if (dist < minDist) {
-          minDist = dist;
-          bestMidi = keyMidi;
-          targetNote = key;
-        }
-      }
-      offset = midiNote - bestMidi;
-    }
-
-    let buffer = await this.getBuffer(targetNote);
+    const { note: targetNote, offset } = this.findBestSample(midiNote);
+    const buffer = await this.getBuffer(targetNote);
     if (!buffer) return;
 
     if (this.activeSources.has(id) && this.activeSources.get(id)?.source.buffer) {
@@ -148,14 +118,6 @@ export class SoundfontEngine {
 
     source.start();
     this.activeSources.set(id, { source, gain });
-  }
-
-  noteNameToMidi(noteName: string) {
-    const notes = { 'C':0, 'Db':1, 'C#':1, 'D':2, 'Eb':3, 'D#':3, 'E':4, 'F':5, 'Gb':6, 'F#':6, 'G':7, 'Ab':8, 'G#':8, 'A':9, 'Bb':10, 'A#':10, 'B':11 };
-    const note = noteName.match(/^[A-G][b#]?/)?.[0];
-    const octave = parseInt(noteName.replace(/^[A-G][b#]?/, ''));
-    if (!note || isNaN(octave)) return 60;
-    return (octave + 1) * 12 + notes[note as keyof typeof notes];
   }
 
   stopNote(id: string, fadeTime: number = 0.3) {
