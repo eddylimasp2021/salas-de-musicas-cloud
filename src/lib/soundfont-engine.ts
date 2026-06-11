@@ -39,6 +39,7 @@ export class SoundfontEngine {
     if (this.instrumentName === 'bass-electric') return 'bass-electric';
     if (this.instrumentName === 'drums') return 'drums';
     if (this.instrumentName === 'xylophone') return 'xylophone';
+    if (this.instrumentName === 'glockenspiel') return 'glockenspiel';
     return 'ukulele'; // for guitar-nylon which is our uke
   }
 

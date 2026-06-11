@@ -89,6 +89,17 @@ async function main() {
     }
   }
 
+  console.log('Downloading Glockenspiel...');
+  for (let midi = 72; midi <= 108; midi++) {
+    const note = midiToNoteName(midi);
+    const dest = path.join(__dirname, '../public/samples/glockenspiel', `${midi}.mp3`);
+    try {
+      await download(`https://gleitz.github.io/midi-js-soundfonts/FatBoy/glockenspiel-mp3/${note}.mp3`, dest);
+    } catch(e) {
+      console.error(e);
+    }
+  }
+
   console.log('Done!');
 }
 

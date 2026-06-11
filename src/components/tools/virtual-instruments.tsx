@@ -5,6 +5,7 @@ import { VirtualPiano } from "./virtual-piano";
 import { VirtualStrings } from "./virtual-strings";
 import { VirtualDrums } from "./virtual-drums";
 import { VirtualXylophone } from "./virtual-xylophone";
+import { VirtualGlockenspiel } from "./virtual-glockenspiel";
 import { VirtualDrumMachine } from "./virtual-drum-machine";
 
 const instruments = [
@@ -81,7 +82,7 @@ export function VirtualInstruments() {
   const [activeInstrument, setActiveInstrument] = useState<string | null>(null);
 
   const handleInstrumentClick = (instrumentName: string) => {
-    if (["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone", "Caixa de ritmos"].includes(instrumentName)) {
+    if (["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone", "Caixa de ritmos", "Jogo de sinos"].includes(instrumentName)) {
       setActiveInstrument(instrumentName);
     } else {
       toast(`O instrumento ${instrumentName} está em desenvolvimento!`, {
@@ -198,9 +199,20 @@ export function VirtualInstruments() {
             title="Xilofone virtual"
             description={
               <>
-                <p className="text-sm leading-relaxed">
-                  Toca o xilofone virtual usando o teu rato. As lâminas maiores produzem sons mais graves e as menores sons mais agudos.
-                </p>
+                <p className="mb-2">O xilofone é um instrumento de percussão musical que consiste em barras de madeira tocadas por baquetas.</p>
+                <p>Clique nas barras coloridas para tocar. As barras mais curtas produzem tons mais agudos, enquanto as barras mais longas produzem tons mais graves.</p>
+              </>
+            }
+          />
+        );
+      case "Jogo de sinos":
+        return (
+          <VirtualGlockenspiel 
+            title="Jogo de sinos virtual"
+            description={
+              <>
+                <p className="mb-2">O jogo de sinos (glockenspiel) é um instrumento de percussão semelhante ao xilofone, mas com placas de metal ao invés de madeira.</p>
+                <p>Seu som é mais brilhante e agudo. Clique nas placas metálicas para tocar.</p>
               </>
             }
           />
