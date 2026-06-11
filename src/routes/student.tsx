@@ -259,6 +259,7 @@ function StudentPage() {
                   { label: "Dicionário de Acordes", path: "/tools/chord-dictionary", icon: "🎸" },
                   { label: "Percepção Musical", path: "/tools/ear-training", icon: "👂" },
                   { label: "Leitura de Partitura", path: "/tools/sight-reading", icon: "🎼" },
+                  { label: "Mapeamento de Braço", path: "/tools/fretboard-trainer", icon: "🛹" },
                   { label: "Comunidade", path: "/community", icon: "💬" },
                 ].map(a => (
                   <Link key={a.label} to={a.path} search={{ school: tenant?.slug }}

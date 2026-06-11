@@ -36,6 +36,7 @@ import { Route as ToolsSmartPlayerRouteImport } from './routes/tools/smart-playe
 import { Route as ToolsSightReadingRouteImport } from './routes/tools/sight-reading'
 import { Route as ToolsRhythmTrainingRouteImport } from './routes/tools/rhythm-training'
 import { Route as ToolsMetronomeRouteImport } from './routes/tools/metronome'
+import { Route as ToolsFretboardTrainerRouteImport } from './routes/tools/fretboard-trainer'
 import { Route as ToolsEarTrainingRouteImport } from './routes/tools/ear-training'
 import { Route as ToolsCircleOfFifthsRouteImport } from './routes/tools/circle-of-fifths'
 import { Route as ToolsChordDictionaryRouteImport } from './routes/tools/chord-dictionary'
@@ -178,6 +179,11 @@ const ToolsMetronomeRoute = ToolsMetronomeRouteImport.update({
   path: '/tools/metronome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsFretboardTrainerRoute = ToolsFretboardTrainerRouteImport.update({
+  id: '/tools/fretboard-trainer',
+  path: '/tools/fretboard-trainer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsEarTrainingRoute = ToolsEarTrainingRouteImport.update({
   id: '/tools/ear-training',
   path: '/tools/ear-training',
@@ -238,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/ear-training': typeof ToolsEarTrainingRoute
+  '/tools/fretboard-trainer': typeof ToolsFretboardTrainerRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/sight-reading': typeof ToolsSightReadingRoute
@@ -273,6 +280,7 @@ export interface FileRoutesByTo {
   '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/ear-training': typeof ToolsEarTrainingRoute
+  '/tools/fretboard-trainer': typeof ToolsFretboardTrainerRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/sight-reading': typeof ToolsSightReadingRoute
@@ -309,6 +317,7 @@ export interface FileRoutesById {
   '/tools/chord-dictionary': typeof ToolsChordDictionaryRoute
   '/tools/circle-of-fifths': typeof ToolsCircleOfFifthsRoute
   '/tools/ear-training': typeof ToolsEarTrainingRoute
+  '/tools/fretboard-trainer': typeof ToolsFretboardTrainerRoute
   '/tools/metronome': typeof ToolsMetronomeRoute
   '/tools/rhythm-training': typeof ToolsRhythmTrainingRoute
   '/tools/sight-reading': typeof ToolsSightReadingRoute
@@ -346,6 +355,7 @@ export interface FileRouteTypes {
     | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
     | '/tools/ear-training'
+    | '/tools/fretboard-trainer'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/sight-reading'
@@ -381,6 +391,7 @@ export interface FileRouteTypes {
     | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
     | '/tools/ear-training'
+    | '/tools/fretboard-trainer'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/sight-reading'
@@ -416,6 +427,7 @@ export interface FileRouteTypes {
     | '/tools/chord-dictionary'
     | '/tools/circle-of-fifths'
     | '/tools/ear-training'
+    | '/tools/fretboard-trainer'
     | '/tools/metronome'
     | '/tools/rhythm-training'
     | '/tools/sight-reading'
@@ -451,6 +463,7 @@ export interface RootRouteChildren {
   ToolsChordDictionaryRoute: typeof ToolsChordDictionaryRoute
   ToolsCircleOfFifthsRoute: typeof ToolsCircleOfFifthsRoute
   ToolsEarTrainingRoute: typeof ToolsEarTrainingRoute
+  ToolsFretboardTrainerRoute: typeof ToolsFretboardTrainerRoute
   ToolsMetronomeRoute: typeof ToolsMetronomeRoute
   ToolsRhythmTrainingRoute: typeof ToolsRhythmTrainingRoute
   ToolsSightReadingRoute: typeof ToolsSightReadingRoute
@@ -649,6 +662,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsMetronomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/fretboard-trainer': {
+      id: '/tools/fretboard-trainer'
+      path: '/tools/fretboard-trainer'
+      fullPath: '/tools/fretboard-trainer'
+      preLoaderRoute: typeof ToolsFretboardTrainerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools/ear-training': {
       id: '/tools/ear-training'
       path: '/tools/ear-training'
@@ -732,6 +752,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsChordDictionaryRoute: ToolsChordDictionaryRoute,
   ToolsCircleOfFifthsRoute: ToolsCircleOfFifthsRoute,
   ToolsEarTrainingRoute: ToolsEarTrainingRoute,
+  ToolsFretboardTrainerRoute: ToolsFretboardTrainerRoute,
   ToolsMetronomeRoute: ToolsMetronomeRoute,
   ToolsRhythmTrainingRoute: ToolsRhythmTrainingRoute,
   ToolsSightReadingRoute: ToolsSightReadingRoute,
