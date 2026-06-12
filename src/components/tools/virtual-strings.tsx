@@ -116,12 +116,19 @@ export function VirtualStrings({
   };
 
   const playMarkedNotes = async () => {
-    if (!engine || markedNotes.size === 0) return;
+    if (!engine) return;
+    
+    let notesToPlay = Array.from(markedNotes);
+
+    if (notesToPlay.length === 0) {
+      // If nothing is marked, play the open strings (strum)
+      notesToPlay = openStrings.map((_, sIdx) => `${sIdx}-0`);
+    }
 
     // To strum, we usually play from lowest pitch string to highest.
     // In our openStrings array, index 0 is the highest pitch, and the last index is the lowest.
     // So we sort by string index descending.
-    const sortedNotes = Array.from(markedNotes).sort((a, b) => {
+    const sortedNotes = notesToPlay.sort((a, b) => {
       const strIdxA = Number(a.split("-")[0]);
       const strIdxB = Number(b.split("-")[0]);
       return strIdxB - strIdxA;
