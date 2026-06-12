@@ -22,6 +22,20 @@ const MUSICCA_DRUMS = [
 
 const NUM_STEPS = 16;
 const ALPHABET = "abcdefghijklmnop";
+import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const DRUM_PRESETS = [
+  { name: "Rock Básico", data: "90-n-44-a--5acegikmo6em7ai-" },
+  { name: "Disco", data: "120-n-44-a--5acegikmo6cgm7aegi-" },
+  { name: "Hip-Hop Clássico", data: "85-n-44-a--5acegikmo6en7a-i-" },
+  { name: "Reggae", data: "75-n-44-a--5acegikmo6e-m7c-k-" },
+];
 
 function decodeDrumData(dataString: string) {
   const parts = dataString.split("-");
@@ -272,13 +286,38 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
             max="240"
           />
 
-          <button className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700">
+          <button
+            onClick={() => toast("As definições completas (compasso, swing) estarão disponíveis em breve!")}
+            className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700"
+          >
             Definições
           </button>
 
-          <button className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700">
-            Batidas
-          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700">
+                Batidas
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48 bg-white">
+              {DRUM_PRESETS.map((preset, idx) => (
+                <DropdownMenuItem
+                  key={idx}
+                  className="cursor-pointer"
+                  onClick={() => {
+                    const decoded = decodeDrumData(preset.data);
+                    if (decoded) {
+                      setBpm(decoded.bpm);
+                      setGrid(decoded.grid);
+                      toast(`Batida carregada: ${preset.name}`);
+                    }
+                  }}
+                >
+                  {preset.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <button
             onClick={clearGrid}
