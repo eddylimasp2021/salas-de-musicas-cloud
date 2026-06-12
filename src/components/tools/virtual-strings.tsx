@@ -83,7 +83,19 @@ export function VirtualStrings({
     }
 
     if (engine) {
-      setActiveNotes((prev) => new Set(prev).add(noteId));
+      // Mute any other currently ringing note on the same string (Harp effect fix)
+      setActiveNotes((prev) => {
+        const next = new Set(prev);
+        for (const activeId of next) {
+          const [actStr] = activeId.split("-").map(Number);
+          if (actStr === stringIdx && activeId !== noteId) {
+            next.delete(activeId);
+            engine.stopNote(activeId, 0.05); // Quick fade for choke
+          }
+        }
+        next.add(noteId);
+        return next;
+      });
       engine.playNote(midi, noteId);
     }
   };

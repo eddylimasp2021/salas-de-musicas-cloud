@@ -1,6 +1,8 @@
 export class SoundfontEngine {
   audioCtx: AudioContext | null = null;
   masterGain: GainNode | null = null;
+  reverbNode: ConvolverNode | null = null;
+  reverbGain: GainNode | null = null;
   buffers: Map<string, AudioBuffer> = new Map();
   activeSources: Set<{ id: string; source: AudioBufferSourceNode; gain: GainNode }> = new Set();
   volume: number = 0.5;
@@ -10,12 +12,40 @@ export class SoundfontEngine {
     this.instrumentName = instrumentName;
   }
 
+  // Generate a synthetic impulse response for the reverb (white noise + exponential decay)
+  createImpulseResponse(duration: number, decay: number) {
+    if (!this.audioCtx) return null;
+    const length = this.audioCtx.sampleRate * duration;
+    const impulse = this.audioCtx.createBuffer(2, length, this.audioCtx.sampleRate);
+    const left = impulse.getChannelData(0);
+    const right = impulse.getChannelData(1);
+    for (let i = 0; i < length; i++) {
+      const n = i / length;
+      const d = Math.pow(1 - n, decay);
+      left[i] = (Math.random() * 2 - 1) * d;
+      right[i] = (Math.random() * 2 - 1) * d;
+    }
+    return impulse;
+  }
+
   init() {
     if (!this.audioCtx) {
       this.audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      
       this.masterGain = this.audioCtx.createGain();
       this.masterGain.gain.value = this.volume;
       this.masterGain.connect(this.audioCtx.destination);
+
+      // Create Reverb
+      this.reverbNode = this.audioCtx.createConvolver();
+      const impulse = this.createImpulseResponse(2.0, 4.0);
+      if (impulse) this.reverbNode.buffer = impulse;
+
+      this.reverbGain = this.audioCtx.createGain();
+      this.reverbGain.gain.value = 0.2; // 20% wet mix for a natural room sound
+
+      this.reverbNode.connect(this.reverbGain);
+      this.reverbGain.connect(this.masterGain);
     }
     if (this.audioCtx.state === "suspended") {
       this.audioCtx.resume();
@@ -64,22 +94,18 @@ export class SoundfontEngine {
     this.init();
     if (!this.audioCtx || !this.masterGain) return;
 
-    // Chimbau Mute Group: se tocar chimbau fechado ou pedal, corta o chimbau aberto
+    // Chimbau Mute Group
     if (id === "hihat" || id === "hihat-foot") {
       this.stopNote("hihat-open", 0.05);
     }
-    
-    // NOTA: Removido o choking padrão (this.activeSources.has(id)) para permitir
-    // que cymbals e outros tambores se sobreponham naturalmente.
 
     let noteName = id;
     const offset = 0;
 
     if (this.instrumentName === "drums") {
-      noteName = id; // id is "kick", "snare", etc.
+      noteName = id;
     } else {
-      noteName = midiNote.toString(); // We download exact notes
-      // Em instrumentos melódicos, talvez queiramos cortar a mesma nota
+      noteName = midiNote.toString();
       this.stopNote(id, 0.1);
     }
 
@@ -95,10 +121,17 @@ export class SoundfontEngine {
     const gain = this.audioCtx.createGain();
     const playTime = time !== undefined ? time : this.audioCtx.currentTime;
     
-    gain.gain.setValueAtTime(1, playTime);
+    // Humanize velocity: slight randomization in attack gain
+    const velocity = 0.8 + Math.random() * 0.2;
+    gain.gain.setValueAtTime(0.001, playTime);
+    gain.gain.exponentialRampToValueAtTime(velocity, playTime + 0.005); // 5ms attack to avoid digital clicks
 
+    // Connect to both direct out and reverb
     source.connect(gain);
     gain.connect(this.masterGain);
+    if (this.reverbNode) {
+      gain.connect(this.reverbNode);
+    }
 
     source.start(playTime);
     
@@ -125,7 +158,6 @@ export class SoundfontEngine {
 
   stopAll(fadeTime: number = 0.3) {
     if (!this.audioCtx) return;
-    // Extract unique IDs currently active
     const uniqueIds = Array.from(new Set(Array.from(this.activeSources).map(a => a.id)));
     uniqueIds.forEach(id => {
       this.stopNote(id, fadeTime);
@@ -136,3 +168,4 @@ export class SoundfontEngine {
     this.instrumentName = instrumentName;
   }
 }
+
