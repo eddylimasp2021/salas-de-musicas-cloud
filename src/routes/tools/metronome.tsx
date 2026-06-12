@@ -61,7 +61,8 @@ function MetronomePage() {
     while (nextNoteTimeRef.current < audioContextRef.current.currentTime + scheduleAheadTime) {
       // Set UI state (might lag slightly behind audio, but ok for visual)
       const beat = currentBeatRef.current;
-      setTimeout(() => setCurrentBeat(beat), 0);
+      const timeUntilNote = nextNoteTimeRef.current - audioContextRef.current.currentTime;
+      setTimeout(() => setCurrentBeat(beat), Math.max(0, timeUntilNote * 1000));
 
       playClick(nextNoteTimeRef.current, beat === 0);
 
