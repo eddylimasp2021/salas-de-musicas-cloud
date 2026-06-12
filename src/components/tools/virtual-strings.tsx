@@ -12,6 +12,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
 
 interface VirtualStringsProps {
@@ -45,8 +46,14 @@ export function VirtualStrings({
   const [isMarkMode, setIsMarkMode] = useState(false);
   const [markedNotes, setMarkedNotes] = useState<Set<string>>(new Set());
 
+  const [currentSound, setCurrentSound] = useState(instrumentName);
+
   useEffect(() => {
-    const newEngine = new SoundfontEngine(instrumentName);
+    setCurrentSound(instrumentName);
+  }, [instrumentName]);
+
+  useEffect(() => {
+    const newEngine = new SoundfontEngine(currentSound);
     setEngine(newEngine);
     // Preload
     newEngine.loadSoundfont();
@@ -220,17 +227,28 @@ export function VirtualStrings({
         <Button
           variant="outline"
           className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
-          onClick={() => toast("O afinador em tempo real estará disponível em breve!")}
+          onClick={() => window.location.href = "/tools/tuner"}
         >
           Afinador
         </Button>
-        <Button
-          variant="outline"
-          className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
-          onClick={() => toast("Diferentes modelos de guitarra e baixo estarão disponíveis em breve!")}
-        >
-          {instrumentName === "bass-electric" ? "Baixo" : instrumentName === "ukulele" ? "Ukulele" : "Guitarra"}
-        </Button>
+        <Select value={currentSound} onValueChange={setCurrentSound}>
+          <SelectTrigger className="w-[180px] bg-white border-zinc-200 text-zinc-700 font-medium h-10">
+            <SelectValue placeholder="Som" />
+          </SelectTrigger>
+          <SelectContent>
+            {openStrings.length === 6 ? (
+              <>
+                <SelectItem value="guitar-electric">Guitarra Elétrica</SelectItem>
+                <SelectItem value="guitar-acoustic">Violão Acústico</SelectItem>
+                <SelectItem value="guitar-nylon">Violão de Nylon</SelectItem>
+              </>
+            ) : openStrings.length === 4 && instrumentName === "bass-electric" ? (
+              <SelectItem value="bass-electric">Baixo Elétrico</SelectItem>
+            ) : (
+              <SelectItem value="guitar-nylon">Ukulele</SelectItem>
+            )}
+          </SelectContent>
+        </Select>
 
         <Dialog>
           <DialogTrigger asChild>
