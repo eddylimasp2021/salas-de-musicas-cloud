@@ -325,7 +325,11 @@ export function VirtualStrings({
               <div key={`string-${sIdx}`} className="flex relative h-10 w-full group">
                 {/* The string line */}
                 <div
-                  className="absolute top-1/2 left-0 right-0 bg-[#b0b0b0] shadow-sm pointer-events-none transform -translate-y-1/2 z-10"
+                  className={`absolute top-1/2 left-0 right-0 bg-[#b0b0b0] shadow-sm pointer-events-none transform -translate-y-1/2 z-10 ${
+                    Array.from(activeNotes).some((n) => n.startsWith(`${sIdx}-`))
+                      ? "string-vibrating"
+                      : ""
+                  }`}
                   style={{
                     height: `${2 + (openStrings.length - sIdx) * 0.4}px`,
                     boxShadow: "0 2px 2px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,0.8)",
@@ -408,6 +412,21 @@ export function VirtualStrings({
           {description}
         </div>
       </div>
+
+      <style>{`
+        @keyframes stringVibrate {
+          0% { transform: translateY(-50%) translateY(0px); }
+          25% { transform: translateY(-50%) translateY(1px); }
+          50% { transform: translateY(-50%) translateY(0px); }
+          75% { transform: translateY(-50%) translateY(-1px); }
+          100% { transform: translateY(-50%) translateY(0px); }
+        }
+        .string-vibrating {
+          animation: stringVibrate 0.04s infinite linear;
+          /* Blur slightly to simulate fast movement */
+          filter: blur(0.5px);
+        }
+      `}</style>
     </div>
   );
 }
