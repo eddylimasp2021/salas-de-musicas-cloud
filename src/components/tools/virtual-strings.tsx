@@ -295,7 +295,10 @@ export function VirtualStrings({
     // We REMOVED the line that stopped the groove, so both can play at the same time!
 
     const sequence = parseCustomNotes(customNotesText);
-    if (sequence.length === 0) return;
+    if (sequence.length === 0) {
+      toast.error("Não entendi essas notas. Tente algo como 'Do Re Mi' ou 'C D E'");
+      return;
+    }
 
     setIsPlayingCustom(true);
     let step = 0;
@@ -554,6 +557,12 @@ export function VirtualStrings({
           <Input 
             value={customNotesText} 
             onChange={(e) => setCustomNotesText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                toggleCustomNotes();
+              }
+            }}
             placeholder="Ex: Do Re Mi Fa Sol ou 3-0 3-5"
             className="w-full max-w-[280px] bg-white text-zinc-900 text-sm h-10 border-zinc-200"
           />
