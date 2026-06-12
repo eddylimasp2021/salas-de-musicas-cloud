@@ -123,6 +123,49 @@ const categories = [
 
 import { useLocation } from "@tanstack/react-router";
 
+const melodicGrooves: Groove[] = [
+  {
+    name: "Rock / Pop (Colcheias)",
+    tempo: 200,
+    sequence: ["C4", "C4", "C4", "C4", "G3", "G3", "A3", "A3"],
+  },
+  {
+    name: "Bossa Nova",
+    tempo: 400,
+    sequence: ["C4", null, "G3", null, "C4", null, "G3", null],
+  },
+  {
+    name: "Samba / Pagode",
+    tempo: 150,
+    sequence: ["C4", null, null, "C4", "G3", null, null, "G3"],
+  },
+  {
+    name: "Sertanejo / Forró",
+    tempo: 250,
+    sequence: ["C4", null, "G3", null, "C4", null, "G3", null],
+  },
+  {
+    name: "Reggae",
+    tempo: 350,
+    sequence: ["C4", null, "C4", null, "G3", "G3", "G3", null],
+  },
+  {
+    name: "Funk / Disco (Oitavado)",
+    tempo: 150,
+    sequence: ["C3", null, "C4", null, "C3", "C3", "C4", "B3"],
+  },
+  {
+    name: "Walking Bass (Jazz)",
+    tempo: 250,
+    sequence: ["C4", "E4", "F4", "F#4", "G4", "E4", "C4", "G3"],
+  },
+  {
+    name: "Arpejo Clássico",
+    tempo: 200,
+    sequence: ["C4", "E4", "G4", "C5", "G4", "E4", "C4", null],
+  }
+];
+
 export function VirtualInstruments() {
   const location = useLocation();
   // In TanStack Router, location.search is an object, not a string
@@ -163,7 +206,7 @@ export function VirtualInstruments() {
             <h1 className="text-3xl font-light text-white mb-10 border-b border-zinc-800 pb-4">
               Piano virtual
             </h1>
-            <VirtualPiano />
+            <VirtualPiano grooves={melodicGrooves} />
           </>
         );
       case "Guitarra":

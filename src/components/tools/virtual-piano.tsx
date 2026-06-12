@@ -12,7 +12,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { Groove } from "./virtual-strings";
 
 // --- Audio Synth Engine (Acoustic Grand Piano Samples) ---
 const AVAILABLE_SAMPLES = [
@@ -307,7 +309,11 @@ function parsePitchedCustomNotes(text: string, defaultOctave: number): number[] 
   return sequence;
 }
 
-export function VirtualPiano() {
+interface VirtualPianoProps {
+  grooves?: Groove[];
+}
+
+export function VirtualPiano({ grooves }: VirtualPianoProps = {}) {
   const [octaveShift, setOctaveShift] = useState(0);
   const [keys, setKeys] = useState<PianoKey[]>([]);
   const [activeKeys, setActiveKeys] = useState<Set<number>>(new Set());
@@ -319,6 +325,74 @@ export function VirtualPiano() {
   const [isPlayingCustom, setIsPlayingCustom] = useState(false);
   const customTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastCustomNoteRef = useRef<number | null>(null);
+
+  // Groove state
+  const [selectedGrooveIdx, setSelectedGrooveIdx] = useState<string>("");
+  const [isPlayingGroove, setIsPlayingGroove] = useState(false);
+  const [grooveSpeed, setGrooveSpeed] = useState<number>(1);
+  const grooveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const toggleGroove = () => {
+    if (isPlayingGroove) {
+      setIsPlayingGroove(false);
+      if (grooveTimeoutRef.current) clearTimeout(grooveTimeoutRef.current);
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        synth.stopNote(lastCustomNoteRef.current);
+        setActiveKeys((prev) => {
+          const next = new Set(prev);
+          if (lastCustomNoteRef.current) next.delete(lastCustomNoteRef.current);
+          return next;
+        });
+      }
+      return;
+    }
+
+    if (!grooves || !selectedGrooveIdx) return;
+    const groove = grooves[parseInt(selectedGrooveIdx)];
+    if (!groove) return;
+
+    setIsPlayingGroove(true);
+    let step = 0;
+    const baseTempo = groove.tempo;
+
+    const playStep = () => {
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        synth.stopNote(lastCustomNoteRef.current);
+        const lcn = lastCustomNoteRef.current;
+        setActiveKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(lcn);
+          return next;
+        });
+      }
+
+      const rawNote = groove.sequence[step];
+      if (rawNote) {
+        const midiNotes = parsePitchedCustomNotes(rawNote, 4);
+        const midiNote = midiNotes[0];
+        if (midiNote && midiNote !== -1) {
+          synth.playNote(midiNote);
+          setActiveKeys((prev) => new Set(prev).add(midiNote));
+          lastCustomNoteRef.current = midiNote;
+        } else {
+          lastCustomNoteRef.current = null;
+        }
+      } else {
+        lastCustomNoteRef.current = null;
+      }
+
+      step = (step + 1) % groove.sequence.length;
+      grooveTimeoutRef.current = setTimeout(playStep, baseTempo / grooveSpeed);
+    };
+
+    playStep();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (grooveTimeoutRef.current) clearTimeout(grooveTimeoutRef.current);
+    };
+  }, []);
 
   const toggleCustomNotes = () => {
     if (isPlayingCustom) {
@@ -669,6 +743,49 @@ export function VirtualPiano() {
         )}
 
         <div className="flex items-center gap-2 ml-auto border-l border-zinc-700 pl-4">
+          {grooves && grooves.length > 0 && (
+            <div className="flex items-center gap-2 mr-2 pr-4 border-r border-zinc-700">
+              <Select value={selectedGrooveIdx} onValueChange={setSelectedGrooveIdx}>
+                <SelectTrigger className="w-[160px] bg-zinc-800 border-zinc-700 text-zinc-100 font-medium h-10">
+                  <SelectValue placeholder="Escolher Ritmo" />
+                </SelectTrigger>
+                <SelectContent>
+                  {grooves.map((g, idx) => (
+                    <SelectItem key={idx} value={idx.toString()}>{g.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={grooveSpeed.toString()} onValueChange={(v) => setGrooveSpeed(Number(v))}>
+                <SelectTrigger className="w-[85px] bg-zinc-800 border-zinc-700 text-zinc-100 font-medium h-10">
+                  <SelectValue placeholder="Veloc." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0.5">0.5x</SelectItem>
+                  <SelectItem value="0.75">0.75x</SelectItem>
+                  <SelectItem value="1">1x</SelectItem>
+                  <SelectItem value="1.25">1.25x</SelectItem>
+                  <SelectItem value="1.5">1.5x</SelectItem>
+                  <SelectItem value="2">2x</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button
+                variant={isPlayingGroove ? "default" : "outline"}
+                className={
+                  !isPlayingGroove
+                    ? "bg-zinc-800 border-zinc-700 hover:bg-zinc-700 text-zinc-300 font-medium h-10"
+                    : "bg-emerald-600 hover:bg-emerald-700 text-white font-medium h-10"
+                }
+                onClick={toggleGroove}
+                disabled={selectedGrooveIdx === ""}
+              >
+                {isPlayingGroove ? <Square className="w-4 h-4 mr-2" /> : <Play className="w-4 h-4 mr-2" />}
+                {isPlayingGroove ? "Parar" : "Tocar Ritmo"}
+              </Button>
+            </div>
+          )}
+
           <Input 
             value={customNotesText} 
             onChange={(e) => setCustomNotesText(e.target.value)}

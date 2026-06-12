@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Play, Square } from "lucide-react";
 import { toast } from "sonner";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
+import { Groove } from "./virtual-strings";
 
 interface VirtualGlockenspielProps {
   title: string;
@@ -61,7 +63,7 @@ function parsePitchedCustomNotes(text: string, defaultOctave: number): number[] 
   return sequence;
 }
 
-export function VirtualGlockenspiel({ title, description }: VirtualGlockenspielProps) {
+export function VirtualGlockenspiel({ title, description, grooves }: VirtualGlockenspielProps) {
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [activeNotes, setActiveNotes] = useState<Set<number>>(new Set());
   const [showNotes, setShowNotes] = useState(false);
@@ -71,6 +73,74 @@ export function VirtualGlockenspiel({ title, description }: VirtualGlockenspielP
   const [isPlayingCustom, setIsPlayingCustom] = useState(false);
   const customTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastCustomNoteRef = useRef<number | null>(null);
+
+  // Groove state
+  const [selectedGrooveIdx, setSelectedGrooveIdx] = useState<string>("");
+  const [isPlayingGroove, setIsPlayingGroove] = useState(false);
+  const [grooveSpeed, setGrooveSpeed] = useState<number>(1);
+  const grooveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const toggleGroove = () => {
+    if (isPlayingGroove) {
+      setIsPlayingGroove(false);
+      if (grooveTimeoutRef.current) clearTimeout(grooveTimeoutRef.current);
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        if (engine) engine.stopNote(lastCustomNoteRef.current.toString(), 0);
+        setActiveNotes((prev) => {
+          const next = new Set(prev);
+          if (lastCustomNoteRef.current) next.delete(lastCustomNoteRef.current);
+          return next;
+        });
+      }
+      return;
+    }
+
+    if (!grooves || !selectedGrooveIdx) return;
+    const groove = grooves[parseInt(selectedGrooveIdx)];
+    if (!groove) return;
+
+    setIsPlayingGroove(true);
+    let step = 0;
+    const baseTempo = groove.tempo;
+
+    const playStep = () => {
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        if (engine) engine.stopNote(lastCustomNoteRef.current.toString(), 0);
+        const lcn = lastCustomNoteRef.current;
+        setActiveNotes((prev) => {
+          const next = new Set(prev);
+          next.delete(lcn);
+          return next;
+        });
+      }
+
+      const rawNote = groove.sequence[step];
+      if (rawNote) {
+        const midiNotes = parsePitchedCustomNotes(rawNote, 5);
+        const midiNote = midiNotes[0];
+        if (midiNote && midiNote !== -1) {
+          if (engine) engine.playNote(midiNote, midiNote.toString());
+          setActiveNotes((prev) => new Set(prev).add(midiNote));
+          lastCustomNoteRef.current = midiNote;
+        } else {
+          lastCustomNoteRef.current = null;
+        }
+      } else {
+        lastCustomNoteRef.current = null;
+      }
+
+      step = (step + 1) % groove.sequence.length;
+      grooveTimeoutRef.current = setTimeout(playStep, baseTempo / grooveSpeed);
+    };
+
+    playStep();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (grooveTimeoutRef.current) clearTimeout(grooveTimeoutRef.current);
+    };
+  }, []);
 
   const toggleCustomNotes = () => {
     if (isPlayingCustom) {
