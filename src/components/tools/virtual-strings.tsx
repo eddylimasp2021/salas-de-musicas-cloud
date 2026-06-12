@@ -53,6 +53,7 @@ export function VirtualStrings({
   // Groove state
   const [selectedGrooveIdx, setSelectedGrooveIdx] = useState<string>("");
   const [isPlayingGroove, setIsPlayingGroove] = useState(false);
+  const [grooveSpeed, setGrooveSpeed] = useState<number>(1);
   const grooveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Mark mode
@@ -175,7 +176,7 @@ export function VirtualStrings({
       });
 
       step = (step + 1) % groove.sequence.length;
-      grooveTimeoutRef.current = setTimeout(playStep, groove.tempo);
+      grooveTimeoutRef.current = setTimeout(playStep, groove.tempo / grooveSpeed);
     };
 
     playStep();
@@ -346,6 +347,17 @@ export function VirtualStrings({
           </SelectContent>
         </Select>
 
+        <div className="flex items-center gap-2 ml-4 pl-4 border-l border-zinc-300">
+          <span className="text-sm font-medium text-zinc-600">Vol:</span>
+          <Slider
+            className="w-24 mr-2"
+            value={[volume]}
+            onValueChange={(v) => setVolume(v[0])}
+            max={100}
+            step={1}
+          />
+        </div>
+
         {grooves && grooves.length > 0 && (
           <div className="flex items-center gap-2 ml-4 pl-4 border-l border-zinc-300">
             <Select value={selectedGrooveIdx} onValueChange={setSelectedGrooveIdx}>
@@ -358,6 +370,21 @@ export function VirtualStrings({
                 ))}
               </SelectContent>
             </Select>
+
+            <Select value={grooveSpeed.toString()} onValueChange={(v) => setGrooveSpeed(Number(v))}>
+              <SelectTrigger className="w-[85px] bg-white border-zinc-200 text-zinc-700 font-medium h-10">
+                <SelectValue placeholder="Veloc." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0.5">0.5x</SelectItem>
+                <SelectItem value="0.75">0.75x</SelectItem>
+                <SelectItem value="1">1x</SelectItem>
+                <SelectItem value="1.25">1.25x</SelectItem>
+                <SelectItem value="1.5">1.5x</SelectItem>
+                <SelectItem value="2">2x</SelectItem>
+              </SelectContent>
+            </Select>
+
             <Button
               variant={isPlayingGroove ? "default" : "outline"}
               className={

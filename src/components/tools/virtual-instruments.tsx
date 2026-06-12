@@ -20,9 +20,29 @@ const bassGrooves: Groove[] = [
     sequence: ["3-0", null, "2-2", "3-0", "3-0", null, "2-2", "3-0"],
   },
   {
+    name: "Samba / Pagode",
+    tempo: 200,
+    sequence: ["3-0", null, "2-2", "3-0", null, "2-2", "3-0", "2-2"],
+  },
+  {
+    name: "Sertanejo / Forró",
+    tempo: 220,
+    sequence: ["3-0", null, "2-2", "3-0", "3-0", null, "2-2", null],
+  },
+  {
+    name: "Reggae",
+    tempo: 250,
+    sequence: [null, null, "3-0", "2-2", null, null, "1-2", "1-0"],
+  },
+  {
     name: "Funk / Disco (Oitavado)",
     tempo: 150,
     sequence: ["3-0", null, "1-2", null, "3-0", "3-0", "1-2", "1-0"],
+  },
+  {
+    name: "Heavy Metal (Galope)",
+    tempo: 120,
+    sequence: ["3-0", "3-0", "3-0", "3-0", "3-0", "3-0", "3-0", "3-0", "3-3", "3-3", "3-3", "3-3", "3-0", "3-0", "3-0", "3-0"],
   },
   {
     name: "Walking Bass (Jazz)",
