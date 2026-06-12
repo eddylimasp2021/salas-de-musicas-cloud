@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
 
@@ -10,6 +11,7 @@ interface VirtualDrumsProps {
 export function VirtualDrums({ title, description }: VirtualDrumsProps) {
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [activePad, setActivePad] = useState<string | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(true);
 
   useEffect(() => {
     const newEngine = new SoundfontEngine("drums");
@@ -64,12 +66,18 @@ export function VirtualDrums({ title, description }: VirtualDrumsProps) {
         <Button
           variant="outline"
           className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          onClick={() => toast("Kits de bateria alternativos (Rock, Jazz, Eletrônica) estarão disponíveis em breve!")}
         >
           Bateria
         </Button>
         <Button
-          variant="outline"
-          className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          variant={showShortcuts ? "default" : "outline"}
+          className={
+            showShortcuts
+              ? "bg-blue-600 hover:bg-blue-700 text-white font-medium"
+              : "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          }
+          onClick={() => setShowShortcuts(!showShortcuts)}
         >
           Mostrar atalhos
         </Button>
@@ -135,32 +143,34 @@ export function VirtualDrums({ title, description }: VirtualDrumsProps) {
       <div className="bg-white p-6 w-full text-gray-700">
         <h2 className="text-xl font-semibold mb-4 text-gray-900">{title}</h2>
         {description}
-        <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm bg-gray-50 p-4 rounded-md">
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">A</kbd> Bumbo
+        {showShortcuts && (
+          <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm bg-gray-50 p-4 rounded-md">
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">A</kbd> Bumbo
+            </div>
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">S</kbd> Caixa
+            </div>
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">D</kbd> Chimbal
+            </div>
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">F</kbd> Tom 1
+            </div>
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">G</kbd> Tom 2
+            </div>
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">H</kbd> Surdo
+            </div>
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">J</kbd> Prato Ataque
+            </div>
+            <div>
+              <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">K</kbd> Prato Condução
+            </div>
           </div>
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">S</kbd> Caixa
-          </div>
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">D</kbd> Chimbal
-          </div>
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">F</kbd> Tom 1
-          </div>
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">G</kbd> Tom 2
-          </div>
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">H</kbd> Surdo
-          </div>
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">J</kbd> Prato Ataque
-          </div>
-          <div>
-            <kbd className="bg-white px-2 py-1 border rounded shadow-sm mr-2">K</kbd> Prato Condução
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

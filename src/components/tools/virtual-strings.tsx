@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Settings, Edit2, Play, Square, Circle, X } from "lucide-react";
 import {
@@ -219,14 +220,16 @@ export function VirtualStrings({
         <Button
           variant="outline"
           className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          onClick={() => toast("O afinador em tempo real estará disponível em breve!")}
         >
           Afinador
         </Button>
         <Button
           variant="outline"
           className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          onClick={() => toast("Diferentes modelos de guitarra e baixo estarão disponíveis em breve!")}
         >
-          Guitarra
+          {instrumentName === "bass-electric" ? "Baixo" : instrumentName === "ukulele" ? "Ukulele" : "Guitarra"}
         </Button>
 
         <Dialog>

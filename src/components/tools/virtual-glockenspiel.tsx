@@ -19,6 +19,7 @@ const getNoteData = (midi: number) => {
 export function VirtualGlockenspiel({ title, description }: VirtualGlockenspielProps) {
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [activeNotes, setActiveNotes] = useState<Set<number>>(new Set());
+  const [showNotes, setShowNotes] = useState(false);
 
   useEffect(() => {
     const newEngine = new SoundfontEngine("glockenspiel");
@@ -51,8 +52,13 @@ export function VirtualGlockenspiel({ title, description }: VirtualGlockenspielP
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
       <div className="flex flex-wrap items-center justify-center gap-3 mb-8 w-full bg-zinc-100 p-2 rounded-md">
         <Button
-          variant="outline"
-          className="bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          variant={showNotes ? "default" : "outline"}
+          className={
+            showNotes
+              ? "bg-blue-600 hover:bg-blue-700 text-white font-medium"
+              : "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+          }
+          onClick={() => setShowNotes(!showNotes)}
         >
           Mostrar Notas
         </Button>
@@ -111,7 +117,7 @@ export function VirtualGlockenspiel({ title, description }: VirtualGlockenspielP
                   }}
                 >
                   <div className="w-2 h-2 rounded-full bg-zinc-500 shadow-inner"></div>
-                  <span className="text-zinc-800 font-bold text-xs">{note.name}</span>
+                  <span className={`text-zinc-800 font-bold text-xs ${showNotes ? "opacity-100" : "opacity-0"} transition-opacity`}>{note.name}</span>
                   <div className="w-2 h-2 rounded-full bg-zinc-500 shadow-inner"></div>
                 </div>
               );
