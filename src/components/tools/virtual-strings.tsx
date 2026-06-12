@@ -145,18 +145,25 @@ export function VirtualStrings({
     }
   };
 
+  const lastGrooveNoteRef = useRef<string | null>(null);
+  const lastCustomNoteRef = useRef<string | null>(null);
+
   const stopGroove = useCallback(() => {
     setIsPlayingGroove(false);
     if (grooveTimeoutRef.current) {
       clearTimeout(grooveTimeoutRef.current);
       grooveTimeoutRef.current = null;
     }
-    setActiveNotes((prev) => {
-      for (const activeId of prev) {
-         if (engine) engine.stopNote(activeId, 0.05);
-      }
-      return new Set();
-    });
+    if (lastGrooveNoteRef.current && engine) {
+      engine.stopNote(lastGrooveNoteRef.current, 0.05);
+      const noteId = lastGrooveNoteRef.current;
+      setActiveNotes((prev) => {
+        const next = new Set(prev);
+        next.delete(noteId);
+        return next;
+      });
+      lastGrooveNoteRef.current = null;
+    }
   }, [engine]);
 
   const toggleGroove = () => {
@@ -175,21 +182,24 @@ export function VirtualStrings({
     const playStep = () => {
       const noteId = groove.sequence[step];
       
+      if (lastGrooveNoteRef.current) {
+         engine.stopNote(lastGrooveNoteRef.current, 0.05);
+      }
+      
       setActiveNotes((prev) => {
-        // Stop currently playing notes from previous step
-        for (const activeId of prev) {
-           engine.stopNote(activeId, 0.05);
-        }
-        
-        if (noteId) {
-          const [strIdx, frIdx] = noteId.split("-").map(Number);
-          const midi = openStrings[strIdx] + frIdx;
-          engine.playNote(midi, noteId);
-          return new Set([noteId]);
-        }
-        
-        return new Set();
+        const next = new Set(prev);
+        if (lastGrooveNoteRef.current) next.delete(lastGrooveNoteRef.current);
+        if (noteId) next.add(noteId);
+        return next;
       });
+
+      if (noteId) {
+        const [strIdx, frIdx] = noteId.split("-").map(Number);
+        const midi = openStrings[strIdx] + frIdx;
+        engine.playNote(midi, noteId);
+      }
+      
+      lastGrooveNoteRef.current = noteId;
 
       step = (step + 1) % groove.sequence.length;
       grooveTimeoutRef.current = setTimeout(playStep, groove.tempo / grooveSpeed);
@@ -204,12 +214,16 @@ export function VirtualStrings({
       clearTimeout(customTimeoutRef.current);
       customTimeoutRef.current = null;
     }
-    setActiveNotes((prev) => {
-      for (const activeId of prev) {
-         if (engine) engine.stopNote(activeId, 0.05);
-      }
-      return new Set();
-    });
+    if (lastCustomNoteRef.current && engine) {
+      engine.stopNote(lastCustomNoteRef.current, 0.05);
+      const noteId = lastCustomNoteRef.current;
+      setActiveNotes((prev) => {
+        const next = new Set(prev);
+        next.delete(noteId);
+        return next;
+      });
+      lastCustomNoteRef.current = null;
+    }
   }, [engine]);
 
   const findNoteOnFretboard = (targetPitchClass: number, prevMidi?: number) => {
@@ -278,7 +292,7 @@ export function VirtualStrings({
 
     if (!customNotesText.trim() || !engine) return;
     
-    if (isPlayingGroove) stopGroove();
+    // We REMOVED the line that stopped the groove, so both can play at the same time!
 
     const sequence = parseCustomNotes(customNotesText);
     if (sequence.length === 0) return;
@@ -290,26 +304,27 @@ export function VirtualStrings({
     const playStep = () => {
       const noteId = sequence[step];
       
+      if (lastCustomNoteRef.current) {
+         engine.stopNote(lastCustomNoteRef.current, 0.05);
+      }
+      
       setActiveNotes((prev) => {
-        for (const activeId of prev) {
-           engine.stopNote(activeId, 0.05);
-        }
-        
-        if (noteId) {
-          const [strIdx, frIdx] = noteId.split("-").map(Number);
-          const midi = openStrings[strIdx] + frIdx;
-          engine.playNote(midi, noteId);
-          return new Set([noteId]);
-        }
-        return new Set();
+        const next = new Set(prev);
+        if (lastCustomNoteRef.current) next.delete(lastCustomNoteRef.current);
+        if (noteId) next.add(noteId);
+        return next;
       });
 
-      step++;
-      if (step >= sequence.length) {
-         customTimeoutRef.current = setTimeout(() => stopCustom(), baseTempo / grooveSpeed);
-      } else {
-         customTimeoutRef.current = setTimeout(playStep, baseTempo / grooveSpeed);
+      if (noteId) {
+        const [strIdx, frIdx] = noteId.split("-").map(Number);
+        const midi = openStrings[strIdx] + frIdx;
+        engine.playNote(midi, noteId);
       }
+      
+      lastCustomNoteRef.current = noteId;
+
+      step = (step + 1) % sequence.length;
+      customTimeoutRef.current = setTimeout(playStep, baseTempo / grooveSpeed);
     };
 
     playStep();
@@ -540,7 +555,7 @@ export function VirtualStrings({
             value={customNotesText} 
             onChange={(e) => setCustomNotesText(e.target.value)}
             placeholder="Ex: Do Re Mi Fa Sol ou 3-0 3-5"
-            className="w-full max-w-[280px] bg-white text-sm h-10 border-zinc-200"
+            className="w-full max-w-[280px] bg-white text-zinc-900 text-sm h-10 border-zinc-200"
           />
           <Button 
             onClick={toggleCustomNotes} 
