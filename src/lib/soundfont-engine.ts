@@ -60,7 +60,7 @@ export class SoundfontEngine {
     }
   }
 
-  async playNote(midiNote: number, id: string = midiNote.toString()) {
+  async playNote(midiNote: number, id: string = midiNote.toString(), time?: number) {
     this.init();
     if (!this.audioCtx || !this.masterGain) return;
 
@@ -91,12 +91,14 @@ export class SoundfontEngine {
     }
 
     const gain = this.audioCtx.createGain();
-    gain.gain.setValueAtTime(1, this.audioCtx.currentTime);
+    const playTime = time !== undefined ? time : this.audioCtx.currentTime;
+    
+    gain.gain.setValueAtTime(1, playTime);
 
     source.connect(gain);
     gain.connect(this.masterGain);
 
-    source.start();
+    source.start(playTime);
     this.activeSources.set(id, { source, gain });
   }
 

@@ -13,7 +13,7 @@ const MUSICCA_DRUMS = [
   { row: 1, name: "Timbalão", mainId: "tom1", altId: null },
   { row: 2, name: "Timbalão de chão", mainId: "floor-tom", altId: null },
   { row: 3, name: "Ride", mainId: "ride", altId: null },
-  { row: 4, name: "Hi-hat", mainId: "hihat-closed", altId: "hihat-open" },
+  { row: 4, name: "Hi-hat", mainId: "hihat", altId: "hihat-open" },
   { row: 5, name: "Tarola", mainId: "snare-drum", altId: "snare-stick" },
   { row: 6, name: "Bombo", mainId: "bass", altId: null },
 ];
@@ -125,6 +125,7 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
   });
 
   const nextStepTimeRef = useRef(0);
+  const nextAudioTimeRef = useRef(0);
   const currentStepRef = useRef(0);
   const timerIDRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
@@ -254,8 +255,8 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
       MUSICCA_DRUMS.forEach((piece, rowIndex) => {
         if (!mutedRows[rowIndex]) {
           const val = grid[rowIndex][currentStepRef.current];
-          if (val === 1) engine.playNote(0, piece.mainId);
-          else if (val === 2 && piece.altId) engine.playNote(0, piece.altId);
+          if (val === 1) engine.playNote(0, piece.mainId, nextAudioTimeRef.current);
+          else if (val === 2 && piece.altId) engine.playNote(0, piece.altId, nextAudioTimeRef.current);
         }
       });
     }
@@ -280,16 +281,26 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
       }
     }
 
+    // Tempo de agendamento em segundos para a API de áudio
+    nextAudioTimeRef.current += stepDuration / 1000;
+    
+    // Tempo da UI em ms para o loop do JS
     nextStepTimeRef.current += stepDuration;
 
     const now = performance.now();
     let delay = nextStepTimeRef.current - now;
     if (delay < 0) {
       nextStepTimeRef.current = now;
+      if (engine?.audioCtx) {
+        nextAudioTimeRef.current = engine.audioCtx.currentTime;
+      }
       delay = 0;
     }
 
-    timerIDRef.current = window.setTimeout(scheduleStep, delay);
+    // Adianta a chamada para ter certeza que chamaremos antes da nota tocar
+    // Se o delay for menor que 20ms, rodamos logo em seguida
+    const lookaheadDelay = Math.max(delay - 15, 5);
+    timerIDRef.current = window.setTimeout(scheduleStep, lookaheadDelay);
   };
 
   const togglePlayback = () => {
@@ -302,8 +313,9 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
       setIsPlaying(true);
       isPlayingRef.current = true;
       nextStepTimeRef.current = performance.now() + 50;
+      nextAudioTimeRef.current = engine.audioCtx!.currentTime + 0.05;
       currentStepRef.current = 0;
-      timerIDRef.current = window.setTimeout(scheduleStep, 50);
+      timerIDRef.current = window.setTimeout(scheduleStep, 20); // starts quickly
     }
   };
 
