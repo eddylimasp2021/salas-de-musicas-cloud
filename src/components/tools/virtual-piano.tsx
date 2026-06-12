@@ -11,6 +11,8 @@ import {
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 // --- Audio Synth Engine (Acoustic Grand Piano Samples) ---
 const AVAILABLE_SAMPLES = [
@@ -263,12 +265,118 @@ function generateKeys(startOctave: number = 3, numKeys: number = 29): PianoKey[]
   return keys;
 }
 
+const NOTE_ALIASES: Record<string, number> = {
+  c: 0, do: 0, "dó": 0,
+  "c#": 1, db: 1, "do#": 1, "dó#": 1, reb: 1,
+  d: 2, re: 2, "ré": 2,
+  "d#": 3, eb: 3, "re#": 3, "ré#": 3, mib: 3,
+  e: 4, mi: 4,
+  f: 5, fa: 5, "fá": 5,
+  "f#": 6, gb: 6, "fa#": 6, "fá#": 6, solb: 6,
+  g: 7, sol: 7,
+  "g#": 8, ab: 8, "sol#": 8, lab: 8, "láb": 8,
+  a: 9, la: 9, "lá": 9,
+  "a#": 10, bb: 10, "la#": 10, "lá#": 10, sib: 10,
+  b: 11, si: 11,
+};
+
+function parsePitchedCustomNotes(text: string, defaultOctave: number): number[] {
+  const sequence: number[] = [];
+  const tokens = text.toLowerCase().split(/[\s,;-]+/);
+
+  for (const token of tokens) {
+    if (!token) continue;
+    let notePart = token;
+    let octave = defaultOctave;
+
+    const match = token.match(/^([a-z#áéíóú]+)(\d+)?$/);
+    if (match) {
+      notePart = match[1];
+      if (match[2]) octave = parseInt(match[2], 10);
+    }
+
+    if (notePart in NOTE_ALIASES) {
+      const midiClass = NOTE_ALIASES[notePart];
+      const midiNumber = (octave + 1) * 12 + midiClass;
+      sequence.push(midiNumber);
+    } else if (token === "pause" || token === "pausa" || token === "_") {
+      sequence.push(-1);
+    }
+  }
+
+  return sequence;
+}
+
 export function VirtualPiano() {
   const [octaveShift, setOctaveShift] = useState(0);
   const [keys, setKeys] = useState<PianoKey[]>([]);
   const [activeKeys, setActiveKeys] = useState<Set<number>>(new Set());
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [volume, setVolume] = useState(50);
+
+  // Custom Notes
+  const [customNotesText, setCustomNotesText] = useState("");
+  const [isPlayingCustom, setIsPlayingCustom] = useState(false);
+  const customTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastCustomNoteRef = useRef<number | null>(null);
+
+  const toggleCustomNotes = () => {
+    if (isPlayingCustom) {
+      setIsPlayingCustom(false);
+      if (customTimeoutRef.current) clearTimeout(customTimeoutRef.current);
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        synth.stopNote(lastCustomNoteRef.current);
+        setActiveKeys((prev) => {
+          const next = new Set(prev);
+          if (lastCustomNoteRef.current) next.delete(lastCustomNoteRef.current);
+          return next;
+        });
+      }
+      return;
+    }
+
+    const sequence = parsePitchedCustomNotes(customNotesText, 4);
+    if (sequence.length === 0) {
+      toast.error("Não entendi essas notas. Tente algo como 'Do Re Mi' ou 'C4 D4'");
+      return;
+    }
+
+    setIsPlayingCustom(true);
+    let step = 0;
+    const baseTempo = 300; 
+
+    const playStep = () => {
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        synth.stopNote(lastCustomNoteRef.current);
+        const lcn = lastCustomNoteRef.current; // capture for closure
+        setActiveKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(lcn);
+          return next;
+        });
+      }
+
+      const midiNote = sequence[step];
+      if (midiNote !== -1) {
+        synth.playNote(midiNote);
+        setActiveKeys((prev) => new Set(prev).add(midiNote));
+        lastCustomNoteRef.current = midiNote;
+      } else {
+        lastCustomNoteRef.current = null;
+      }
+
+      step = (step + 1) % sequence.length;
+      customTimeoutRef.current = setTimeout(playStep, baseTempo);
+    };
+
+    playStep();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (customTimeoutRef.current) clearTimeout(customTimeoutRef.current);
+    };
+  }, []);
 
   // Modes
   const [isMarkMode, setIsMarkMode] = useState(false);
@@ -559,6 +667,34 @@ export function VirtualPiano() {
             Tocar
           </Button>
         )}
+
+        <div className="flex items-center gap-2 ml-auto border-l border-zinc-700 pl-4">
+          <Input 
+            value={customNotesText} 
+            onChange={(e) => setCustomNotesText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                toggleCustomNotes();
+              }
+            }}
+            placeholder="Ex: Do Re Mi ou C4 D4"
+            className="w-full max-w-[280px] bg-zinc-800 text-zinc-100 text-sm h-10 border-zinc-700"
+          />
+          <Button 
+            onClick={toggleCustomNotes} 
+            disabled={!customNotesText.trim()}
+            variant={isPlayingCustom ? "default" : "outline"}
+            className={
+              isPlayingCustom
+                ? "bg-amber-500 hover:bg-amber-600 text-white font-medium h-10"
+                : "bg-zinc-800 border-zinc-700 hover:bg-zinc-700 text-zinc-300 font-medium h-10"
+            }
+          >
+            {isPlayingCustom ? <Square className="w-4 h-4 mr-2" /> : <Play className="w-4 h-4 mr-2" />}
+            {isPlayingCustom ? "Parar Texto" : "Tocar Texto"}
+          </Button>
+        </div>
       </div>
 
       {/* PIANO KEYBOARD */}

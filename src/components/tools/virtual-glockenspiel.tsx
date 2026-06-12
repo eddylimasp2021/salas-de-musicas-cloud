@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Play, Square } from "lucide-react";
+import { toast } from "sonner";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
 
 interface VirtualGlockenspielProps {
@@ -16,10 +19,116 @@ const getNoteData = (midi: number) => {
   return { midi, name, octave, isAccidental };
 };
 
+const NOTE_ALIASES: Record<string, number> = {
+  c: 0, do: 0, "dó": 0,
+  "c#": 1, db: 1, "do#": 1, "dó#": 1, reb: 1,
+  d: 2, re: 2, "ré": 2,
+  "d#": 3, eb: 3, "re#": 3, "ré#": 3, mib: 3,
+  e: 4, mi: 4,
+  f: 5, fa: 5, "fá": 5,
+  "f#": 6, gb: 6, "fa#": 6, "fá#": 6, solb: 6,
+  g: 7, sol: 7,
+  "g#": 8, ab: 8, "sol#": 8, lab: 8, "láb": 8,
+  a: 9, la: 9, "lá": 9,
+  "a#": 10, bb: 10, "la#": 10, "lá#": 10, sib: 10,
+  b: 11, si: 11,
+};
+
+function parsePitchedCustomNotes(text: string, defaultOctave: number): number[] {
+  const sequence: number[] = [];
+  const tokens = text.toLowerCase().split(/[\s,;-]+/);
+
+  for (const token of tokens) {
+    if (!token) continue;
+    let notePart = token;
+    let octave = defaultOctave;
+
+    const match = token.match(/^([a-z#áéíóú]+)(\d+)?$/);
+    if (match) {
+      notePart = match[1];
+      if (match[2]) octave = parseInt(match[2], 10);
+    }
+
+    if (notePart in NOTE_ALIASES) {
+      const midiClass = NOTE_ALIASES[notePart];
+      const midiNumber = (octave + 1) * 12 + midiClass;
+      sequence.push(midiNumber);
+    } else if (token === "pause" || token === "pausa" || token === "_") {
+      sequence.push(-1);
+    }
+  }
+
+  return sequence;
+}
+
 export function VirtualGlockenspiel({ title, description }: VirtualGlockenspielProps) {
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [activeNotes, setActiveNotes] = useState<Set<number>>(new Set());
   const [showNotes, setShowNotes] = useState(false);
+
+  // Custom Notes
+  const [customNotesText, setCustomNotesText] = useState("");
+  const [isPlayingCustom, setIsPlayingCustom] = useState(false);
+  const customTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastCustomNoteRef = useRef<number | null>(null);
+
+  const toggleCustomNotes = () => {
+    if (isPlayingCustom) {
+      setIsPlayingCustom(false);
+      if (customTimeoutRef.current) clearTimeout(customTimeoutRef.current);
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        if (engine) engine.stopNote(lastCustomNoteRef.current.toString(), 0);
+        setActiveNotes((prev) => {
+          const next = new Set(prev);
+          if (lastCustomNoteRef.current) next.delete(lastCustomNoteRef.current);
+          return next;
+        });
+      }
+      return;
+    }
+
+    const sequence = parsePitchedCustomNotes(customNotesText, 5); // Glockenspiel defaults to octave 5
+    if (sequence.length === 0) {
+      toast.error("Não entendi essas notas. Tente algo como 'Do Re Mi' ou 'C5 D5'");
+      return;
+    }
+
+    setIsPlayingCustom(true);
+    let step = 0;
+    const baseTempo = 300; 
+
+    const playStep = () => {
+      if (lastCustomNoteRef.current !== null && lastCustomNoteRef.current !== -1) {
+        if (engine) engine.stopNote(lastCustomNoteRef.current.toString(), 0);
+        const lcn = lastCustomNoteRef.current; // capture for closure
+        setActiveNotes((prev) => {
+          const next = new Set(prev);
+          next.delete(lcn);
+          return next;
+        });
+      }
+
+      const midiNote = sequence[step];
+      if (midiNote !== -1) {
+        if (engine) engine.playNote(midiNote, midiNote.toString());
+        setActiveNotes((prev) => new Set(prev).add(midiNote));
+        lastCustomNoteRef.current = midiNote;
+      } else {
+        lastCustomNoteRef.current = null;
+      }
+
+      step = (step + 1) % sequence.length;
+      customTimeoutRef.current = setTimeout(playStep, baseTempo);
+    };
+
+    playStep();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (customTimeoutRef.current) clearTimeout(customTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const newEngine = new SoundfontEngine("glockenspiel");
@@ -50,18 +159,41 @@ export function VirtualGlockenspiel({ title, description }: VirtualGlockenspielP
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
-      <div className="flex flex-wrap items-center justify-center gap-3 mb-8 w-full bg-zinc-100 p-2 rounded-md">
+      <div className="flex flex-wrap items-center gap-4 mb-8">
         <Button
           variant={showNotes ? "default" : "outline"}
-          className={
-            showNotes
-              ? "bg-blue-600 hover:bg-blue-700 text-white font-medium"
-              : "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
-          }
           onClick={() => setShowNotes(!showNotes)}
         >
-          Mostrar Notas
+          {showNotes ? "Ocultar Notas" : "Mostrar Notas"}
         </Button>
+
+        <div className="flex items-center gap-2 ml-auto border-l border-zinc-200 pl-4">
+          <Input 
+            value={customNotesText} 
+            onChange={(e) => setCustomNotesText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                toggleCustomNotes();
+              }
+            }}
+            placeholder="Ex: Do Re Mi ou C5 D5"
+            className="w-full max-w-[280px] bg-white text-zinc-900 text-sm h-10 border-zinc-200"
+          />
+          <Button 
+            onClick={toggleCustomNotes} 
+            disabled={!customNotesText.trim()}
+            variant={isPlayingCustom ? "default" : "outline"}
+            className={
+              isPlayingCustom
+                ? "bg-amber-500 hover:bg-amber-600 text-white font-medium h-10"
+                : "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium h-10"
+            }
+          >
+            {isPlayingCustom ? <Square className="w-4 h-4 mr-2" /> : <Play className="w-4 h-4 mr-2" />}
+            {isPlayingCustom ? "Parar Texto" : "Tocar Texto"}
+          </Button>
+        </div>
       </div>
 
       <div className="w-full bg-[#1c2a33] p-8 md:p-12 rounded-lg shadow-2xl border-4 border-[#0d161c] relative mb-12 flex flex-col justify-center items-center overflow-x-auto">
