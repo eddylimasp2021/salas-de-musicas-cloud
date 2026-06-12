@@ -1,12 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Music2 } from "lucide-react";
+import { Music2, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export function Nav() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const checkUser = async (session: any) => {
@@ -40,13 +41,13 @@ export function Nav() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
-      <div className="mx-auto mt-4 max-w-7xl px-4">
-        <nav className="glass flex items-center justify-between rounded-2xl px-5 py-3">
-          <Link to="/" className="flex items-center gap-2">
+      <div className="mx-auto mt-4 max-w-7xl px-3 sm:px-4">
+        <nav className="glass flex items-center justify-between rounded-2xl px-3 sm:px-5 py-3 gap-2">
+          <Link to="/" className="flex items-center gap-2 min-w-0">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary glow">
               <Music2 className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="font-display text-lg font-bold tracking-tight">Sonata</span>
+            <span className="font-display text-lg font-bold tracking-tight truncate">Sonata</span>
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
             {isLoggedIn ? (
@@ -75,7 +76,7 @@ export function Nav() {
               </>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2">
             {isLoggedIn ? (
               <>
                 {isAdmin && (
@@ -115,7 +116,43 @@ export function Nav() {
               </>
             )}
           </div>
+          <button
+            type="button"
+            aria-label="Abrir menu"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/40 text-foreground"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </nav>
+        {menuOpen && (
+          <div className="md:hidden mt-2 glass rounded-2xl p-4 flex flex-col gap-3 text-sm">
+            {isLoggedIn ? (
+              <>
+                <Link to="/schools" onClick={() => setMenuOpen(false)} className="py-2">Escolas</Link>
+                <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="py-2">Dashboard</Link>
+                {isAdmin && (
+                  <Link to="/admin" onClick={() => setMenuOpen(false)} className="py-2 text-red-400">Painel Admin</Link>
+                )}
+                <Link to="/dashboard" onClick={() => setMenuOpen(false)}>
+                  <Button variant="hero" size="sm" className="w-full">Abrir painel</Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <a href="#features" onClick={() => setMenuOpen(false)} className="py-2">Recursos</a>
+                <a href="#stack" onClick={() => setMenuOpen(false)} className="py-2">Plataforma</a>
+                <a href="#pricing" onClick={() => setMenuOpen(false)} className="py-2">Planos</a>
+                <Link to="/auth" onClick={() => setMenuOpen(false)}>
+                  <Button variant="ghost" size="sm" className="w-full">Entrar</Button>
+                </Link>
+                <Link to="/auth" onClick={() => setMenuOpen(false)}>
+                  <Button variant="hero" size="sm" className="w-full">Começar grátis</Button>
+                </Link>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );
