@@ -556,6 +556,7 @@ export type Database = {
           id: string
           status: string | null
           student_id: string | null
+          tenant_id: string | null
           title: string
           video_url: string
         }
@@ -565,6 +566,7 @@ export type Database = {
           id?: string
           status?: string | null
           student_id?: string | null
+          tenant_id?: string | null
           title: string
           video_url: string
         }
@@ -574,6 +576,7 @@ export type Database = {
           id?: string
           status?: string | null
           student_id?: string | null
+          tenant_id?: string | null
           title?: string
           video_url?: string
         }
@@ -583,6 +586,13 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
