@@ -75,8 +75,9 @@ function encodeDrumData(bpm: number, grid: (0 | 1 | 2)[][]) {
 export function VirtualDrumMachine({ title, description, initialDataStr }: VirtualDrumMachineProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const searchParams = new URLSearchParams(location.search);
-  const dataParam = searchParams.get("data");
+  // In TanStack Router, location.search is an object
+  const searchObj = location.search as any;
+  const dataParam = searchObj?.data;
 
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [bpm, setBpm] = useState(90);
@@ -116,8 +117,8 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
   useEffect(() => {
     // Only update URL if it actually differs from what we currently have
     const newDataString = encodeDrumData(bpm, grid);
-    const searchParams = new URLSearchParams(location.search);
-    const currentData = searchParams.get("data");
+    const searchObj = location.search as any;
+    const currentData = searchObj?.data;
 
     if (currentData !== newDataString && newDataString !== "90-n-44-a---") {
       // Avoid spamming history if it's completely empty grid maybe?

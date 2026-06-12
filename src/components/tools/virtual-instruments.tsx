@@ -82,8 +82,9 @@ import { useLocation } from "@tanstack/react-router";
 
 export function VirtualInstruments() {
   const location = useLocation();
-  const searchParams = new URLSearchParams(location.search);
-  const dataParam = searchParams.get("data");
+  // In TanStack Router, location.search is an object, not a string
+  const searchObj = location.search as any;
+  const dataParam = searchObj?.data;
 
   const [activeInstrument, setActiveInstrument] = useState<string | null>(
     dataParam ? "Caixa de ritmos" : null
