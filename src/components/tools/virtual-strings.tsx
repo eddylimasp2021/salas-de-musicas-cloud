@@ -262,7 +262,12 @@ export function VirtualStrings({
                 <SelectItem value="guitar-nylon">Violão de Nylon</SelectItem>
               </>
             ) : openStrings.length === 4 && instrumentName === "bass-electric" ? (
-              <SelectItem value="bass-electric">Baixo Elétrico</SelectItem>
+              <>
+                <SelectItem value="bass-electric">Baixo Elétrico Original</SelectItem>
+                <SelectItem value="guitar-electric">Baixo Elétrico (Palheta)</SelectItem>
+                <SelectItem value="guitar-acoustic">Baixo Acústico</SelectItem>
+                <SelectItem value="guitar-nylon">Baixo de Nylon (Acústico)</SelectItem>
+              </>
             ) : (
               <SelectItem value="guitar-nylon">Ukulele</SelectItem>
             )}

@@ -100,12 +100,19 @@ export class SoundfontEngine {
     }
 
     let noteName = id;
-    const offset = 0;
+    let offset = 0;
 
     if (this.instrumentName === "drums") {
       noteName = id;
     } else {
-      noteName = midiNote.toString();
+      const folder = this.getFolder();
+      // If we try to play bass notes on a guitar soundfont, pitch shift the lowest E string (40) down
+      if ((folder.startsWith("guitar") || folder === "ukulele") && midiNote < 40) {
+        noteName = "40";
+        offset = midiNote - 40;
+      } else {
+        noteName = midiNote.toString();
+      }
       this.stopNote(id, 0.1);
     }
 
