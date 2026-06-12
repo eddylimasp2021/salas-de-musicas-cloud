@@ -1,58 +1,133 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
-import { Play, Square, Pause } from "lucide-react";
+import { Play, Square, Settings, LayoutGrid, Trash2 } from "lucide-react";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
+import { useNavigate, useLocation } from "@tanstack/react-router";
 
 interface VirtualDrumMachineProps {
-  title: string;
-  description: React.ReactNode;
+  title?: string;
+  description?: React.ReactNode;
+  initialDataStr?: string;
 }
 
-const DRUM_PIECES = [
-  { id: "crash", name: "Prato", color: "bg-yellow-500" },
-  { id: "hihat", name: "Chimbal", color: "bg-green-500" },
-  { id: "hihat-open", name: "Chim. Aberto", color: "bg-emerald-400" },
-  { id: "tom1", name: "Tom", color: "bg-blue-500" },
-  { id: "snare-drum", name: "Caixa", color: "bg-red-500" },
-  { id: "bass", name: "Bumbo", color: "bg-orange-600" },
+const MUSICCA_DRUMS = [
+  { row: 0, name: "Hi-hat (pedal)", mainId: "hihat-foot", altId: null },
+  { row: 1, name: "Timbalão", mainId: "tom1", altId: null },
+  { row: 2, name: "Timbalão de chão", mainId: "floor-tom", altId: null },
+  { row: 3, name: "Ride", mainId: "ride", altId: null },
+  { row: 4, name: "Hi-hat", mainId: "hihat-closed", altId: "hihat-open" },
+  { row: 5, name: "Tarola", mainId: "snare-drum", altId: "snare-stick" },
+  { row: 6, name: "Bombo", mainId: "bass", altId: null },
 ];
 
 const NUM_STEPS = 16;
+const ALPHABET = "abcdefghijklmnop";
 
-export function VirtualDrumMachine({ title, description }: VirtualDrumMachineProps) {
+function decodeDrumData(dataString: string) {
+  const parts = dataString.split("-");
+  if (parts.length < 6) return null;
+  const bpm = parseInt(parts[0], 10) || 90;
+
+  const grid: (0 | 1 | 2)[][] = Array(7)
+    .fill(null)
+    .map(() => Array(16).fill(0));
+
+  const seq = parts[5];
+  let currentRow = -1;
+
+  for (let i = 0; i < seq.length; i++) {
+    const char = seq[i];
+    if (/[1-7]/.test(char)) {
+      currentRow = parseInt(char, 10) - 1; // 0-indexed
+    } else if (/[a-pA-P]/.test(char)) {
+      if (currentRow >= 0 && currentRow < 7) {
+        const isUpper = char === char.toUpperCase();
+        const colIndex = ALPHABET.indexOf(char.toLowerCase());
+        if (colIndex !== -1) {
+          grid[currentRow][colIndex] = isUpper ? 2 : 1;
+        }
+      }
+    }
+  }
+
+  return { bpm, grid };
+}
+
+function encodeDrumData(bpm: number, grid: (0 | 1 | 2)[][]) {
+  let seq = "";
+  for (let r = 0; r < 7; r++) {
+    let rowChars = "";
+    for (let c = 0; c < 16; c++) {
+      const val = grid[r][c];
+      if (val === 1) {
+        rowChars += ALPHABET[c];
+      } else if (val === 2) {
+        rowChars += ALPHABET[c].toUpperCase();
+      }
+    }
+    if (rowChars.length > 0) {
+      seq += (r + 1).toString() + rowChars;
+    }
+  }
+  return `${bpm}-n-44-a--${seq}-`;
+}
+
+export function VirtualDrumMachine({ title, description, initialDataStr }: VirtualDrumMachineProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const dataParam = searchParams.get("data");
+
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
-  const [bpm, setBpm] = useState(120);
+  const [bpm, setBpm] = useState(90);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
 
-  // Grid state: [instrumentIndex][stepIndex]
-  const [grid, setGrid] = useState<boolean[][]>(() => {
-    // Inicializa com um ritmo básico de rock
-    const init = Array(DRUM_PIECES.length)
-      .fill(null)
-      .map(() => Array(NUM_STEPS).fill(false));
-    const bassIdx = 5;
-    const snareIdx = 4;
-    const hihatIdx = 1;
+  // Muted state for rows
+  const [mutedRows, setMutedRows] = useState<boolean[]>(Array(7).fill(false));
 
-    // Bumbo no 1 e 9
-    init[bassIdx][0] = true;
-    init[bassIdx][8] = true;
-    // Caixa no 5 e 13
-    init[snareIdx][4] = true;
-    init[snareIdx][12] = true;
-    // Chimbal em todos os tempos fortes
-    for (let i = 0; i < NUM_STEPS; i += 2) {
-      init[hihatIdx][i] = true;
+  const [grid, setGrid] = useState<(0 | 1 | 2)[][]>(() => {
+    if (dataParam) {
+      const decoded = decodeDrumData(dataParam);
+      if (decoded) return decoded.grid;
     }
-    return init;
+    return Array(7)
+      .fill(null)
+      .map(() => Array(16).fill(0));
   });
 
   const nextStepTimeRef = useRef(0);
   const currentStepRef = useRef(0);
   const timerIDRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
+
+  // When dataParam changes from back/forward navigation
+  useEffect(() => {
+    if (dataParam) {
+      const decoded = decodeDrumData(dataParam);
+      if (decoded) {
+        setBpm(decoded.bpm);
+        setGrid(decoded.grid);
+      }
+    }
+  }, [dataParam]);
+
+  // Sync URL when grid or bpm changes
+  useEffect(() => {
+    // Only update URL if it actually differs from what we currently have
+    const newDataString = encodeDrumData(bpm, grid);
+    const searchParams = new URLSearchParams(location.search);
+    const currentData = searchParams.get("data");
+
+    if (currentData !== newDataString && newDataString !== "90-n-44-a---") {
+      // Avoid spamming history if it's completely empty grid maybe?
+      navigate({
+        to: location.pathname,
+        search: (prev: any) => ({ ...prev, data: newDataString }),
+        replace: true, // Use replace to not spam history
+      });
+    }
+  }, [bpm, grid, navigate, location.pathname, location.search]);
 
   useEffect(() => {
     const newEngine = new SoundfontEngine("drums");
@@ -62,15 +137,53 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
     };
   }, []);
 
-  const toggleCell = (row: number, col: number) => {
-    const newGrid = [...grid];
-    newGrid[row] = [...newGrid[row]];
-    newGrid[row][col] = !newGrid[row][col];
+  const toggleMute = (row: number) => {
+    const newMuted = [...mutedRows];
+    newMuted[row] = !newMuted[row];
+    setMutedRows(newMuted);
+  };
+
+  const clearGrid = () => {
+    setGrid(
+      Array(7)
+        .fill(null)
+        .map(() => Array(16).fill(0))
+    );
+  };
+
+  const handleCellClick = (row: number, col: number) => {
+    if (!engine) return;
+    engine.init();
+
+    const newGrid = grid.map((r) => [...r]);
+    const piece = MUSICCA_DRUMS[row];
+    let val = newGrid[row][col];
+
+    if (val === 0) val = 1;
+    else if (val === 1 && piece.altId) val = 2; // ciclo para o som secundário
+    else val = 0; // zera
+
+    newGrid[row][col] = val;
     setGrid(newGrid);
 
     // Tocar o som se ativou
-    if (newGrid[row][col] && engine) {
-      engine.playNote(0, DRUM_PIECES[row].id);
+    if (!mutedRows[row]) {
+      if (val === 1) engine.playNote(0, piece.mainId);
+      if (val === 2 && piece.altId) engine.playNote(0, piece.altId);
+    }
+  };
+
+  const handleCellDoubleClick = (row: number, col: number) => {
+    const piece = MUSICCA_DRUMS[row];
+    if (!piece.altId) return;
+
+    const newGrid = grid.map((r) => [...r]);
+    // Force set to alternate sound
+    newGrid[row][col] = 2;
+    setGrid(newGrid);
+
+    if (engine && !mutedRows[row]) {
+      engine.playNote(0, piece.altId);
     }
   };
 
@@ -79,9 +192,11 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
 
     // Tocar sons do step atual
     if (engine) {
-      DRUM_PIECES.forEach((piece, rowIndex) => {
-        if (grid[rowIndex][currentStepRef.current]) {
-          engine.playNote(0, piece.id);
+      MUSICCA_DRUMS.forEach((piece, rowIndex) => {
+        if (!mutedRows[rowIndex]) {
+          const val = grid[rowIndex][currentStepRef.current];
+          if (val === 1) engine.playNote(0, piece.mainId);
+          else if (val === 2 && piece.altId) engine.playNote(0, piece.altId);
         }
       });
     }
@@ -105,16 +220,19 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
     timerIDRef.current = window.setTimeout(scheduleStep, delay);
   };
 
-  const startPlayback = () => {
-    if (isPlaying) return;
-    setIsPlaying(true);
-    isPlayingRef.current = true;
+  const togglePlayback = () => {
+    if (!engine) return;
+    engine.init(); // Initialize audio context
 
-    // Inicializar o relógio
-    nextStepTimeRef.current = performance.now() + 50;
-    currentStepRef.current = 0;
-
-    timerIDRef.current = window.setTimeout(scheduleStep, 50);
+    if (isPlaying) {
+      stopPlayback();
+    } else {
+      setIsPlaying(true);
+      isPlayingRef.current = true;
+      nextStepTimeRef.current = performance.now() + 50;
+      currentStepRef.current = 0;
+      timerIDRef.current = window.setTimeout(scheduleStep, 50);
+    }
   };
 
   const stopPlayback = () => {
@@ -126,103 +244,99 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
     setCurrentStep(0);
   };
 
-  // Se o BPM mudar enquanto toca, atualiza o próximo tempo base
-  useEffect(() => {
-    if (isPlayingRef.current) {
-      // Pequeno hack: apenas deixamos o próximo agendamento capturar o novo BPM
-    }
-  }, [bpm]);
-
   return (
-    <div className="w-full max-w-5xl mx-auto flex flex-col items-center">
-      <div className="w-full bg-[#222] p-8 md:p-10 rounded-xl shadow-2xl border-4 border-[#333] mb-12">
-        {/* Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-[#111] p-4 rounded-lg border border-[#444]">
-          <div className="flex items-center gap-4">
-            {!isPlaying ? (
-              <Button onClick={startPlayback} className="bg-emerald-600 hover:bg-emerald-500 w-24">
-                <Play className="w-4 h-4 mr-2" /> Play
-              </Button>
-            ) : (
-              <Button onClick={stopPlayback} className="bg-red-600 hover:bg-red-500 w-24">
-                <Square className="w-4 h-4 mr-2" /> Stop
-              </Button>
-            )}
+    <div className="w-full bg-white text-zinc-900 rounded-lg shadow-sm border border-zinc-200">
+      <div className="p-8">
+        <h1 className="text-3xl font-light mb-8">Caixa de ritmos online</h1>
 
-            <div className="flex flex-col ml-4">
-              <label className="text-xs text-zinc-400 mb-1 font-mono uppercase tracking-wider">
-                BPM / Velocidade
-              </label>
-              <div className="flex items-center gap-3">
-                <Slider
-                  value={[bpm]}
-                  onValueChange={(val) => setBpm(val[0])}
-                  max={240}
-                  min={60}
-                  step={1}
-                  className="w-32 md:w-48"
-                />
-                <span className="text-white font-mono bg-[#333] px-3 py-1 rounded-md text-sm min-w-14 text-center">
-                  {bpm}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="text-zinc-500 font-mono text-xs uppercase tracking-widest flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
-            Sequenciador 16-Passos
-          </div>
+        {/* CONTROLS BAR */}
+        <div className="flex flex-wrap items-center gap-3 mb-10">
+          <button
+            onClick={togglePlayback}
+            className="w-12 h-10 flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 rounded border border-zinc-300 transition-colors"
+          >
+            {isPlaying ? (
+              <Square className="w-4 h-4 fill-current" />
+            ) : (
+              <Play className="w-4 h-4 fill-current ml-1" />
+            )}
+          </button>
+
+          <input
+            type="number"
+            value={bpm}
+            onChange={(e) => setBpm(Number(e.target.value) || 90)}
+            className="w-16 h-10 text-center border border-zinc-300 rounded focus:outline-none focus:border-zinc-400"
+            min="40"
+            max="240"
+          />
+
+          <button className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700">
+            Definições
+          </button>
+
+          <button className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700">
+            Batidas
+          </button>
+
+          <button
+            onClick={clearGrid}
+            className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700"
+          >
+            Limpar
+          </button>
         </div>
 
-        {/* Sequencer Grid */}
+        {/* SEQUENCER GRID */}
         <div className="overflow-x-auto pb-4">
-          <div className="min-w-max flex flex-col gap-2">
-            {/* Step Indicators */}
-            <div className="flex mb-2 pl-24">
-              {Array.from({ length: NUM_STEPS }).map((_, i) => (
-                <div key={i} className="flex-1 text-center w-10 md:w-12 mx-0.5">
-                  <div
-                    className={`h-2 rounded-full transition-colors ${currentStep === i ? "bg-white" : "bg-transparent"}`}
-                  ></div>
-                  <span
-                    className={`text-[10px] font-mono ${i % 4 === 0 ? "text-zinc-300 font-bold" : "text-zinc-600"}`}
-                  >
-                    {i + 1}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Instrument Rows */}
-            {DRUM_PIECES.map((piece, rowIndex) => (
-              <div key={piece.id} className="flex items-center group">
+          <div className="min-w-max flex flex-col gap-[2px]">
+            {MUSICCA_DRUMS.map((piece, rowIndex) => (
+              <div key={rowIndex} className="flex items-center h-10 group">
                 <div
-                  className="w-24 text-right pr-4 text-sm font-semibold text-zinc-400 group-hover:text-zinc-200 transition-colors cursor-pointer"
-                  onClick={() => engine?.playNote(0, piece.id)}
+                  className={`w-36 text-right pr-4 text-sm font-semibold transition-colors cursor-pointer select-none ${
+                    mutedRows[rowIndex] ? "text-zinc-400 line-through" : "text-zinc-600 hover:text-zinc-900"
+                  }`}
+                  onClick={() => toggleMute(rowIndex)}
+                  title="Clique para silenciar"
                 >
                   {piece.name}
                 </div>
 
-                <div className="flex flex-1">
-                  {grid[rowIndex].map((isActive, colIndex) => {
-                    const isBeat = colIndex % 4 === 0;
+                <div className="flex flex-1 items-center gap-[2px]">
+                  {grid[rowIndex].map((val, colIndex) => {
+                    const isBeatStart = colIndex % 4 === 0;
                     return (
-                      <div key={colIndex} className="w-10 md:w-12 mx-0.5">
-                        <button
-                          className={`w-full h-10 rounded-sm transition-all border-b-2
-                            ${
-                              isActive
-                                ? `${piece.color} border-black/30 brightness-110 shadow-[0_0_10px_rgba(255,255,255,0.2)]`
-                                : `bg-[#333] border-[#222] hover:bg-[#444]`
-                            }
-                            ${currentStep === colIndex && isActive ? "brightness-150 scale-95" : ""}
-                            ${currentStep === colIndex && !isActive ? "bg-[#3a3a3a]" : ""}
-                          `}
-                          style={{
-                            opacity: isBeat && !isActive ? 0.8 : 1,
-                          }}
-                          onClick={() => toggleCell(rowIndex, colIndex)}
-                        />
+                      <div
+                        key={colIndex}
+                        className={`relative w-[28px] h-[34px] border border-zinc-200 rounded-[2px] cursor-pointer transition-all duration-75 select-none
+                          ${
+                            val === 1
+                              ? "bg-[#6a9e3e] border-[#6a9e3e]"
+                              : val === 2
+                              ? "bg-[#2c5220] border-[#2c5220]"
+                              : "bg-white hover:bg-zinc-50"
+                          }
+                          ${isBeatStart && val === 0 ? "bg-zinc-50" : ""}
+                        `}
+                        onClick={(e) => {
+                          // Allow native double click handling via detail count if needed
+                          if (e.detail === 2 && piece.altId) {
+                            handleCellDoubleClick(rowIndex, colIndex);
+                          } else {
+                            handleCellClick(rowIndex, colIndex);
+                          }
+                        }}
+                      >
+                        {/* Indicador de número da batida */}
+                        {rowIndex === 0 && val === 0 && isBeatStart && (
+                          <div className="absolute inset-0 flex items-center justify-center text-[11px] text-zinc-400 pointer-events-none">
+                            {colIndex / 4 + 1}
+                          </div>
+                        )}
+                        {/* Playhead Indicator */}
+                        {currentStep === colIndex && isPlaying && (
+                          <div className="absolute inset-0 bg-black/10 pointer-events-none rounded-[2px]" />
+                        )}
                       </div>
                     );
                   })}
@@ -233,9 +347,22 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm w-full text-gray-700">
-        <h2 className="text-xl font-semibold mb-4 text-gray-900">{title}</h2>
-        {description}
+      {/* DESCRIPTION SECTION */}
+      <div className="p-8 border-t border-zinc-100 bg-white text-zinc-700">
+        <h2 className="text-xl font-bold mb-4">Usar a caixa de ritmos</h2>
+        <p className="text-sm leading-relaxed mb-4">
+          Clica nos quadrados para criares o teu próprio ritmo de bateria. Clica duas vezes nos
+          quadrados para alternares entre prato de choque e prato de choque aberto, tarola e a
+          técnica do cross stick. Clica nos nomes dos instrumentos à esquerda para silenciar o som.
+        </p>
+        <p className="text-sm leading-relaxed mb-4">
+          Selecciona "Definições" para alterar o conjunto de bateria, a fórmula de compasso, e activar o swing.
+          Selecciona "Batidas" para escolher ritmos comuns.
+        </p>
+        <p className="text-sm leading-relaxed">
+          Podes salvar o teu ritmo de bateria copiando o endereço web na janela do teu navegador. Isso
+          também te permite partilhar os teus ritmos de bateria com outros.
+        </p>
       </div>
     </div>
   );

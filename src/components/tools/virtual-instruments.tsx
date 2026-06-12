@@ -78,8 +78,16 @@ const categories = [
   },
 ];
 
+import { useLocation } from "@tanstack/react-router";
+
 export function VirtualInstruments() {
-  const [activeInstrument, setActiveInstrument] = useState<string | null>(null);
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const dataParam = searchParams.get("data");
+
+  const [activeInstrument, setActiveInstrument] = useState<string | null>(
+    dataParam ? "Caixa de ritmos" : null
+  );
 
   const handleInstrumentClick = (instrumentName: string) => {
     if (

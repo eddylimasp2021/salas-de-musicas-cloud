@@ -114,8 +114,8 @@ const BEGINNER_LESSONS = [
 ];
 
 export const Route = createFileRoute("/tools/rhythm-training")({
-  validateSearch: (search: Record<string, unknown>): { school?: string } => {
-    return { school: search.school as string | undefined };
+  validateSearch: (search: Record<string, unknown>): { school?: string; data?: string } => {
+    return { school: search.school as string | undefined, data: search.data as string | undefined };
   },
   head: () => ({ meta: [{ title: "Treino de Ritmo · Sonata" }] }),
   component: RhythmTrainingPage,
@@ -339,7 +339,7 @@ function RhythmTrainingPage() {
     | "perception"
     | "musicca"
     | "instruments"
-  >("beginner");
+  >((search as any).data ? "instruments" : "beginner");
 
   // ── Beginner mode state ───────────────────────────────────────────────────
   const [beginnerLesson, setBeginnerLesson] = useState<(typeof BEGINNER_LESSONS)[0] | null>(null);
