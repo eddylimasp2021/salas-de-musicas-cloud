@@ -16,8 +16,8 @@ const bassGrooves: Groove[] = [
   },
   {
     name: "Bossa Nova",
-    tempo: 300,
-    sequence: ["3-0", null, "2-2", "3-0", "3-0", null, "2-2", "3-0"],
+    tempo: 400,
+    sequence: ["3-0", null, "2-2", null, "3-0", null, "2-2", null],
   },
   {
     name: "Samba / Pagode",
