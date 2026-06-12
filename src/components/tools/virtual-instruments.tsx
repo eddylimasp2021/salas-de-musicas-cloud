@@ -31,8 +31,8 @@ const bassGrooves: Groove[] = [
   },
   {
     name: "Reggae",
-    tempo: 250,
-    sequence: [null, null, "3-0", "2-2", null, null, "1-2", "1-0"],
+    tempo: 350,
+    sequence: ["3-5", null, "3-5", null, "2-5", "2-5", "2-7", null], // Classic Stir It Up feel (A - D - E)
   },
   {
     name: "Funk / Disco (Oitavado)",
