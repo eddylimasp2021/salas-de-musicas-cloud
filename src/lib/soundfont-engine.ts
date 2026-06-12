@@ -8,7 +8,7 @@ export class SoundfontEngine {
   volume: number = 0.5;
   instrumentName: string = "";
 
-  constructor(instrumentName: string) {
+  constructor(instrumentName: string = "piano") {
     this.instrumentName = instrumentName;
   }
 
