@@ -21,13 +21,13 @@ const bassGrooves: Groove[] = [
   },
   {
     name: "Samba / Pagode",
-    tempo: 200,
-    sequence: ["3-0", null, "2-2", "3-0", null, "2-2", "3-0", "2-2"],
+    tempo: 150,
+    sequence: ["3-0", null, null, "3-0", "2-2", null, null, "2-2"], // Syncopated 16ths
   },
   {
     name: "Sertanejo / Forró",
-    tempo: 220,
-    sequence: ["3-0", null, "2-2", "3-0", "3-0", null, "2-2", null],
+    tempo: 250,
+    sequence: ["3-0", null, "2-2", null, "3-0", null, "2-2", null], // Classic Dum-Pum-Dum-Pum marching feel
   },
   {
     name: "Reggae",
@@ -42,12 +42,12 @@ const bassGrooves: Groove[] = [
   {
     name: "Heavy Metal (Galope)",
     tempo: 120,
-    sequence: ["3-0", "3-0", "3-0", "3-0", "3-0", "3-0", "3-0", "3-0", "3-3", "3-3", "3-3", "3-3", "3-0", "3-0", "3-0", "3-0"],
+    sequence: ["3-0", null, "3-0", "3-0", "3-0", null, "3-0", "3-0", "3-3", null, "3-3", "3-3", "3-0", null, "3-0", "3-0"], // Real gallop: Dum _ da da
   },
   {
     name: "Walking Bass (Jazz)",
     tempo: 250,
-    sequence: ["3-5", "2-4", "2-5", "2-6", "2-7", "2-7", "1-4", "1-5"],
+    sequence: ["3-5", "2-4", "2-5", "2-6", "2-7", "1-4", "1-5", "1-6"], // A -> C# -> D -> D# -> E -> F# -> G -> G#
   },
 ];
 
