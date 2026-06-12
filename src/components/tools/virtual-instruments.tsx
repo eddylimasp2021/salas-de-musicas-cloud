@@ -2,11 +2,34 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import { Music, AlertCircle, ArrowLeft } from "lucide-react";
 import { VirtualPiano } from "./virtual-piano";
-import { VirtualStrings } from "./virtual-strings";
+import { VirtualStrings, Groove } from "./virtual-strings";
 import { VirtualDrums } from "./virtual-drums";
 import { VirtualXylophone } from "./virtual-xylophone";
 import { VirtualGlockenspiel } from "./virtual-glockenspiel";
 import { VirtualDrumMachine } from "./virtual-drum-machine";
+
+const bassGrooves: Groove[] = [
+  {
+    name: "Rock / Pop (Colcheias)",
+    tempo: 200,
+    sequence: ["3-0", "3-0", "3-0", "3-0", "3-3", "3-3", "3-5", "3-5"],
+  },
+  {
+    name: "Bossa Nova",
+    tempo: 300,
+    sequence: ["3-0", null, "2-2", "3-0", "3-0", null, "2-2", "3-0"],
+  },
+  {
+    name: "Funk / Disco (Oitavado)",
+    tempo: 150,
+    sequence: ["3-0", null, "1-2", null, "3-0", "3-0", "1-2", "1-0"],
+  },
+  {
+    name: "Walking Bass (Jazz)",
+    tempo: 250,
+    sequence: ["3-5", "2-4", "2-5", "2-6", "2-7", "2-7", "1-4", "1-5"],
+  },
+];
 
 const instruments = [
   {
@@ -153,6 +176,7 @@ export function VirtualInstruments() {
             instrumentName="bass-electric"
             openStrings={[43, 38, 33, 28]} // G2, D2, A1, E1
             fretsCount={22}
+            grooves={bassGrooves}
             description={
               <>
                 <p className="text-sm leading-relaxed">

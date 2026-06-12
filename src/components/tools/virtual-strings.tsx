@@ -15,12 +15,19 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
 
+export interface Groove {
+  name: string;
+  tempo: number;
+  sequence: (string | null)[];
+}
+
 interface VirtualStringsProps {
   instrumentName: string;
   openStrings: number[]; // MIDI notes of open strings, from top string (highest pitch) to bottom string (lowest pitch)
   fretsCount: number;
   title: string;
   description: React.ReactNode;
+  grooves?: Groove[];
 }
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -36,11 +43,17 @@ export function VirtualStrings({
   fretsCount,
   title,
   description,
+  grooves,
 }: VirtualStringsProps) {
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [volume, setVolume] = useState(50);
   const [showNotes, setShowNotes] = useState(false);
   const [activeNotes, setActiveNotes] = useState<Set<string>>(new Set());
+
+  // Groove state
+  const [selectedGrooveIdx, setSelectedGrooveIdx] = useState<string>("");
+  const [isPlayingGroove, setIsPlayingGroove] = useState(false);
+  const grooveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Mark mode
   const [isMarkMode, setIsMarkMode] = useState(false);
@@ -114,6 +127,65 @@ export function VirtualStrings({
       engine.stopNote(noteId, 0.5); // Strings ring out a bit
     }
   };
+
+  const stopGroove = useCallback(() => {
+    setIsPlayingGroove(false);
+    if (grooveTimeoutRef.current) {
+      clearTimeout(grooveTimeoutRef.current);
+      grooveTimeoutRef.current = null;
+    }
+    setActiveNotes((prev) => {
+      for (const activeId of prev) {
+         if (engine) engine.stopNote(activeId, 0.05);
+      }
+      return new Set();
+    });
+  }, [engine]);
+
+  const toggleGroove = () => {
+    if (isPlayingGroove) {
+      stopGroove();
+      return;
+    }
+
+    if (!grooves || selectedGrooveIdx === "" || !engine) return;
+    const groove = grooves[Number(selectedGrooveIdx)];
+    if (!groove) return;
+
+    setIsPlayingGroove(true);
+    let step = 0;
+
+    const playStep = () => {
+      const noteId = groove.sequence[step];
+      
+      setActiveNotes((prev) => {
+        // Stop currently playing notes from previous step
+        for (const activeId of prev) {
+           engine.stopNote(activeId, 0.05);
+        }
+        
+        if (noteId) {
+          const [strIdx, frIdx] = noteId.split("-").map(Number);
+          const midi = openStrings[strIdx] + frIdx;
+          engine.playNote(midi, noteId);
+          return new Set([noteId]);
+        }
+        
+        return new Set();
+      });
+
+      step = (step + 1) % groove.sequence.length;
+      grooveTimeoutRef.current = setTimeout(playStep, groove.tempo);
+    };
+
+    playStep();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (grooveTimeoutRef.current) clearTimeout(grooveTimeoutRef.current);
+    };
+  }, []);
 
   const playMarkedNotes = async () => {
     if (!engine) return;
@@ -273,6 +345,34 @@ export function VirtualStrings({
             )}
           </SelectContent>
         </Select>
+
+        {grooves && grooves.length > 0 && (
+          <div className="flex items-center gap-2 ml-4 pl-4 border-l border-zinc-300">
+            <Select value={selectedGrooveIdx} onValueChange={setSelectedGrooveIdx}>
+              <SelectTrigger className="w-[160px] bg-white border-zinc-200 text-zinc-700 font-medium h-10">
+                <SelectValue placeholder="Escolher Ritmo" />
+              </SelectTrigger>
+              <SelectContent>
+                {grooves.map((g, idx) => (
+                  <SelectItem key={idx} value={idx.toString()}>{g.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant={isPlayingGroove ? "default" : "outline"}
+              className={
+                !isPlayingGroove
+                  ? "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+              }
+              onClick={toggleGroove}
+              disabled={selectedGrooveIdx === ""}
+            >
+              {isPlayingGroove ? <Square className="w-4 h-4 mr-2" /> : <Play className="w-4 h-4 mr-2" />}
+              {isPlayingGroove ? "Parar" : "Tocar Ritmo"}
+            </Button>
+          </div>
+        )}
 
         <Dialog>
           <DialogTrigger asChild>
