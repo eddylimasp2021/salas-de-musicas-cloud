@@ -12,6 +12,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
 
@@ -32,6 +33,16 @@ interface VirtualStringsProps {
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const NOTE_LABELS = ["Dó", "Dó#", "Ré", "Ré#", "Mi", "Fá", "Fá#", "Sol", "Sol#", "Lá", "Lá#", "Si"];
+
+const NOTE_ALIASES: Record<string, number> = {
+  "c": 0, "do": 0, "dó": 0, "c#": 1, "db": 1, "do#": 1, "dó#": 1, "reb": 1,
+  "d": 2, "re": 2, "ré": 2, "d#": 3, "eb": 3, "re#": 3, "ré#": 3, "mib": 3,
+  "e": 4, "mi": 4, 
+  "f": 5, "fa": 5, "fá": 5, "f#": 6, "gb": 6, "fa#": 6, "fá#": 6, "solb": 6,
+  "g": 7, "sol": 7, "g#": 8, "ab": 8, "sol#": 8, "lab": 8, "láb": 8,
+  "a": 9, "la": 9, "lá": 9, "a#": 10, "bb": 10, "la#": 10, "lá#": 10, "sib": 10,
+  "b": 11, "si": 11
+};
 
 function getNoteLabel(midi: number) {
   return NOTE_LABELS[midi % 12];
@@ -55,6 +66,11 @@ export function VirtualStrings({
   const [isPlayingGroove, setIsPlayingGroove] = useState(false);
   const [grooveSpeed, setGrooveSpeed] = useState<number>(1);
   const grooveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Custom Notes Input
+  const [customNotesText, setCustomNotesText] = useState("");
+  const [isPlayingCustom, setIsPlayingCustom] = useState(false);
+  const customTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Mark mode
   const [isMarkMode, setIsMarkMode] = useState(false);
@@ -182,9 +198,127 @@ export function VirtualStrings({
     playStep();
   };
 
+  const stopCustom = useCallback(() => {
+    setIsPlayingCustom(false);
+    if (customTimeoutRef.current) {
+      clearTimeout(customTimeoutRef.current);
+      customTimeoutRef.current = null;
+    }
+    setActiveNotes((prev) => {
+      for (const activeId of prev) {
+         if (engine) engine.stopNote(activeId, 0.05);
+      }
+      return new Set();
+    });
+  }, [engine]);
+
+  const findNoteOnFretboard = (targetPitchClass: number, prevMidi?: number) => {
+    const options: { str: number; fret: number; midi: number }[] = [];
+    for (let s = 0; s < openStrings.length; s++) {
+      for (let f = 0; f <= fretsCount; f++) {
+        const midi = openStrings[s] + f;
+        if (midi % 12 === targetPitchClass) {
+          options.push({ str: s, fret: f, midi });
+        }
+      }
+    }
+    if (options.length === 0) return null;
+    
+    if (prevMidi) {
+       options.sort((a, b) => Math.abs(a.midi - prevMidi) - Math.abs(b.midi - prevMidi));
+    } else {
+       options.sort((a, b) => a.midi - b.midi);
+    }
+    return options[0];
+  };
+
+  const parseCustomNotes = (text: string) => {
+    // split by space, comma, semi-colon. NOT hyphen, because of 3-0 tab format
+    const tokens = text.trim().split(/[\s,;]+/);
+    const sequence: (string | null)[] = [];
+    let prevMidi: number | undefined = undefined;
+
+    for (const token of tokens) {
+      if (!token) continue;
+      
+      const lower = token.toLowerCase();
+      if (["pausa", "p", "rest"].includes(lower)) {
+         sequence.push(null);
+         continue;
+      }
+
+      const tabMatch = token.match(/^(\d+)-(\d+)$/);
+      if (tabMatch) {
+         const s = parseInt(tabMatch[1]);
+         const f = parseInt(tabMatch[2]);
+         if (s >= 0 && s < openStrings.length && f >= 0 && f <= fretsCount) {
+           sequence.push(`${s}-${f}`);
+           prevMidi = openStrings[s] + f;
+         }
+         continue;
+      }
+
+      const pitchClass = NOTE_ALIASES[lower];
+      if (pitchClass !== undefined) {
+        const found = findNoteOnFretboard(pitchClass, prevMidi);
+        if (found) {
+          sequence.push(`${found.str}-${found.fret}`);
+          prevMidi = found.midi;
+        }
+      }
+    }
+    return sequence;
+  };
+
+  const toggleCustomNotes = () => {
+    if (isPlayingCustom) {
+      stopCustom();
+      return;
+    }
+
+    if (!customNotesText.trim() || !engine) return;
+    
+    if (isPlayingGroove) stopGroove();
+
+    const sequence = parseCustomNotes(customNotesText);
+    if (sequence.length === 0) return;
+
+    setIsPlayingCustom(true);
+    let step = 0;
+    const baseTempo = 300; 
+
+    const playStep = () => {
+      const noteId = sequence[step];
+      
+      setActiveNotes((prev) => {
+        for (const activeId of prev) {
+           engine.stopNote(activeId, 0.05);
+        }
+        
+        if (noteId) {
+          const [strIdx, frIdx] = noteId.split("-").map(Number);
+          const midi = openStrings[strIdx] + frIdx;
+          engine.playNote(midi, noteId);
+          return new Set([noteId]);
+        }
+        return new Set();
+      });
+
+      step++;
+      if (step >= sequence.length) {
+         customTimeoutRef.current = setTimeout(() => stopCustom(), baseTempo / grooveSpeed);
+      } else {
+         customTimeoutRef.current = setTimeout(playStep, baseTempo / grooveSpeed);
+      }
+    };
+
+    playStep();
+  };
+
   useEffect(() => {
     return () => {
       if (grooveTimeoutRef.current) clearTimeout(grooveTimeoutRef.current);
+      if (customTimeoutRef.current) clearTimeout(customTimeoutRef.current);
     };
   }, []);
 
@@ -400,6 +534,28 @@ export function VirtualStrings({
             </Button>
           </div>
         )}
+
+        <div className="flex items-center gap-2 ml-auto border-l border-zinc-300 pl-4 flex-1 justify-end">
+          <Input 
+            value={customNotesText} 
+            onChange={(e) => setCustomNotesText(e.target.value)}
+            placeholder="Ex: Do Re Mi Fa Sol ou 3-0 3-5"
+            className="w-full max-w-[280px] bg-white text-sm h-10 border-zinc-200"
+          />
+          <Button 
+            onClick={toggleCustomNotes} 
+            disabled={!customNotesText.trim()}
+            variant={isPlayingCustom ? "default" : "outline"}
+            className={
+              isPlayingCustom
+                ? "bg-amber-500 hover:bg-amber-600 text-white font-medium h-10"
+                : "bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700 font-medium h-10"
+            }
+          >
+            {isPlayingCustom ? <Square className="w-4 h-4 mr-2" /> : <Play className="w-4 h-4 mr-2" />}
+            {isPlayingCustom ? "Parar Texto" : "Tocar Texto"}
+          </Button>
+        </div>
 
         <Dialog>
           <DialogTrigger asChild>
