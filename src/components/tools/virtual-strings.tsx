@@ -247,9 +247,15 @@ export function VirtualStrings({
   };
 
   const parseCustomNotes = (text: string) => {
-    // split by space, comma, semi-colon. NOT hyphen, because of 3-0 tab format
-    const tokens = text.trim().split(/[\s,;]+/);
+    // Regex to match any valid note, cipher, accidental, pause, or tab format. 
+    // This allows users to type "domisol" without spaces and still have it work!
+    const noteRegex = /(do#|dó#|reb|re#|ré#|mib|fa#|fá#|solb|sol#|lab|láb|la#|lá#|sib|do|dó|re|ré|mi|fa|fá|sol|la|lá|si|c#|db|d#|eb|f#|gb|g#|ab|a#|bb|c|d|e|f|g|a|b|pausa|rest|p|\d+-\d+)/gi;
+    
+    const tokens = text.match(noteRegex);
     const sequence: (string | null)[] = [];
+    
+    if (!tokens) return sequence;
+
     let prevMidi: number | undefined = undefined;
 
     for (const token of tokens) {
