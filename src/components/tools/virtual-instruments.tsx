@@ -286,16 +286,32 @@ export function VirtualInstruments() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="flex-1 max-w-5xl">
         {activeInstrument &&
-        ["Piano", "Guitarra", "Baixo", "Uquelele", "Bateria", "Xilofone"].includes(
-          activeInstrument,
-        ) ? (
-          <div className="bg-[#111] p-6 shadow-sm border border-[#222] min-h-[calc(100vh-6rem)]">
+        [
+          "Piano",
+          "Guitarra",
+          "Baixo",
+          "Uquelele",
+          "Bateria",
+          "Xilofone",
+          "Caixa de ritmos",
+          "Jogo de sinos",
+        ].includes(activeInstrument) ? (
+          <div
+            className={`p-6 shadow-sm min-h-[calc(100vh-6rem)] ${
+              activeInstrument === "Caixa de ritmos"
+                ? "" // Deixa sem fundo escuro para ficar melhor
+                : "bg-[#111] border border-[#222]"
+            }`}
+          >
             <button
               onClick={() => setActiveInstrument(null)}
-              className="flex items-center text-sm text-zinc-400 hover:text-white mb-6 transition-colors"
+              className={`flex items-center text-sm mb-6 transition-colors ${
+                activeInstrument === "Caixa de ritmos"
+                  ? "text-zinc-600 hover:text-zinc-900"
+                  : "text-zinc-400 hover:text-white"
+              }`}
             >
               <ArrowLeft className="w-4 h-4 mr-1" />
               Voltar aos instrumentos
