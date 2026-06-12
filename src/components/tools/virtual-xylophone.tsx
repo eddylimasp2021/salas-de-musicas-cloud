@@ -10,6 +10,7 @@ import { Groove } from "./virtual-strings";
 interface VirtualXylophoneProps {
   title: string;
   description: React.ReactNode;
+  grooves?: Groove[];
 }
 
 const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
