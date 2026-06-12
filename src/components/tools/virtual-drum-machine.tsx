@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Play, Square, Settings, LayoutGrid, Trash2 } from "lucide-react";
+import { Play, Square, Settings, LayoutGrid, Trash2, ChevronDown } from "lucide-react";
 import { SoundfontEngine } from "@/lib/soundfont-engine";
 import { useNavigate, useLocation } from "@tanstack/react-router";
 
 interface VirtualDrumMachineProps {
   title?: string;
   description?: React.ReactNode;
-  initialDataStr?: string;
 }
 
 const MUSICCA_DRUMS = [
@@ -20,31 +18,30 @@ const MUSICCA_DRUMS = [
   { row: 6, name: "Bombo", mainId: "bass", altId: null },
 ];
 
-const NUM_STEPS = 16;
-const ALPHABET = "abcdefghijklmnop";
-import { toast } from "sonner";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
 
 const DRUM_PRESETS = [
   { name: "Rock Básico", data: "90-n-44-a--5acegikmo6em7ai-" },
   { name: "Disco", data: "120-n-44-a--5acegikmo6cgm7aegi-" },
-  { name: "Hip-Hop Clássico", data: "85-n-44-a--5acegikmo6en7a-i-" },
-  { name: "Reggae", data: "75-n-44-a--5acegikmo6e-m7c-k-" },
+  { name: "Hip-Hop Clássico", data: "85-y-44-a--5acegikmo6en7a-i-" },
+  { name: "Reggae", data: "75-y-44-a--5acegikmo6e-m7c-k-" },
+  { name: "Valsa (3/4)", data: "110-n-34-a--5acegik6e-i-7a---" },
+  { name: "Take Five (5/4)", data: "160-y-54-a--4ac--g-ik-mo-qs-5----e-i---o--r-7a-----k-----" }
 ];
 
 function decodeDrumData(dataString: string) {
   const parts = dataString.split("-");
   if (parts.length < 6) return null;
   const bpm = parseInt(parts[0], 10) || 90;
+  const swing = parts[1] === "y";
+  const timeSignature = parts[2] || "44"; // "34", "44", "54"
+  const kit = parts[3] || "a";
+
+  const numSteps = timeSignature === "34" ? 12 : timeSignature === "54" ? 20 : 16;
 
   const grid: (0 | 1 | 2)[][] = Array(7)
     .fill(null)
-    .map(() => Array(16).fill(0));
+    .map(() => Array(numSteps).fill(0));
 
   const seq = parts[5];
   let currentRow = -1;
@@ -53,25 +50,33 @@ function decodeDrumData(dataString: string) {
     const char = seq[i];
     if (/[1-7]/.test(char)) {
       currentRow = parseInt(char, 10) - 1; // 0-indexed
-    } else if (/[a-pA-P]/.test(char)) {
+    } else if (/[a-zA-Z]/.test(char)) {
       if (currentRow >= 0 && currentRow < 7) {
         const isUpper = char === char.toUpperCase();
         const colIndex = ALPHABET.indexOf(char.toLowerCase());
-        if (colIndex !== -1) {
+        if (colIndex !== -1 && colIndex < numSteps) {
           grid[currentRow][colIndex] = isUpper ? 2 : 1;
         }
       }
     }
   }
 
-  return { bpm, grid };
+  return { bpm, swing, timeSignature, kit, grid, numSteps };
 }
 
-function encodeDrumData(bpm: number, grid: (0 | 1 | 2)[][]) {
+function encodeDrumData(
+  bpm: number,
+  swing: boolean,
+  timeSignature: string,
+  kit: string,
+  grid: (0 | 1 | 2)[][]
+) {
   let seq = "";
+  const numSteps = grid[0]?.length || 16;
+
   for (let r = 0; r < 7; r++) {
     let rowChars = "";
-    for (let c = 0; c < 16; c++) {
+    for (let c = 0; c < numSteps; c++) {
       const val = grid[r][c];
       if (val === 1) {
         rowChars += ALPHABET[c];
@@ -83,20 +88,28 @@ function encodeDrumData(bpm: number, grid: (0 | 1 | 2)[][]) {
       seq += (r + 1).toString() + rowChars;
     }
   }
-  return `${bpm}-n-44-a--${seq}-`;
+  const swingChar = swing ? "y" : "n";
+  return `${bpm}-${swingChar}-${timeSignature}-${kit}--${seq}-`;
 }
 
-export function VirtualDrumMachine({ title, description, initialDataStr }: VirtualDrumMachineProps) {
+export function VirtualDrumMachine({ title, description }: VirtualDrumMachineProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  // In TanStack Router, location.search is an object
   const searchObj = location.search as any;
   const dataParam = searchObj?.data;
 
   const [engine, setEngine] = useState<SoundfontEngine | null>(null);
   const [bpm, setBpm] = useState(90);
+  const [swing, setSwing] = useState(false);
+  const [timeSignature, setTimeSignature] = useState("44");
+  const [kit, setKit] = useState("a");
+  const [numSteps, setNumSteps] = useState(16);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
+
+  const [showSettings, setShowSettings] = useState(false);
+  const [showBeats, setShowBeats] = useState(false);
 
   // Muted state for rows
   const [mutedRows, setMutedRows] = useState<boolean[]>(Array(7).fill(false));
@@ -116,33 +129,35 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
   const timerIDRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
 
-  // When dataParam changes from back/forward navigation
+  // Initialize from URL data if it changes via navigation
   useEffect(() => {
     if (dataParam) {
       const decoded = decodeDrumData(dataParam);
       if (decoded) {
         setBpm(decoded.bpm);
+        setSwing(decoded.swing);
+        setTimeSignature(decoded.timeSignature);
+        setKit(decoded.kit);
+        setNumSteps(decoded.numSteps);
         setGrid(decoded.grid);
       }
     }
   }, [dataParam]);
 
-  // Sync URL when grid or bpm changes
+  // Sync URL when state changes
   useEffect(() => {
-    // Only update URL if it actually differs from what we currently have
-    const newDataString = encodeDrumData(bpm, grid);
+    const newDataString = encodeDrumData(bpm, swing, timeSignature, kit, grid);
     const searchObj = location.search as any;
     const currentData = searchObj?.data;
 
     if (currentData !== newDataString && newDataString !== "90-n-44-a---") {
-      // Avoid spamming history if it's completely empty grid maybe?
       navigate({
         to: location.pathname,
         search: (prev: any) => ({ ...prev, data: newDataString }),
-        replace: true, // Use replace to not spam history
+        replace: true,
       });
     }
-  }, [bpm, grid, navigate, location.pathname, location.search]);
+  }, [bpm, swing, timeSignature, kit, grid, navigate, location.pathname, location.search]);
 
   useEffect(() => {
     const newEngine = new SoundfontEngine("drums");
@@ -151,6 +166,35 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
       stopPlayback();
     };
   }, []);
+
+  const handleTimeSignatureChange = (newSig: string) => {
+    setTimeSignature(newSig);
+    const newNumSteps = newSig === "34" ? 12 : newSig === "54" ? 20 : 16;
+    setNumSteps(newNumSteps);
+
+    setGrid((prevGrid) => {
+      return prevGrid.map((row) => {
+        const newRow = Array(newNumSteps).fill(0);
+        for (let i = 0; i < Math.min(row.length, newNumSteps); i++) {
+          newRow[i] = row[i];
+        }
+        return newRow;
+      });
+    });
+  };
+
+  const loadPreset = (dataStr: string) => {
+    const decoded = decodeDrumData(dataStr);
+    if (decoded) {
+      setBpm(decoded.bpm);
+      setSwing(decoded.swing);
+      setTimeSignature(decoded.timeSignature);
+      setKit(decoded.kit);
+      setNumSteps(decoded.numSteps);
+      setGrid(decoded.grid);
+      setShowBeats(false);
+    }
+  };
 
   const toggleMute = (row: number) => {
     const newMuted = [...mutedRows];
@@ -162,7 +206,7 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
     setGrid(
       Array(7)
         .fill(null)
-        .map(() => Array(16).fill(0))
+        .map(() => Array(numSteps).fill(0))
     );
   };
 
@@ -219,11 +263,24 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
     setCurrentStep(currentStepRef.current);
 
     // Avançar
-    currentStepRef.current = (currentStepRef.current + 1) % NUM_STEPS;
+    const oldStep = currentStepRef.current;
+    currentStepRef.current = (currentStepRef.current + 1) % numSteps;
 
     // Calcular tempo até o próximo step (16th note)
     const msPer16th = 15000 / bpm;
-    nextStepTimeRef.current += msPer16th;
+    let stepDuration = msPer16th;
+
+    if (swing) {
+      // Se for número par, aumenta o tempo (primeira nota do par é mais longa)
+      // Se for número ímpar, diminui (segunda nota é mais curta)
+      if (oldStep % 2 === 0) {
+        stepDuration = msPer16th * 1.33;
+      } else {
+        stepDuration = msPer16th * 0.67;
+      }
+    }
+
+    nextStepTimeRef.current += stepDuration;
 
     const now = performance.now();
     let delay = nextStepTimeRef.current - now;
@@ -259,6 +316,18 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
     setCurrentStep(0);
   };
 
+  // Click outside listener for modals
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (!(e.target as Element).closest('.popover-container')) {
+        setShowSettings(false);
+        setShowBeats(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   return (
     <div className="w-full bg-white text-zinc-900 rounded-lg shadow-sm border border-zinc-200">
       <div className="p-8">
@@ -284,40 +353,91 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
             className="w-16 h-10 text-center border border-zinc-300 rounded focus:outline-none focus:border-zinc-400"
             min="40"
             max="240"
+            title="Andamento (BPM)"
           />
 
-          <button
-            onClick={() => toast("As definições completas (compasso, swing) estarão disponíveis em breve!")}
-            className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700"
-          >
-            Definições
-          </button>
+          <div className="relative popover-container">
+            <button
+              onClick={() => {
+                setShowSettings(!showSettings);
+                setShowBeats(false);
+              }}
+              className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700 flex items-center gap-2"
+            >
+              Definições <ChevronDown className="w-3 h-3" />
+            </button>
+            {showSettings && (
+              <div className="absolute top-12 left-0 w-64 bg-white border border-zinc-200 shadow-xl rounded-md p-4 z-50">
+                <div className="mb-4">
+                  <label className="block text-xs font-semibold text-zinc-500 mb-1 uppercase tracking-wider">
+                    Conjunto de Bateria
+                  </label>
+                  <select
+                    className="w-full h-8 text-sm border-zinc-200 rounded bg-zinc-50"
+                    value={kit}
+                    onChange={(e) => setKit(e.target.value)}
+                  >
+                    <option value="a">Acústico</option>
+                  </select>
+                </div>
+                <div className="mb-4">
+                  <label className="block text-xs font-semibold text-zinc-500 mb-1 uppercase tracking-wider">
+                    Fórmula de Compasso
+                  </label>
+                  <select
+                    className="w-full h-8 text-sm border-zinc-200 rounded bg-zinc-50"
+                    value={timeSignature}
+                    onChange={(e) => handleTimeSignatureChange(e.target.value)}
+                  >
+                    <option value="34">3/4 (12 passos)</option>
+                    <option value="44">4/4 (16 passos)</option>
+                    <option value="54">5/4 (20 passos)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-500 mb-1 uppercase tracking-wider">
+                    Swing
+                  </label>
+                  <select
+                    className="w-full h-8 text-sm border-zinc-200 rounded bg-zinc-50"
+                    value={swing ? "y" : "n"}
+                    onChange={(e) => setSwing(e.target.value === "y")}
+                  >
+                    <option value="n">Não</option>
+                    <option value="y">Sim</option>
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700">
-                Batidas
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 bg-white">
-              {DRUM_PRESETS.map((preset, idx) => (
-                <DropdownMenuItem
-                  key={idx}
-                  className="cursor-pointer"
-                  onClick={() => {
-                    const decoded = decodeDrumData(preset.data);
-                    if (decoded) {
-                      setBpm(decoded.bpm);
-                      setGrid(decoded.grid);
-                      toast(`Batida carregada: ${preset.name}`);
-                    }
-                  }}
-                >
-                  {preset.name}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="relative popover-container">
+            <button
+              onClick={() => {
+                setShowBeats(!showBeats);
+                setShowSettings(false);
+              }}
+              className="h-10 px-4 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded text-sm transition-colors text-zinc-700 flex items-center gap-2"
+            >
+              Batidas <ChevronDown className="w-3 h-3" />
+            </button>
+            {showBeats && (
+              <div className="absolute top-12 left-0 w-48 bg-white border border-zinc-200 shadow-xl rounded-md py-2 z-50">
+                <div className="px-3 pb-2 text-xs font-semibold text-zinc-500 uppercase tracking-wider border-b border-zinc-100 mb-2">
+                  Ritmos Comuns
+                </div>
+                {DRUM_PRESETS.map((preset, idx) => (
+                  <div
+                    key={idx}
+                    className="px-4 py-2 text-sm hover:bg-zinc-100 cursor-pointer"
+                    onClick={() => loadPreset(preset.data)}
+                  >
+                    {preset.name}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <button
             onClick={clearGrid}
@@ -334,7 +454,9 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
               <div key={rowIndex} className="flex items-center h-10 group">
                 <div
                   className={`w-36 text-right pr-4 text-sm font-semibold transition-colors cursor-pointer select-none ${
-                    mutedRows[rowIndex] ? "text-zinc-400 line-through" : "text-zinc-600 hover:text-zinc-900"
+                    mutedRows[rowIndex]
+                      ? "text-zinc-400 line-through"
+                      : "text-zinc-600 hover:text-zinc-900"
                   }`}
                   onClick={() => toggleMute(rowIndex)}
                   title="Clique para silenciar"
@@ -353,8 +475,8 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
                             val === 1
                               ? "bg-[#6a9e3e] border-[#6a9e3e]"
                               : val === 2
-                              ? "bg-[#2c5220] border-[#2c5220]"
-                              : "bg-white hover:bg-zinc-50"
+                                ? "bg-[#2c5220] border-[#2c5220]"
+                                : "bg-white hover:bg-zinc-50"
                           }
                           ${isBeatStart && val === 0 ? "bg-zinc-50" : ""}
                         `}
@@ -396,12 +518,12 @@ export function VirtualDrumMachine({ title, description, initialDataStr }: Virtu
           técnica do cross stick. Clica nos nomes dos instrumentos à esquerda para silenciar o som.
         </p>
         <p className="text-sm leading-relaxed mb-4">
-          Selecciona "Definições" para alterar o conjunto de bateria, a fórmula de compasso, e activar o swing.
-          Selecciona "Batidas" para escolher ritmos comuns.
+          Selecciona "Definições" para alterar o conjunto de bateria, a fórmula de compasso, e
+          activar o swing. Selecciona "Batidas" para escolher ritmos comuns.
         </p>
         <p className="text-sm leading-relaxed">
-          Podes salvar o teu ritmo de bateria copiando o endereço web na janela do teu navegador. Isso
-          também te permite partilhar os teus ritmos de bateria com outros.
+          Podes salvar o teu ritmo de bateria copiando o endereço web na janela do teu navegador.
+          Isso também te permite partilhar os teus ritmos de bateria com outros.
         </p>
       </div>
     </div>
