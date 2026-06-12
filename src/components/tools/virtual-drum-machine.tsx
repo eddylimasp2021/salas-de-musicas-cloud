@@ -233,20 +233,6 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
     }
   };
 
-  const handleCellDoubleClick = (row: number, col: number) => {
-    const piece = MUSICCA_DRUMS[row];
-    if (!piece.altId) return;
-
-    const newGrid = grid.map((r) => [...r]);
-    // Force set to alternate sound
-    newGrid[row][col] = 2;
-    setGrid(newGrid);
-
-    if (engine && !mutedRows[row]) {
-      engine.playNote(0, piece.altId);
-    }
-  };
-
   const scheduleStep = () => {
     if (!isPlayingRef.current) return;
 
@@ -492,14 +478,7 @@ export function VirtualDrumMachine({ title, description }: VirtualDrumMachinePro
                           }
                           ${isBeatStart && val === 0 ? "bg-zinc-50" : ""}
                         `}
-                        onClick={(e) => {
-                          // Allow native double click handling via detail count if needed
-                          if (e.detail === 2 && piece.altId) {
-                            handleCellDoubleClick(rowIndex, colIndex);
-                          } else {
-                            handleCellClick(rowIndex, colIndex);
-                          }
-                        }}
+                        onClick={() => handleCellClick(rowIndex, colIndex)}
                       >
                         {/* Indicador de número da batida */}
                         {rowIndex === 0 && val === 0 && isBeatStart && (

@@ -2,7 +2,7 @@ export class SoundfontEngine {
   audioCtx: AudioContext | null = null;
   masterGain: GainNode | null = null;
   buffers: Map<string, AudioBuffer> = new Map();
-  activeSources: Map<string, { source: AudioBufferSourceNode; gain: GainNode }> = new Map();
+  activeSources: Set<{ id: string; source: AudioBufferSourceNode; gain: GainNode }> = new Set();
   volume: number = 0.5;
   instrumentName: string = "";
 
@@ -64,9 +64,13 @@ export class SoundfontEngine {
     this.init();
     if (!this.audioCtx || !this.masterGain) return;
 
-    if (this.activeSources.has(id)) {
-      this.stopNote(id, 0.1);
+    // Chimbau Mute Group: se tocar chimbau fechado ou pedal, corta o chimbau aberto
+    if (id === "hihat" || id === "hihat-foot") {
+      this.stopNote("hihat-open", 0.05);
     }
+    
+    // NOTA: Removido o choking padrão (this.activeSources.has(id)) para permitir
+    // que cymbals e outros tambores se sobreponham naturalmente.
 
     let noteName = id;
     const offset = 0;
@@ -75,14 +79,12 @@ export class SoundfontEngine {
       noteName = id; // id is "kick", "snare", etc.
     } else {
       noteName = midiNote.toString(); // We download exact notes
+      // Em instrumentos melódicos, talvez queiramos cortar a mesma nota
+      this.stopNote(id, 0.1);
     }
 
     const buffer = await this.getBuffer(this.getFolder(), noteName);
     if (!buffer) return;
-
-    if (this.activeSources.has(id) && this.activeSources.get(id)?.source.buffer) {
-      this.stopNote(id, 0.05);
-    }
 
     const source = this.audioCtx.createBufferSource();
     source.buffer = buffer;
@@ -99,24 +101,33 @@ export class SoundfontEngine {
     gain.connect(this.masterGain);
 
     source.start(playTime);
-    this.activeSources.set(id, { source, gain });
+    
+    const activeObj = { id, source, gain };
+    this.activeSources.add(activeObj);
+    
+    source.onended = () => {
+      this.activeSources.delete(activeObj);
+    };
   }
 
   stopNote(id: string, fadeTime: number = 0.3) {
     if (!this.audioCtx) return;
-    const active = this.activeSources.get(id);
-    if (active) {
-      active.gain.gain.cancelScheduledValues(this.audioCtx.currentTime);
-      active.gain.gain.setValueAtTime(active.gain.gain.value, this.audioCtx.currentTime);
-      active.gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + fadeTime);
-      active.source.stop(this.audioCtx.currentTime + fadeTime);
-      this.activeSources.delete(id);
+    for (const active of this.activeSources) {
+      if (active.id === id) {
+        active.gain.gain.cancelScheduledValues(this.audioCtx.currentTime);
+        active.gain.gain.setValueAtTime(active.gain.gain.value, this.audioCtx.currentTime);
+        active.gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + fadeTime);
+        active.source.stop(this.audioCtx.currentTime + fadeTime);
+        this.activeSources.delete(active);
+      }
     }
   }
 
   stopAll(fadeTime: number = 0.3) {
     if (!this.audioCtx) return;
-    this.activeSources.forEach((_, id) => {
+    // Extract unique IDs currently active
+    const uniqueIds = Array.from(new Set(Array.from(this.activeSources).map(a => a.id)));
+    uniqueIds.forEach(id => {
       this.stopNote(id, fadeTime);
     });
   }
