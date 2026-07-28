@@ -18,6 +18,7 @@ import { Route as SchoolsRouteImport } from './routes/schools'
 import { Route as PermissionsAuditRouteImport } from './routes/permissions-audit'
 import { Route as PaymentsSetupRouteImport } from './routes/payments-setup'
 import { Route as PaymentsRouteImport } from './routes/payments'
+import { Route as NotificationSettingsRouteImport } from './routes/notification-settings'
 import { Route as MyPaymentsRouteImport } from './routes/my-payments'
 import { Route as InvitesRouteImport } from './routes/invites'
 import { Route as ExperimentalRouteImport } from './routes/experimental'
@@ -92,6 +93,11 @@ const PaymentsSetupRoute = PaymentsSetupRouteImport.update({
 const PaymentsRoute = PaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationSettingsRoute = NotificationSettingsRouteImport.update({
+  id: '/notification-settings',
+  path: '/notification-settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyPaymentsRoute = MyPaymentsRouteImport.update({
@@ -263,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/experimental': typeof ExperimentalRoute
   '/invites': typeof InvitesRoute
   '/my-payments': typeof MyPaymentsRoute
+  '/notification-settings': typeof NotificationSettingsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
   '/permissions-audit': typeof PermissionsAuditRoute
@@ -304,6 +311,7 @@ export interface FileRoutesByTo {
   '/experimental': typeof ExperimentalRoute
   '/invites': typeof InvitesRoute
   '/my-payments': typeof MyPaymentsRoute
+  '/notification-settings': typeof NotificationSettingsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
   '/permissions-audit': typeof PermissionsAuditRoute
@@ -346,6 +354,7 @@ export interface FileRoutesById {
   '/experimental': typeof ExperimentalRoute
   '/invites': typeof InvitesRoute
   '/my-payments': typeof MyPaymentsRoute
+  '/notification-settings': typeof NotificationSettingsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
   '/permissions-audit': typeof PermissionsAuditRoute
@@ -389,6 +398,7 @@ export interface FileRouteTypes {
     | '/experimental'
     | '/invites'
     | '/my-payments'
+    | '/notification-settings'
     | '/payments'
     | '/payments-setup'
     | '/permissions-audit'
@@ -430,6 +440,7 @@ export interface FileRouteTypes {
     | '/experimental'
     | '/invites'
     | '/my-payments'
+    | '/notification-settings'
     | '/payments'
     | '/payments-setup'
     | '/permissions-audit'
@@ -471,6 +482,7 @@ export interface FileRouteTypes {
     | '/experimental'
     | '/invites'
     | '/my-payments'
+    | '/notification-settings'
     | '/payments'
     | '/payments-setup'
     | '/permissions-audit'
@@ -513,6 +525,7 @@ export interface RootRouteChildren {
   ExperimentalRoute: typeof ExperimentalRoute
   InvitesRoute: typeof InvitesRoute
   MyPaymentsRoute: typeof MyPaymentsRoute
+  NotificationSettingsRoute: typeof NotificationSettingsRoute
   PaymentsRoute: typeof PaymentsRoute
   PaymentsSetupRoute: typeof PaymentsSetupRoute
   PermissionsAuditRoute: typeof PermissionsAuditRoute
@@ -599,6 +612,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/payments'
       preLoaderRoute: typeof PaymentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notification-settings': {
+      id: '/notification-settings'
+      path: '/notification-settings'
+      fullPath: '/notification-settings'
+      preLoaderRoute: typeof NotificationSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-payments': {
@@ -842,6 +862,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExperimentalRoute: ExperimentalRoute,
   InvitesRoute: InvitesRoute,
   MyPaymentsRoute: MyPaymentsRoute,
+  NotificationSettingsRoute: NotificationSettingsRoute,
   PaymentsRoute: PaymentsRoute,
   PaymentsSetupRoute: PaymentsSetupRoute,
   PermissionsAuditRoute: PermissionsAuditRoute,
