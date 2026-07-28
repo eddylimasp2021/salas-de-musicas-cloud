@@ -85,15 +85,17 @@ export const grantRoomAccess = createServerFn({ method: "POST" })
       details: { auto_renew: Boolean(data.autoRenew), sla_minutes: data.slaMinutes ?? 1440 },
     } as any);
 
-    await supabaseAdmin.from("user_notifications").insert({
-      user_id: data.userId,
-      type: "system",
+    const { notifyUser } = await import("./notifications.server");
+    await notifyUser({
+      userId: data.userId,
+      event: "grant",
       title: "Acesso concedido",
       body: `Você recebeu acesso ${role} à sala ${room === "*" ? "(todas)" : room}${
         expiresAt ? ` até ${new Date(expiresAt).toLocaleDateString("pt-BR")}` : ""
       }.`,
       link: "/access-requests",
-    } as any);
+      metadata: { tenant_id: data.tenantId, room, role },
+    });
 
     return { ok: true, expiresAt, room };
   });
@@ -133,13 +135,16 @@ export const revokeRoomAccess = createServerFn({ method: "POST" })
       reason: (data.reason ?? "").slice(0, 300) || null,
     } as any);
 
-    await supabaseAdmin.from("user_notifications").insert({
-      user_id: grant.user_id,
+    const { notifyUser } = await import("./notifications.server");
+    await notifyUser({
+      userId: grant.user_id,
+      event: "revoke",
       type: "alert",
       title: "Acesso removido",
       body: `Seu acesso à sala ${grant.room === "*" ? "(todas)" : grant.room} foi removido.`,
       link: "/access-requests",
-    } as any);
+      metadata: { tenant_id: grant.tenant_id, room: grant.room },
+    });
 
     return { ok: true };
   });
@@ -178,15 +183,17 @@ export const renewRoomAccess = createServerFn({ method: "POST" })
       reason: `Renovado por ${days} dias`,
     } as any);
 
-    await supabaseAdmin.from("user_notifications").insert({
-      user_id: grant.user_id,
-      type: "system",
+    const { notifyUser } = await import("./notifications.server");
+    await notifyUser({
+      userId: grant.user_id,
+      event: "renew",
       title: "Acesso renovado",
       body: `Seu acesso à sala ${grant.room === "*" ? "(todas)" : grant.room} vale até ${new Date(
         expiresAt,
       ).toLocaleDateString("pt-BR")}.`,
       link: "/access-requests",
-    } as any);
+      metadata: { tenant_id: grant.tenant_id, room: grant.room },
+    });
 
     return { ok: true, expiresAt };
   });
