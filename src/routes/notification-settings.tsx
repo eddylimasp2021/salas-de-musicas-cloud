@@ -177,6 +177,25 @@ function NotificationSettingsPage() {
       </section>
 
       {provider && (
+        <section className="mb-8 rounded-2xl border border-dashed border-amber-500/50 bg-amber-500/5 p-5" data-testid="domain-card">
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-medium">
+            <Mail className="h-5 w-5 text-amber-500" /> Domínio de e-mail (SPF, DKIM e remetente)
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Status: <span className="font-medium text-amber-500">pendente de configuração</span>. Os
+            templates premium de permissões já estão prontos e são registrados no histórico, mas o
+            envio real só começa quando um domínio próprio for verificado (registros SPF e DKIM
+            criados automaticamente na delegação do subdomínio, ex.: <code>avisos.suaescola.com.br</code>).
+          </p>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>Enquanto isso, notificações in-app e push continuam funcionando normalmente.</li>
+            <li>Os e-mails ficam com status <strong>skipped</strong> no histórico abaixo, sem perda de dados.</li>
+            <li>Ao verificar o domínio, basta preencher o remetente aqui embaixo — nada mais precisa mudar.</li>
+          </ul>
+        </section>
+      )}
+
+      {provider && (
         <section className="mb-8 rounded-2xl border border-border bg-card p-5" data-testid="provider-card">
           <h2 className="mb-1 flex items-center gap-2 text-lg font-medium">
             <Mail className="h-5 w-5 text-primary" /> Provedor de e-mail
