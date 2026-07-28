@@ -46,6 +46,39 @@ export const reviewAccessRequest = createServerFn({ method: "POST" })
       await supabaseAdmin
         .from("user_roles")
         .upsert({ user_id: req.user_id, role }, { onConflict: "user_id,role", ignoreDuplicates: true });
+
+      // Grant with expiration + SLA and record the audit trail.
+      const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+      const room = ((req as any).room ?? "*") || "*";
+      await (supabaseAdmin as any).from("room_access_grants").upsert(
+        {
+          tenant_id: req.tenant_id,
+          user_id: req.user_id,
+          room,
+          role,
+          granted_by: userId,
+          granted_at: new Date().toISOString(),
+          expires_at: expiresAt,
+          auto_renew: false,
+          renew_days: 30,
+          sla_minutes: 1440,
+          status: "active",
+          revoked_at: null,
+          revoked_by: null,
+        },
+        { onConflict: "tenant_id,user_id,room" },
+      );
+      await (supabaseAdmin as any).from("permission_audit").insert({
+        tenant_id: req.tenant_id,
+        room,
+        target_user_id: req.user_id,
+        actor_id: userId,
+        action: "grant",
+        role,
+        expires_at: expiresAt,
+        reason: "Solicitação de acesso aprovada",
+        details: { request_id: req.id },
+      });
     }
 
     const { error } = await supabaseAdmin
@@ -58,6 +91,16 @@ export const reviewAccessRequest = createServerFn({ method: "POST" })
       })
       .eq("id", req.id);
     if (error) throw new Error(error.message);
+
+    await (supabaseAdmin as any).from("user_notifications").insert({
+      user_id: req.user_id,
+      type: data.approve ? "system" : "alert",
+      title: data.approve ? "Solicitação aprovada" : "Solicitação recusada",
+      body: data.approve
+        ? "Seu acesso foi liberado e suas permissões já foram atualizadas."
+        : `Sua solicitação de acesso foi recusada.${data.note ? ` Motivo: ${data.note}` : ""}`,
+      link: "/access-requests",
+    });
 
     return { ok: true, status: data.approve ? "approved" : "rejected" };
   });
