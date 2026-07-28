@@ -1,0 +1,10 @@
+REVOKE ALL ON FUNCTION public.register_denied_attempt(TEXT, INTEGER) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.check_access_block(TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.clear_access_throttle(TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.has_room_access(UUID, UUID, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.process_room_grant_lifecycle() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.register_denied_attempt(TEXT, INTEGER) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.check_access_block(TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.clear_access_throttle(TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.has_room_access(UUID, UUID, TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.process_room_grant_lifecycle() TO service_role;
