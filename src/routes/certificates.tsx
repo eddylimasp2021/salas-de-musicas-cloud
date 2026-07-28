@@ -1,3 +1,4 @@
+import { RequireAuth } from "@/components/RequireAuth";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   Award,
@@ -21,7 +22,11 @@ export const Route = createFileRoute("/certificates")({
   validateSearch: (search: Record<string, unknown>): { school?: string } => {
     return { school: search.school as string | undefined };
   },
-  component: CertificatesPage,
+  component: () => (
+    <RequireAuth>
+      <CertificatesPage />
+    </RequireAuth>
+  ),
 });
 
 interface Certificate {

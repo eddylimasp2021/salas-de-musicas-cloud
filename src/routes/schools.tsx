@@ -1,3 +1,4 @@
+import { RequireAuth } from "@/components/RequireAuth";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +36,11 @@ import {
 
 export const Route = createFileRoute("/schools")({
   head: () => ({ meta: [{ title: "Minhas Escolas · Sonata" }] }),
-  component: SchoolsPage,
+  component: () => (
+    <RequireAuth>
+      <SchoolsPage />
+    </RequireAuth>
+  ),
 });
 
 // ── Theme color presets ──────────────────────────────────────────────────────
