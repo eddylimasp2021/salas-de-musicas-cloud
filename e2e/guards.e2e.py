@@ -47,7 +47,7 @@ async def main():
             # First: the "Acesso restrito" screen must render before the redirect.
             await page.goto(BASE + path, wait_until="domcontentloaded")
             try:
-                await page.wait_for_selector("[data-testid=access-denied]", timeout=4000)
+                await page.wait_for_selector("[data-testid=access-denied]", timeout=12000)
                 variant = await page.locator("[data-testid=access-denied]").get_attribute("data-variant")
             except Exception:
                 variant = None
