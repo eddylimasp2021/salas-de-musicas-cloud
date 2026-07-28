@@ -23,6 +23,8 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { RequireAuth } from "@/components/RequireAuth";
+import { useServerFn } from "@tanstack/react-start";
+import { authorizeStudioRoom } from "@/lib/studio.functions";
 
 export const Route = createFileRoute("/studio")({
   validateSearch: (s: Record<string, unknown>): { school?: string } => ({
@@ -52,6 +54,7 @@ const SUBJECT_OPTIONS = [
 
 function StudioPage() {
   const search = Route.useSearch();
+  const authorizeRoom = useServerFn(authorizeStudioRoom);
   // ── Setup / room config ───────────────────────────
   const [showSetup, setShowSetup] = useState(true);
   const [roomName, setRoomName] = useState("Sala Principal");
