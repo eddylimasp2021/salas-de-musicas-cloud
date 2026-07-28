@@ -179,6 +179,7 @@ export async function notifyUser(input: NotifyInput) {
   const pushOn = Boolean(prefs?.push_enabled) && eventAllowed;
 
   const rows: any[] = [];
+  let queuedEmailId: string | null = null;
 
   if (emailOn) {
     let email: string | null = null;
@@ -208,18 +209,27 @@ export async function notifyUser(input: NotifyInput) {
         ctaUrl: `${process.env.APP_PUBLIC_URL ?? "https://salasdeaulasonline.lovable.app"}${link}`,
         fromName: settings?.from_name ?? "Salas de Aula Online",
       });
-      const res = await sendEmail(settings, email, subject, html);
-      rows.push({
-        user_id: input.userId,
-        event: input.event,
-        channel: "email",
-        status: res.status,
-        to_email: email,
-        subject,
-        body: input.body,
-        error: res.error ?? null,
-        metadata: input.metadata ?? {},
-      });
+      // Enfileira primeiro: a linha é a unidade de trabalho da fila com re-tentativas.
+      const { data: queued } = await admin
+        .from("notification_deliveries")
+        .insert({
+          user_id: input.userId,
+          event: input.event,
+          channel: "email",
+          status: "pending",
+          to_email: email,
+          subject,
+          body: input.body,
+          html,
+          link,
+          attempts: 0,
+          next_attempt_at: new Date().toISOString(),
+          metadata: input.metadata ?? {},
+        })
+        .select("id")
+        .maybeSingle();
+      queuedEmailId = queued?.id ?? null;
+      if (queuedEmailId) await attemptDelivery(admin, queuedEmailId);
     }
   }
 
@@ -237,5 +247,72 @@ export async function notifyUser(input: NotifyInput) {
   }
 
   if (rows.length) await admin.from("notification_deliveries").insert(rows);
-  return { email: emailOn, push: pushOn, deliveries: rows.length };
+  return {
+    email: emailOn,
+    push: pushOn,
+    deliveries: rows.length + (queuedEmailId ? 1 : 0),
+    queuedEmailId,
+  };
+}
+
+/** Executa uma tentativa de envio e atualiza o status/agenda a próxima com backoff. */
+export async function attemptDelivery(admin: any, id: string) {
+  const { data: row } = await admin
+    .from("notification_deliveries")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (!row || row.channel !== "email") return null;
+
+  const { data: settings } = await admin
+    .from("email_provider_settings")
+    .select("*")
+    .eq("id", "global")
+    .maybeSingle();
+
+  const attempt = (row.attempts ?? 0) + 1;
+  const res = await sendEmail(settings, row.to_email, row.subject ?? "", row.html ?? row.body ?? "");
+
+  let status = res.status;
+  let nextAttemptAt: string | null = null;
+
+  if (res.status === "failed") {
+    if (attempt < (row.max_attempts ?? 5)) {
+      status = "retrying";
+      nextAttemptAt = new Date(Date.now() + backoffMinutes(attempt) * 60000).toISOString();
+    } else {
+      status = "dead_letter";
+    }
+  }
+
+  await admin
+    .from("notification_deliveries")
+    .update({
+      status,
+      attempts: attempt,
+      last_attempt_at: new Date().toISOString(),
+      next_attempt_at: nextAttemptAt,
+      error: res.error ?? null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  return { status, attempt, error: res.error ?? null, nextAttemptAt };
+}
+
+/** Reprocessa a fila: pega envios pendentes/em re-tentativa cuja hora chegou. */
+export async function processEmailQueue(limit = 25) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin as any;
+  const { data: due } = await admin
+    .from("notification_deliveries")
+    .select("id")
+    .in("status", ["pending", "retrying"])
+    .lte("next_attempt_at", new Date().toISOString())
+    .order("next_attempt_at", { ascending: true })
+    .limit(limit);
+
+  const results: any[] = [];
+  for (const r of due ?? []) results.push({ id: r.id, ...(await attemptDelivery(admin, r.id)) });
+  return { processed: results.length, results };
 }
