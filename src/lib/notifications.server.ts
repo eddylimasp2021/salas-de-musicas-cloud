@@ -83,6 +83,12 @@ function escapeHtml(s: string) {
   );
 }
 
+const BACKOFF_MINUTES = [1, 5, 15, 60, 180];
+
+export function backoffMinutes(attempt: number) {
+  return BACKOFF_MINUTES[Math.min(attempt, BACKOFF_MINUTES.length) - 1] ?? 180;
+}
+
 async function sendEmail(
   settings: any,
   to: string,
