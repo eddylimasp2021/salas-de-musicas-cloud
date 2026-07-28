@@ -270,6 +270,14 @@ export const MENU_ITEMS: MenuItem[] = [
     badge: "NOVO",
     roles: ["teacher", "admin"],
   },
+  {
+    icon: Bell,
+    title: "Notificações",
+    desc: "E-mail e push para permissões, com teste de envio",
+    path: "/notification-settings",
+    color: "bg-fuchsia-500/10 text-fuchsia-300",
+    badge: "NOVO",
+  },
 ];
 
 export function canAccess(item: MenuItem, role: Role): boolean {
