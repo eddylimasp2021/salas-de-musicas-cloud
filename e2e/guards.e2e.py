@@ -11,6 +11,16 @@ PROTECTED = ["/studio", "/ai", "/whiteboard", "/video-feedback", "/experimental"
              "/dashboard", "/schools", "/courses", "/certificates", "/billing"]
 PUBLIC = ["/", "/auth", "/tools/circle-of-fifths", "/tools/metronome"]
 
+# Expected access by role for the role-gated routes.
+ROLE_MATRIX = {
+    "student": {"/ai": True, "/whiteboard": True, "/video-feedback": True,
+                "/studio": False, "/experimental": False},
+    "teacher": {"/ai": True, "/whiteboard": True, "/video-feedback": True,
+                "/studio": True, "/experimental": True},
+    "admin":   {"/ai": True, "/whiteboard": True, "/video-feedback": True,
+                "/studio": True, "/experimental": True},
+}
+
 failures = []
 
 def check(name, cond, detail=""):
@@ -21,7 +31,7 @@ def check(name, cond, detail=""):
 async def settle(page, path):
     await page.goto(BASE + path, wait_until="domcontentloaded")
     try:
-        await page.wait_for_url("**/auth", timeout=4000)
+        await page.wait_for_url("**/auth", timeout=10000)
     except Exception:
         pass
     await page.wait_for_timeout(400)
@@ -66,6 +76,36 @@ async def main():
             await ctx.close()
         else:
             print("SKIP signed-in pass (no session env)")
+
+        # --- role matrix (needs seeded test users) ---
+        for role in ROLE_MATRIX:
+            email = os.environ.get(f"E2E_{role.upper()}_EMAIL")
+            password = os.environ.get(f"E2E_{role.upper()}_PASSWORD")
+            if not (email and password):
+                print(f"SKIP role matrix for {role} (set E2E_{role.upper()}_EMAIL / _PASSWORD)")
+                continue
+            ctx = await browser.new_context(viewport={"width": 1280, "height": 1800})
+            page = await ctx.new_page()
+            await page.goto(BASE + "/auth", wait_until="domcontentloaded")
+            await page.get_by_label("Email").first.fill(email)
+            await page.get_by_label("Senha").first.fill(password)
+            await page.get_by_role("button", name="Entrar").first.click()
+            try:
+                await page.wait_for_url("**/dashboard", timeout=10000)
+            except Exception:
+                check(f"{role} login", False, page.url)
+                await ctx.close()
+                continue
+            check(f"{role} login", True)
+            for path, allowed in ROLE_MATRIX[role].items():
+                await settle(page, path)
+                denied = await page.locator("[data-testid=access-denied]").count() > 0
+                redirected = "/auth" in page.url
+                got = not denied and not redirected
+                check(f"{role} {path} {'allowed' if allowed else 'blocked'}",
+                      got == allowed,
+                      f"denied={denied} url={page.url}")
+            await ctx.close()
 
         await browser.close()
 
