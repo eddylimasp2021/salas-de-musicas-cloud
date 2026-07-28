@@ -44,6 +44,29 @@ export async function registerDeniedAttempt(
   }
 }
 
+/**
+ * Registers a denied attempt using the school's configured thresholds
+ * (window + progressive block levels per room type).
+ */
+export async function registerDeniedAttemptForTenant(
+  supabase: SupabaseClient<any, any, any>,
+  endpoint: string,
+  tenantId?: string | null,
+  roomType = "*",
+): Promise<ThrottleState> {
+  try {
+    const { data, error } = await (supabase as any).rpc("register_denied_attempt_v2", {
+      _endpoint: endpoint,
+      _tenant_id: tenantId ?? null,
+      _room_type: roomType || "*",
+    });
+    if (error) throw error;
+    return { ...EMPTY, ...(data ?? {}) };
+  } catch {
+    return registerDeniedAttempt(supabase, endpoint);
+  }
+}
+
 /** Clears the counters after a successful authorization. */
 export async function clearThrottle(
   supabase: SupabaseClient<any, any, any>,

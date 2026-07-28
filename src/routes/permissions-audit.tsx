@@ -78,6 +78,10 @@ function PermissionsAuditPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  const [quickAction, setQuickAction] = useState<string>("all");
+  const [quickStatus, setQuickStatus] = useState<string>("all");
+  const [quickTenant, setQuickTenant] = useState<string>("all");
+  const [live, setLive] = useState(false);
 
   const [tenantId, setTenantId] = useState("");
   const [targetUser, setTargetUser] = useState("");
@@ -112,19 +116,76 @@ function PermissionsAuditPage() {
     load();
   }, []);
 
+  // Realtime: reflect grants/revocations as soon as they happen.
+  useEffect(() => {
+    const channel = supabase
+      .channel("permissions-audit-live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "permission_audit" },
+        (payload) => {
+          const row = payload.new as AuditRow;
+          if (payload.eventType === "INSERT" && row?.id) {
+            setAudit((prev) => [row, ...prev.filter((r) => r.id !== row.id)].slice(0, 300));
+          }
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "room_access_grants" },
+        (payload) => {
+          const row = payload.new as Grant;
+          if (payload.eventType === "DELETE") {
+            const oldId = (payload.old as any)?.id;
+            setGrants((prev) => prev.filter((g) => g.id !== oldId));
+            return;
+          }
+          if (!row?.id) return;
+          setGrants((prev) => {
+            const rest = prev.filter((g) => g.id !== row.id);
+            return [row, ...rest].slice(0, 300);
+          });
+        },
+      )
+      .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   const schoolName = (id: string | null) =>
     tenants.find((t) => t.id === id)?.name ?? (id ?? "—");
 
   const filteredAudit = useMemo(() => {
     const term = q.trim().toLowerCase();
-    if (!term) return audit;
-    return audit.filter((r) =>
-      [r.action, r.room, r.role, r.reason, r.target_user_id, r.actor_id, schoolName(r.tenant_id)]
+    return audit.filter((r) => {
+      if (quickAction !== "all" && r.action !== quickAction) return false;
+      if (quickTenant !== "all" && r.tenant_id !== quickTenant) return false;
+      if (!term) return true;
+      return [
+        r.action,
+        r.room,
+        r.role,
+        r.reason,
+        r.target_user_id,
+        r.actor_id,
+        schoolName(r.tenant_id),
+      ]
         .join(" ")
         .toLowerCase()
-        .includes(term),
-    );
-  }, [audit, q, tenants]);
+        .includes(term);
+    });
+  }, [audit, q, tenants, quickAction, quickTenant]);
+
+  const filteredGrants = useMemo(
+    () =>
+      grants.filter(
+        (g) =>
+          (quickStatus === "all" || g.status === quickStatus) &&
+          (quickTenant === "all" || g.tenant_id === quickTenant),
+      ),
+    [grants, quickStatus, quickTenant],
+  );
 
   const act = async (fn: () => Promise<any>, ok: string) => {
     setBusy(true);
@@ -175,6 +236,13 @@ function PermissionsAuditPage() {
         <h1 className="flex items-center gap-2 text-2xl font-semibold">
           <ShieldCheck className="h-6 w-6 text-primary" /> Auditoria de permissões
         </h1>
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs ${
+            live ? "bg-emerald-500/10 text-emerald-400" : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {live ? "ao vivo" : "offline"}
+        </span>
         <div className="ml-auto flex gap-2">
           <Button
             variant="outline"
@@ -192,6 +260,59 @@ function PermissionsAuditPage() {
           </Button>
         </div>
       </div>
+
+      <section className="mb-6 flex flex-wrap items-center gap-2">
+        <select
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          value={quickTenant}
+          onChange={(e) => setQuickTenant(e.target.value)}
+        >
+          <option value="all">Todas as escolas</option>
+          {tenants.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        {[
+          ["all", "Todas as ações"],
+          ["grant", "Concessões"],
+          ["renew", "Renovações"],
+          ["auto_renew", "Auto-renovações"],
+          ["revoke", "Remoções"],
+          ["expire", "Expirações"],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            onClick={() => setQuickAction(value)}
+            className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+              quickAction === value
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+        {[
+          ["all", "Todos os status"],
+          ["active", "Ativos"],
+          ["expired", "Expirados"],
+          ["revoked", "Revogados"],
+        ].map(([value, label]) => (
+          <button
+            key={`s-${value}`}
+            onClick={() => setQuickStatus(value)}
+            className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+              quickStatus === value
+                ? "border-emerald-500 bg-emerald-500/10 text-emerald-400"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </section>
 
       <section className="mb-8 rounded-xl border border-border bg-card p-5">
         <h2 className="mb-4 text-lg font-medium">Conceder acesso por sala</h2>
@@ -261,7 +382,7 @@ function PermissionsAuditPage() {
       <section className="mb-8">
         <h2 className="mb-3 text-lg font-medium">Permissões por sala</h2>
         <div className="space-y-2">
-          {grants.map((g) => (
+          {filteredGrants.map((g) => (
             <div
               key={g.id}
               className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3 text-sm"
@@ -307,7 +428,7 @@ function PermissionsAuditPage() {
               </div>
             </div>
           ))}
-          {grants.length === 0 && (
+          {filteredGrants.length === 0 && (
             <p className="text-sm text-muted-foreground">Nenhuma permissão por sala registrada.</p>
           )}
         </div>

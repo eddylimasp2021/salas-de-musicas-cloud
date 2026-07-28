@@ -261,6 +261,15 @@ export const MENU_ITEMS: MenuItem[] = [
     badge: "NOVO",
     roles: ["teacher", "admin"],
   },
+  {
+    icon: ShieldAlert,
+    title: "Políticas de Acesso e SLA",
+    desc: "Limiares do bloqueio progressivo e SLA por escola e sala",
+    path: "/access-policies",
+    color: "bg-cyan-500/10 text-cyan-300",
+    badge: "NOVO",
+    roles: ["teacher", "admin"],
+  },
 ];
 
 export function canAccess(item: MenuItem, role: Role): boolean {

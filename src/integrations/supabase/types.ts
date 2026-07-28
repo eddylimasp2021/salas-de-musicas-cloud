@@ -602,6 +602,74 @@ export type Database = {
           },
         ]
       }
+      tenant_access_policies: {
+        Row: {
+          auto_renew: boolean
+          created_at: string
+          default_grant_days: number
+          id: string
+          level1_attempts: number
+          level1_block_minutes: number
+          level2_attempts: number
+          level2_block_minutes: number
+          level3_attempts: number
+          level3_block_minutes: number
+          level4_attempts: number
+          level4_block_minutes: number
+          room_type: string
+          sla_minutes: number
+          tenant_id: string
+          updated_at: string
+          window_minutes: number
+        }
+        Insert: {
+          auto_renew?: boolean
+          created_at?: string
+          default_grant_days?: number
+          id?: string
+          level1_attempts?: number
+          level1_block_minutes?: number
+          level2_attempts?: number
+          level2_block_minutes?: number
+          level3_attempts?: number
+          level3_block_minutes?: number
+          level4_attempts?: number
+          level4_block_minutes?: number
+          room_type?: string
+          sla_minutes?: number
+          tenant_id: string
+          updated_at?: string
+          window_minutes?: number
+        }
+        Update: {
+          auto_renew?: boolean
+          created_at?: string
+          default_grant_days?: number
+          id?: string
+          level1_attempts?: number
+          level1_block_minutes?: number
+          level2_attempts?: number
+          level2_block_minutes?: number
+          level3_attempts?: number
+          level3_block_minutes?: number
+          level4_attempts?: number
+          level4_block_minutes?: number
+          room_type?: string
+          sla_minutes?: number
+          tenant_id?: string
+          updated_at?: string
+          window_minutes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_access_policies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_alert_settings: {
         Row: {
           cooldown_minutes: number
@@ -1014,6 +1082,10 @@ export type Database = {
       process_room_grant_lifecycle: { Args: never; Returns: number }
       register_denied_attempt: {
         Args: { _endpoint: string; _window_minutes?: number }
+        Returns: Json
+      }
+      register_denied_attempt_v2: {
+        Args: { _endpoint: string; _room_type?: string; _tenant_id?: string }
         Returns: Json
       }
       shares_tenant_with: {
