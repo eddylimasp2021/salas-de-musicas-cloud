@@ -112,6 +112,45 @@ export type Database = {
           },
         ]
       }
+      access_throttle: {
+        Row: {
+          attempts: number
+          blocked_until: string | null
+          created_at: string
+          endpoint: string
+          id: string
+          strikes: number
+          total_attempts: number
+          updated_at: string
+          user_id: string
+          window_start: string
+        }
+        Insert: {
+          attempts?: number
+          blocked_until?: string | null
+          created_at?: string
+          endpoint: string
+          id?: string
+          strikes?: number
+          total_attempts?: number
+          updated_at?: string
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          blocked_until?: string | null
+          created_at?: string
+          endpoint?: string
+          id?: string
+          strikes?: number
+          total_attempts?: number
+          updated_at?: string
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           created_at: string
@@ -345,6 +384,54 @@ export type Database = {
         }
         Relationships: []
       }
+      permission_audit: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          details: Json
+          expires_at: string | null
+          id: string
+          reason: string | null
+          role: Database["public"]["Enums"]["app_role"] | null
+          room: string | null
+          target_email: string | null
+          target_user_id: string | null
+          tenant_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          expires_at?: string | null
+          id?: string
+          reason?: string | null
+          role?: Database["public"]["Enums"]["app_role"] | null
+          room?: string | null
+          target_email?: string | null
+          target_user_id?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          expires_at?: string | null
+          id?: string
+          reason?: string | null
+          role?: Database["public"]["Enums"]["app_role"] | null
+          room?: string | null
+          target_email?: string | null
+          target_user_id?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           active: boolean
@@ -410,6 +497,63 @@ export type Database = {
           display_name?: string | null
           id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      room_access_grants: {
+        Row: {
+          auto_renew: boolean
+          created_at: string
+          expires_at: string | null
+          granted_at: string
+          granted_by: string | null
+          id: string
+          renew_days: number
+          revoked_at: string | null
+          revoked_by: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          room: string
+          sla_minutes: number
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_renew?: boolean
+          created_at?: string
+          expires_at?: string | null
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          renew_days?: number
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          room?: string
+          sla_minutes?: number
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_renew?: boolean
+          created_at?: string
+          expires_at?: string | null
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          renew_days?: number
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          room?: string
+          sla_minutes?: number
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -626,6 +770,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          link: string | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -792,6 +969,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_access_block: { Args: { _endpoint: string }; Returns: Json }
+      clear_access_throttle: { Args: { _endpoint: string }; Returns: undefined }
       ensure_super_admin: { Args: { target_email: string }; Returns: undefined }
       get_tenant_payment_info: {
         Args: { _tenant_id: string }
@@ -812,6 +991,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_room_access: {
+        Args: { _room: string; _tenant_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_tenant_member: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -827,6 +1010,11 @@ export type Database = {
           _tenant_id?: string
         }
         Returns: string
+      }
+      process_room_grant_lifecycle: { Args: never; Returns: number }
+      register_denied_attempt: {
+        Args: { _endpoint: string; _window_minutes?: number }
+        Returns: Json
       }
       shares_tenant_with: {
         Args: { _other_user: string; _user_id: string }
