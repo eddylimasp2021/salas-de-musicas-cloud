@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
+import { AccessDenied } from "@/components/AccessDenied";
+import { reportAccessDenied } from "@/lib/access.functions";
 
 export type AppRole = "admin" | "teacher" | "student";
 
@@ -12,24 +13,22 @@ const ROLE_LABEL: Record<AppRole, string> = {
   student: "Aluno",
 };
 
-export function RequireAuth({
-  children,
-  roles,
-}: {
-  children: ReactNode;
-  roles?: AppRole[];
-}) {
+export function RequireAuth({ children, roles }: { children: ReactNode; roles?: AppRole[] }) {
   const navigate = useNavigate();
-  const [status, setStatus] = useState<"loading" | "ok" | "denied">("loading");
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [status, setStatus] = useState<"loading" | "ok" | "denied" | "anon">("loading");
   const [myRoles, setMyRoles] = useState<AppRole[]>([]);
 
   useEffect(() => {
     let mounted = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     (async () => {
       const { data } = await supabase.auth.getSession();
       if (!mounted) return;
       if (!data.session) {
-        navigate({ to: "/auth", replace: true });
+        setStatus("anon");
+        // Show the explanation briefly, then send the user to the login page.
+        timer = setTimeout(() => navigate({ to: "/auth", replace: true }), 1200);
         return;
       }
       if (!roles || roles.length === 0) {
@@ -43,13 +42,25 @@ export function RequireAuth({
       if (!mounted) return;
       const list = (roleRows ?? []).map((r) => r.role as AppRole);
       setMyRoles(list);
-      setStatus(list.some((r) => roles.includes(r)) ? "ok" : "denied");
+      const allowed = list.some((r) => roles.includes(r));
+      setStatus(allowed ? "ok" : "denied");
+      if (!allowed) {
+        // Audit trail: who tried to open what, with which role.
+        reportAccessDenied({
+          data: {
+            route: pathname,
+            reason: `Perfil sem permissão. Necessário: ${roles.join(", ")}`,
+            role: list.join(",") || "sem papel",
+          },
+        }).catch(() => {});
+      }
     })();
     return () => {
       mounted = false;
+      if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate, roles?.join(",")]);
+  }, [navigate, pathname, roles?.join(",")]);
 
   if (status === "loading") {
     return (
@@ -59,28 +70,26 @@ export function RequireAuth({
     );
   }
 
+  if (status === "anon") {
+    return (
+      <AccessDenied
+        variant="unauthenticated"
+        route={pathname}
+        reason="Esta área é exclusiva para usuários logados. Redirecionando para o login..."
+        requiredRoles={(roles ?? []).map((r) => ROLE_LABEL[r])}
+      />
+    );
+  }
+
   if (status === "denied") {
     return (
-      <div
-        data-testid="access-denied"
-        className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center"
-      >
-        <ShieldAlert className="h-10 w-10 text-destructive" />
-        <h1 className="text-2xl font-semibold">Acesso restrito</h1>
-        <p className="max-w-md text-muted-foreground">
-          Esta área é exclusiva para:{" "}
-          {(roles ?? []).map((r) => ROLE_LABEL[r]).join(", ")}.
-          {myRoles.length > 0 && (
-            <>
-              {" "}
-              Seu perfil atual: {myRoles.map((r) => ROLE_LABEL[r]).join(", ")}.
-            </>
-          )}
-        </p>
-        <Button asChild>
-          <Link to="/dashboard">Voltar ao painel</Link>
-        </Button>
-      </div>
+      <AccessDenied
+        variant="role"
+        route={pathname}
+        reason="Seu perfil atual não permite abrir esta área. Você pode solicitar acesso ao administrador da sua escola."
+        requiredRoles={(roles ?? []).map((r) => ROLE_LABEL[r])}
+        currentRoles={myRoles.map((r) => ROLE_LABEL[r])}
+      />
     );
   }
 

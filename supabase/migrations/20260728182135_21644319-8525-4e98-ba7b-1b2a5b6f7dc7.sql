@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.log_access_denied(text, text, uuid, text, text, text, jsonb) FROM anon;

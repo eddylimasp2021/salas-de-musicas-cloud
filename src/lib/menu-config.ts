@@ -233,6 +233,15 @@ export const MENU_ITEMS: MenuItem[] = [
     color: "bg-slate-500/10 text-slate-300",
     roles: ["student", "teacher", "admin"],
   },
+  {
+    icon: ShieldAlert,
+    title: "Acessos Negados",
+    desc: "Auditoria de tentativas bloqueadas",
+    path: "/access-logs",
+    color: "bg-red-500/10 text-red-400",
+    badge: "NOVO",
+    roles: ["admin"],
+  },
 ];
 
 export function canAccess(item: MenuItem, role: Role): boolean {
