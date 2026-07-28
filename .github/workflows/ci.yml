@@ -25,6 +25,9 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Unit / integration tests
+        run: bunx vitest run
+
       - name: Dependency vulnerability audit
         run: bunx --yes audit-ci --config ./audit-ci.json || bunx --yes better-npm-audit audit || true
 
@@ -65,6 +68,17 @@ jobs:
 
       - name: E2E realtime room access tests (per role)
         run: python e2e/rooms.e2e.py
+        env:
+          E2E_BASE_URL: http://localhost:8080
+          E2E_STUDENT_EMAIL: ${{ secrets.E2E_STUDENT_EMAIL }}
+          E2E_STUDENT_PASSWORD: ${{ secrets.E2E_STUDENT_PASSWORD }}
+          E2E_TEACHER_EMAIL: ${{ secrets.E2E_TEACHER_EMAIL }}
+          E2E_TEACHER_PASSWORD: ${{ secrets.E2E_TEACHER_PASSWORD }}
+          E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+
+      - name: E2E rate limiting / progressive block tests
+        run: python e2e/throttle.e2e.py
         env:
           E2E_BASE_URL: http://localhost:8080
           E2E_STUDENT_EMAIL: ${{ secrets.E2E_STUDENT_EMAIL }}

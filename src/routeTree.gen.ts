@@ -15,6 +15,7 @@ import { Route as VideoFeedbackRouteImport } from './routes/video-feedback'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as SchoolsRouteImport } from './routes/schools'
+import { Route as PermissionsAuditRouteImport } from './routes/permissions-audit'
 import { Route as PaymentsSetupRouteImport } from './routes/payments-setup'
 import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as MyPaymentsRouteImport } from './routes/my-payments'
@@ -75,6 +76,11 @@ const StudentRoute = StudentRouteImport.update({
 const SchoolsRoute = SchoolsRouteImport.update({
   id: '/schools',
   path: '/schools',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PermissionsAuditRoute = PermissionsAuditRouteImport.update({
+  id: '/permissions-audit',
+  path: '/permissions-audit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentsSetupRoute = PaymentsSetupRouteImport.update({
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/my-payments': typeof MyPaymentsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
+  '/permissions-audit': typeof PermissionsAuditRoute
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/my-payments': typeof MyPaymentsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
+  '/permissions-audit': typeof PermissionsAuditRoute
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
@@ -331,6 +339,7 @@ export interface FileRoutesById {
   '/my-payments': typeof MyPaymentsRoute
   '/payments': typeof PaymentsRoute
   '/payments-setup': typeof PaymentsSetupRoute
+  '/permissions-audit': typeof PermissionsAuditRoute
   '/schools': typeof SchoolsRoute
   '/student': typeof StudentRoute
   '/studio': typeof StudioRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/my-payments'
     | '/payments'
     | '/payments-setup'
+    | '/permissions-audit'
     | '/schools'
     | '/student'
     | '/studio'
@@ -411,6 +421,7 @@ export interface FileRouteTypes {
     | '/my-payments'
     | '/payments'
     | '/payments-setup'
+    | '/permissions-audit'
     | '/schools'
     | '/student'
     | '/studio'
@@ -450,6 +461,7 @@ export interface FileRouteTypes {
     | '/my-payments'
     | '/payments'
     | '/payments-setup'
+    | '/permissions-audit'
     | '/schools'
     | '/student'
     | '/studio'
@@ -490,6 +502,7 @@ export interface RootRouteChildren {
   MyPaymentsRoute: typeof MyPaymentsRoute
   PaymentsRoute: typeof PaymentsRoute
   PaymentsSetupRoute: typeof PaymentsSetupRoute
+  PermissionsAuditRoute: typeof PermissionsAuditRoute
   SchoolsRoute: typeof SchoolsRoute
   StudentRoute: typeof StudentRoute
   StudioRoute: typeof StudioRoute
@@ -552,6 +565,13 @@ declare module '@tanstack/react-router' {
       path: '/schools'
       fullPath: '/schools'
       preLoaderRoute: typeof SchoolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/permissions-audit': {
+      id: '/permissions-audit'
+      path: '/permissions-audit'
+      fullPath: '/permissions-audit'
+      preLoaderRoute: typeof PermissionsAuditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payments-setup': {
@@ -803,6 +823,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyPaymentsRoute: MyPaymentsRoute,
   PaymentsRoute: PaymentsRoute,
   PaymentsSetupRoute: PaymentsSetupRoute,
+  PermissionsAuditRoute: PermissionsAuditRoute,
   SchoolsRoute: SchoolsRoute,
   StudentRoute: StudentRoute,
   StudioRoute: StudioRoute,

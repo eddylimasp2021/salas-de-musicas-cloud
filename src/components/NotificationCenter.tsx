@@ -76,14 +76,16 @@ export function NotificationCenter() {
   const loadNotifications = useCallback(async (uid: string) => {
     try {
       const { data } = await (supabase as any)
-        .from("app_notifications")
+        .from("user_notifications")
         .select("*")
         .eq("user_id", uid)
         .order("created_at", { ascending: false })
         .limit(30);
 
       if (data && data.length > 0) {
-        setNotifications(data);
+        setNotifications(
+          data.map((n: any) => ({ ...n, read: Boolean(n.read_at) })) as AppNotification[],
+        );
       } else {
         // Seed some helpful demo notifications if table is empty or missing
         setNotifications([
@@ -178,11 +180,14 @@ export function NotificationCenter() {
           {
             event: "INSERT",
             schema: "public",
-            table: "app_notifications",
+            table: "user_notifications",
             filter: `user_id=eq.${userId}`,
           },
           (payload: any) => {
-            setNotifications((prev) => [payload.new as AppNotification, ...prev]);
+            setNotifications((prev) => [
+              { ...(payload.new as any), read: Boolean(payload.new?.read_at) } as AppNotification,
+              ...prev,
+            ]);
           },
         )
         .subscribe();
@@ -199,7 +204,10 @@ export function NotificationCenter() {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
     if (!id.startsWith("demo-")) {
       try {
-        await (supabase as any).from("app_notifications").update({ read: true }).eq("id", id);
+        await (supabase as any)
+          .from("user_notifications")
+          .update({ read_at: new Date().toISOString() })
+          .eq("id", id);
       } catch (_) {}
     }
   }, []);
@@ -210,10 +218,10 @@ export function NotificationCenter() {
     if (userId) {
       try {
         await (supabase as any)
-          .from("app_notifications")
-          .update({ read: true })
+          .from("user_notifications")
+          .update({ read_at: new Date().toISOString() })
           .eq("user_id", userId)
-          .eq("read", false);
+          .is("read_at", null);
       } catch (_) {}
     }
   }, [userId]);

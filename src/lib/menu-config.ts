@@ -252,6 +252,15 @@ export const MENU_ITEMS: MenuItem[] = [
     badge: "NOVO",
     roles: ["student", "teacher", "admin"],
   },
+  {
+    icon: ShieldAlert,
+    title: "Auditoria de Permissões",
+    desc: "Conceder, renovar e revogar acesso por sala",
+    path: "/permissions-audit",
+    color: "bg-emerald-500/10 text-emerald-300",
+    badge: "NOVO",
+    roles: ["teacher", "admin"],
+  },
 ];
 
 export function canAccess(item: MenuItem, role: Role): boolean {

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { logAccessDenied } from "./access.server";
+import { registerDeniedAttempt } from "./throttle.server";
 
 /** Called from the client when a route guard blocks the user. */
 export const reportAccessDenied = createServerFn({ method: "POST" })
@@ -23,5 +24,9 @@ export const reportAccessDenied = createServerFn({ method: "POST" })
       route: String(data.route).slice(0, 200),
       endpoint: "route-guard",
     });
-    return { logged: true };
+    const state = await registerDeniedAttempt(
+      context.supabase,
+      `route:${String(data.route).slice(0, 80)}`,
+    );
+    return { logged: true, ...state };
   });
