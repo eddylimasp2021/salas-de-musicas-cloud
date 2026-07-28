@@ -365,13 +365,19 @@ export type Database = {
       }
       notification_deliveries: {
         Row: {
+          attempts: number
           body: string | null
           channel: string
           created_at: string
           error: string | null
           event: string
+          html: string | null
           id: string
+          last_attempt_at: string | null
+          link: string | null
+          max_attempts: number
           metadata: Json
+          next_attempt_at: string | null
           status: string
           subject: string | null
           to_email: string | null
@@ -379,13 +385,19 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          attempts?: number
           body?: string | null
           channel: string
           created_at?: string
           error?: string | null
           event: string
+          html?: string | null
           id?: string
+          last_attempt_at?: string | null
+          link?: string | null
+          max_attempts?: number
           metadata?: Json
+          next_attempt_at?: string | null
           status?: string
           subject?: string | null
           to_email?: string | null
@@ -393,13 +405,19 @@ export type Database = {
           user_id: string
         }
         Update: {
+          attempts?: number
           body?: string | null
           channel?: string
           created_at?: string
           error?: string | null
           event?: string
+          html?: string | null
           id?: string
+          last_attempt_at?: string | null
+          link?: string | null
+          max_attempts?: number
           metadata?: Json
+          next_attempt_at?: string | null
           status?: string
           subject?: string | null
           to_email?: string | null
