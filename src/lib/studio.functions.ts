@@ -1,6 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { logAccessDenied } from "./access.server";
+import {
+  assertNotBlocked,
+  clearThrottle,
+  registerDeniedAttempt,
+  blockedMessage,
+} from "./throttle.server";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,6 +59,7 @@ export const authorizeStudioRoom = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (!UUID_RE.test(data.tenantId)) throw new Error("Escola inválida para iniciar a transmissão.");
     const code = normalizeRoom(data.roomCode);
+    await assertNotBlocked(context.supabase, "studio:authorize");
     const acc = await resolveAccess(context as Ctx, data.tenantId);
 
     const deny = async (reason: string) => {
@@ -65,13 +72,16 @@ export const authorizeStudioRoom = createServerFn({ method: "POST" })
         endpoint: "authorizeStudioRoom",
         details: { join: Boolean(data.join) },
       });
-      throw new Error(reason);
+      const state = await registerDeniedAttempt(context.supabase, "studio:authorize");
+      throw new Error(state.blocked ? `${reason} ${blockedMessage(state)}` : reason);
     };
 
     if (!acc.canJoin) await deny("Você não tem permissão para acessar as salas desta escola.");
     // Joining as viewer is allowed for members; hosting requires teacher/admin/owner.
     if (!data.join && !acc.canHost)
       await deny("Apenas professores e administradores podem transmitir ao vivo.");
+
+    await clearThrottle(context.supabase, "studio:authorize");
 
     return {
       topic: `${data.tenantId}:studio:${code}`,
@@ -91,6 +101,7 @@ export const sendStudioMessage = createServerFn({ method: "POST" })
     if (!text) throw new Error("Mensagem vazia.");
 
     const acc = await resolveAccess(context as Ctx, data.tenantId);
+    await assertNotBlocked(context.supabase, "studio:message");
     if (!acc.canJoin) {
       const reason = "Você não participa desta escola e não pode enviar mensagens na sala.";
       await logAccessDenied(context.supabase, {
@@ -101,7 +112,8 @@ export const sendStudioMessage = createServerFn({ method: "POST" })
         route: "/studio",
         endpoint: "sendStudioMessage",
       });
-      throw new Error(reason);
+      const state = await registerDeniedAttempt(context.supabase, "studio:message");
+      throw new Error(state.blocked ? `${reason} ${blockedMessage(state)}` : reason);
     }
 
     const { data: profile } = await context.supabase
