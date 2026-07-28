@@ -92,14 +92,17 @@ export const reviewAccessRequest = createServerFn({ method: "POST" })
       .eq("id", req.id);
     if (error) throw new Error(error.message);
 
-    await (supabaseAdmin as any).from("user_notifications").insert({
-      user_id: req.user_id,
+    const { notifyUser } = await import("./notifications.server");
+    await notifyUser({
+      userId: req.user_id,
+      event: data.approve ? "approved" : "rejected",
       type: data.approve ? "system" : "alert",
       title: data.approve ? "Solicitação aprovada" : "Solicitação recusada",
       body: data.approve
         ? "Seu acesso foi liberado e suas permissões já foram atualizadas."
         : `Sua solicitação de acesso foi recusada.${data.note ? ` Motivo: ${data.note}` : ""}`,
       link: "/access-requests",
+      metadata: { tenant_id: req.tenant_id, request_id: req.id },
     });
 
     return { ok: true, status: data.approve ? "approved" : "rejected" };

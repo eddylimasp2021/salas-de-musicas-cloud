@@ -22,6 +22,7 @@ import {
   Footprints,
   Video,
   Music,
+  Bell,
 } from "lucide-react";
 
 export type Role = "student" | "teacher" | "admin";
@@ -269,6 +270,15 @@ export const MENU_ITEMS: MenuItem[] = [
     color: "bg-cyan-500/10 text-cyan-300",
     badge: "NOVO",
     roles: ["teacher", "admin"],
+  },
+  {
+    icon: Bell,
+    title: "Notificações",
+    desc: "E-mail e push para permissões, com teste de envio",
+    path: "/notification-settings",
+    color: "bg-fuchsia-500/10 text-fuchsia-300",
+    badge: "NOVO",
+    roles: ["student", "teacher", "admin"],
   },
 ];
 

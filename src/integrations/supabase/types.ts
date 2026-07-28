@@ -327,6 +327,114 @@ export type Database = {
         }
         Relationships: []
       }
+      email_provider_settings: {
+        Row: {
+          created_at: string
+          from_email: string | null
+          from_name: string
+          id: string
+          notifications_enabled: boolean
+          provider: string
+          reply_to: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          from_email?: string | null
+          from_name?: string
+          id?: string
+          notifications_enabled?: boolean
+          provider?: string
+          reply_to?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          from_email?: string | null
+          from_name?: string
+          id?: string
+          notifications_enabled?: boolean
+          provider?: string
+          reply_to?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      notification_deliveries: {
+        Row: {
+          body: string | null
+          channel: string
+          created_at: string
+          error: string | null
+          event: string
+          id: string
+          metadata: Json
+          status: string
+          subject: string | null
+          to_email: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          channel: string
+          created_at?: string
+          error?: string | null
+          event: string
+          id?: string
+          metadata?: Json
+          status?: string
+          subject?: string | null
+          to_email?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          channel?: string
+          created_at?: string
+          error?: string | null
+          event?: string
+          id?: string
+          metadata?: Json
+          status?: string
+          subject?: string | null
+          to_email?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notification_prefs: {
+        Row: {
+          created_at: string
+          email_enabled: boolean
+          events: Json
+          push_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_enabled?: boolean
+          events?: Json
+          push_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_enabled?: boolean
+          events?: Json
+          push_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount: number
