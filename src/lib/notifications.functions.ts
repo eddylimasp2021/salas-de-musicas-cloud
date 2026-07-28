@@ -148,8 +148,49 @@ export const listMyDeliveries = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { data } = await (context.supabase as any)
       .from("notification_deliveries")
-      .select("id, event, channel, status, to_email, subject, error, created_at")
+      .select(
+        "id, event, channel, status, to_email, subject, error, attempts, max_attempts, next_attempt_at, last_attempt_at, created_at",
+      )
       .order("created_at", { ascending: false })
       .limit(50);
     return data ?? [];
+  });
+
+/** Renderiza o template premium para inspeção/testes (admin). */
+export const previewPermissionEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { event?: string; title?: string; body?: string; link?: string }) => input)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { renderPermissionEmail } = await import("./notifications.server");
+    const link = data.link ?? "/access-requests";
+    const base = process.env.APP_PUBLIC_URL ?? "https://salasdeaulasonline.lovable.app";
+    const html = renderPermissionEmail({
+      event: (data.event as any) ?? "grant",
+      title: data.title ?? "Acesso concedido",
+      body: data.body ?? "Seu acesso à sala foi liberado.",
+      ctaUrl: `${base}${link}`,
+      fromName: "Salas de Aula Online",
+    });
+    return { html, ctaUrl: `${base}${link}`, link };
+  });
+
+/** Força uma nova tentativa imediata de um envio com falha (admin). */
+export const retryDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { attemptDelivery } = await import("./notifications.server");
+    return (await attemptDelivery(supabaseAdmin as any, data.id)) ?? { status: "not_found" };
+  });
+
+/** Reprocessa manualmente a fila inteira (admin). */
+export const runEmailQueue = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { processEmailQueue } = await import("./notifications.server");
+    return await processEmailQueue(50);
   });

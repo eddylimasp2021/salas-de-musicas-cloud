@@ -49,6 +49,7 @@ import { Route as ToolsChordDictionaryRouteImport } from './routes/tools/chord-d
 import { Route as JoinInviteCodeRouteImport } from './routes/join.$inviteCode'
 import { Route as EscolaSchoolSlugRouteImport } from './routes/escola/$schoolSlug'
 import { Route as AdminSchoolSlugRouteImport } from './routes/admin/$schoolSlug'
+import { Route as ApiPublicHooksProcessNotificationEmailsRouteImport } from './routes/api/public/hooks/process-notification-emails'
 
 const WhiteboardRoute = WhiteboardRouteImport.update({
   id: '/whiteboard',
@@ -250,6 +251,12 @@ const AdminSchoolSlugRoute = AdminSchoolSlugRouteImport.update({
   path: '/$schoolSlug',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiPublicHooksProcessNotificationEmailsRoute =
+  ApiPublicHooksProcessNotificationEmailsRouteImport.update({
+    id: '/api/public/hooks/process-notification-emails',
+    path: '/api/public/hooks/process-notification-emails',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -292,6 +299,7 @@ export interface FileRoutesByFullPath {
   '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
+  '/api/public/hooks/process-notification-emails': typeof ApiPublicHooksProcessNotificationEmailsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -334,6 +342,7 @@ export interface FileRoutesByTo {
   '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
+  '/api/public/hooks/process-notification-emails': typeof ApiPublicHooksProcessNotificationEmailsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -377,6 +386,7 @@ export interface FileRoutesById {
   '/tools/sight-reading': typeof ToolsSightReadingRoute
   '/tools/smart-player': typeof ToolsSmartPlayerRoute
   '/tools/tuner': typeof ToolsTunerRoute
+  '/api/public/hooks/process-notification-emails': typeof ApiPublicHooksProcessNotificationEmailsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -421,6 +431,7 @@ export interface FileRouteTypes {
     | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
+    | '/api/public/hooks/process-notification-emails'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
+    | '/api/public/hooks/process-notification-emails'
   id:
     | '__root__'
     | '/'
@@ -505,6 +517,7 @@ export interface FileRouteTypes {
     | '/tools/sight-reading'
     | '/tools/smart-player'
     | '/tools/tuner'
+    | '/api/public/hooks/process-notification-emails'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -547,6 +560,7 @@ export interface RootRouteChildren {
   ToolsSightReadingRoute: typeof ToolsSightReadingRoute
   ToolsSmartPlayerRoute: typeof ToolsSmartPlayerRoute
   ToolsTunerRoute: typeof ToolsTunerRoute
+  ApiPublicHooksProcessNotificationEmailsRoute: typeof ApiPublicHooksProcessNotificationEmailsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -831,6 +845,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSchoolSlugRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/public/hooks/process-notification-emails': {
+      id: '/api/public/hooks/process-notification-emails'
+      path: '/api/public/hooks/process-notification-emails'
+      fullPath: '/api/public/hooks/process-notification-emails'
+      preLoaderRoute: typeof ApiPublicHooksProcessNotificationEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -884,6 +905,8 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsSightReadingRoute: ToolsSightReadingRoute,
   ToolsSmartPlayerRoute: ToolsSmartPlayerRoute,
   ToolsTunerRoute: ToolsTunerRoute,
+  ApiPublicHooksProcessNotificationEmailsRoute:
+    ApiPublicHooksProcessNotificationEmailsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
