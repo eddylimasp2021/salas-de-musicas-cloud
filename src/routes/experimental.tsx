@@ -20,7 +20,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/experimental")({
   component: () => (
-    <RequireAuth>
+    <RequireAuth roles={["teacher","admin"]}>
       <ExperimentalPage />
     </RequireAuth>
   ),

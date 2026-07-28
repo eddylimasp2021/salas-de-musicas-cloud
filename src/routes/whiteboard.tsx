@@ -23,7 +23,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/whiteboard")({
   component: () => (
-    <RequireAuth>
+    <RequireAuth roles={["student","teacher","admin"]}>
       <WhiteboardPage />
     </RequireAuth>
   ),

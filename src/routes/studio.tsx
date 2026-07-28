@@ -29,7 +29,7 @@ export const Route = createFileRoute("/studio")({
     school: s.school as string,
   }),
   component: () => (
-    <RequireAuth>
+    <RequireAuth roles={["teacher","admin"]}>
       <StudioPage />
     </RequireAuth>
   ),

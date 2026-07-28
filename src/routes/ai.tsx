@@ -22,7 +22,7 @@ export const Route = createFileRoute("/ai")({
   },
   head: () => ({ meta: [{ title: "AI Practice Coach · Sonata" }] }),
   component: () => (
-    <RequireAuth>
+    <RequireAuth roles={["student","teacher","admin"]}>
       <AIPracticeCoachPage />
     </RequireAuth>
   ),

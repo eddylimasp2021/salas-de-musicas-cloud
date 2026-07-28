@@ -29,7 +29,7 @@ export const Route = createFileRoute("/video-feedback")({
   },
   head: () => ({ meta: [{ title: "Video Review · Sonata" }] }),
   component: () => (
-    <RequireAuth>
+    <RequireAuth roles={["student","teacher","admin"]}>
       <VideoFeedbackPage />
     </RequireAuth>
   ),
