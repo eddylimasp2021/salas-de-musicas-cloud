@@ -16,9 +16,14 @@ import {
   Mic,
   MicOff,
 } from "lucide-react";
+import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/experimental")({
-  component: ExperimentalPage,
+  component: () => (
+    <RequireAuth>
+      <ExperimentalPage />
+    </RequireAuth>
+  ),
 });
 
 type Tab = "ai" | "spatial" | "translation" | "jam";

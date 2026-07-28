@@ -21,13 +21,18 @@ import {
   Trash2,
 } from "lucide-react";
 import { visibleMenu } from "@/lib/menu-config";
+import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/video-feedback")({
   validateSearch: (search: Record<string, unknown>): { school?: string } => {
     return { school: search.school as string | undefined };
   },
   head: () => ({ meta: [{ title: "Video Review · Sonata" }] }),
-  component: VideoFeedbackPage,
+  component: () => (
+    <RequireAuth>
+      <VideoFeedbackPage />
+    </RequireAuth>
+  ),
 });
 
 // A dummy layout for Video Feedback

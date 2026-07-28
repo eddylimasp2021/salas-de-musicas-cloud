@@ -22,12 +22,17 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/studio")({
   validateSearch: (s: Record<string, unknown>): { school?: string } => ({
     school: s.school as string,
   }),
-  component: StudioPage,
+  component: () => (
+    <RequireAuth>
+      <StudioPage />
+    </RequireAuth>
+  ),
 });
 
 const SUBJECT_OPTIONS = [

@@ -19,9 +19,14 @@ import {
   ChevronDown,
   Palette,
 } from "lucide-react";
+import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/whiteboard")({
-  component: WhiteboardPage,
+  component: () => (
+    <RequireAuth>
+      <WhiteboardPage />
+    </RequireAuth>
+  ),
 });
 
 type Tool = "pen" | "eraser" | "line" | "rect" | "circle" | "text";

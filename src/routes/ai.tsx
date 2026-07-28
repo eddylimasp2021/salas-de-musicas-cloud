@@ -14,13 +14,18 @@ import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/ai")({
   validateSearch: (search: Record<string, unknown>): { school?: string } => {
     return { school: search.school as string | undefined };
   },
   head: () => ({ meta: [{ title: "AI Practice Coach · Sonata" }] }),
-  component: AIPracticeCoachPage,
+  component: () => (
+    <RequireAuth>
+      <AIPracticeCoachPage />
+    </RequireAuth>
+  ),
 });
 
 type FocusArea = "misto" | "ritmo" | "repertorio" | "tecnica";
