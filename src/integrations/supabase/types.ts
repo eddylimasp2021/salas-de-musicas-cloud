@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_denied_logs: {
+        Row: {
+          created_at: string
+          details: Json
+          endpoint: string | null
+          id: string
+          reason: string
+          role: string | null
+          room: string | null
+          route: string | null
+          tenant_id: string | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          details?: Json
+          endpoint?: string | null
+          id?: string
+          reason: string
+          role?: string | null
+          room?: string | null
+          route?: string | null
+          tenant_id?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: Json
+          endpoint?: string | null
+          id?: string
+          reason?: string
+          role?: string | null
+          room?: string | null
+          route?: string | null
+          tenant_id?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           created_at: string
@@ -717,6 +759,18 @@ export type Database = {
       is_tenant_member: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
+      }
+      log_access_denied: {
+        Args: {
+          _details?: Json
+          _endpoint?: string
+          _reason: string
+          _role?: string
+          _room?: string
+          _route?: string
+          _tenant_id?: string
+        }
+        Returns: string
       }
       shares_tenant_with: {
         Args: { _other_user: string; _user_id: string }
