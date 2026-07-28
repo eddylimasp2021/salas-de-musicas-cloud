@@ -199,6 +199,45 @@ export function NotificationCenter() {
     };
   }, [userId]);
 
+  // ── Optional browser push for permission events ────────────────────────────
+  useEffect(() => {
+    if (!userId || typeof window === "undefined" || !("Notification" in window)) return;
+    let channel: any;
+    try {
+      channel = (supabase as any)
+        .channel(`push-${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notification_deliveries",
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload: any) => {
+            const row = payload.new as any;
+            if (row?.channel !== "push") return;
+            (window as any).__lastPushNotification = { title: row.subject, body: row.body };
+            if (Notification.permission !== "granted") return;
+            try {
+              new Notification(row.subject ?? "Atualização de acesso", {
+                body: row.body ?? "",
+                tag: row.id,
+              });
+            } catch (_) {
+              /* ignore */
+            }
+          },
+        )
+        .subscribe();
+    } catch (_) {
+      /* Graceful */
+    }
+    return () => {
+      if (channel) channel.unsubscribe();
+    };
+  }, [userId]);
+
   // ── Mark single as read ────────────────────────────────────────────────────
   const markRead = useCallback(async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
