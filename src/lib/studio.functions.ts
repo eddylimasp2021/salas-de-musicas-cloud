@@ -5,6 +5,8 @@ import {
   assertNotBlocked,
   clearThrottle,
   registerDeniedAttempt,
+  registerDeniedAttemptForTenant,
+  getThrottleState,
   blockedMessage,
 } from "./throttle.server";
 
@@ -72,7 +74,12 @@ export const authorizeStudioRoom = createServerFn({ method: "POST" })
         endpoint: "authorizeStudioRoom",
         details: { join: Boolean(data.join) },
       });
-      const state = await registerDeniedAttempt(context.supabase, "studio:authorize");
+      const state = await registerDeniedAttemptForTenant(
+        context.supabase,
+        "studio:authorize",
+        data.tenantId,
+        code,
+      );
       throw new Error(state.blocked ? `${reason} ${blockedMessage(state)}` : reason);
     };
 
@@ -131,4 +138,46 @@ export const sendStudioMessage = createServerFn({ method: "POST" })
         time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
       },
     };
+  });
+
+/** Current progressive-block state for the studio endpoints (used by the countdown UI). */
+export const getStudioBlockState = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [authorize, message, realtime] = await Promise.all([
+      getThrottleState(context.supabase, "studio:authorize"),
+      getThrottleState(context.supabase, "studio:message"),
+      getThrottleState(context.supabase, "studio:realtime"),
+    ]);
+    const worst = [authorize, message, realtime].reduce((a, b) =>
+      (b.retry_after_seconds || 0) > (a.retry_after_seconds || 0) ? b : a,
+    );
+    return { ...worst, endpoints: { authorize, message, realtime } };
+  });
+
+/**
+ * Rate limits the realtime/streaming connection itself: the client reports a
+ * refused LiveKit/Socket.IO-style channel handshake and it counts as a denial.
+ */
+export const reportStreamDenied = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { tenantId: string; roomCode: string; reason?: string }) => input)
+  .handler(async ({ data, context }) => {
+    if (!UUID_RE.test(data.tenantId)) throw new Error("Escola inválida.");
+    const code = normalizeRoom(data.roomCode);
+    const reason = String(data.reason ?? "Conexão de transmissão negada").slice(0, 300);
+    await logAccessDenied(context.supabase, {
+      reason,
+      tenantId: data.tenantId,
+      room: code,
+      route: "/studio",
+      endpoint: "realtime-channel",
+    });
+    const state = await registerDeniedAttemptForTenant(
+      context.supabase,
+      "studio:realtime",
+      data.tenantId,
+      code,
+    );
+    return { ...state, message: state.blocked ? blockedMessage(state) : reason };
   });
