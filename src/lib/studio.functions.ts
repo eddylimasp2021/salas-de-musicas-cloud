@@ -1,54 +1,122 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { logAccessDenied } from "./access.server";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeRoom(code: string) {
+  return (
+    code
+      .replace(/[^a-z0-9-]/gi, "-")
+      .toLowerCase()
+      .slice(0, 48) || "room-1"
+  );
+}
+
+type Ctx = { supabase: any; userId: string };
+
+/** Resolves the caller's effective permissions for a school. */
+async function resolveAccess(context: Ctx, tenantId: string) {
+  const { supabase, userId } = context;
+  const [{ data: isAdmin }, { data: isTeacher }] = await Promise.all([
+    supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+    supabase.rpc("has_role", { _user_id: userId, _role: "teacher" }),
+  ]);
+  const { data: tenant } = await supabase
+    .from("tenants")
+    .select("id, owner_id")
+    .eq("id", tenantId)
+    .maybeSingle();
+  const { data: member } = await supabase
+    .from("tenant_members")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  const isOwner = tenant?.owner_id === userId;
+  const isMember = Boolean(member) || isOwner;
+  const role = isAdmin ? "admin" : isTeacher || isOwner ? "teacher" : "student";
+  return {
+    role,
+    isAdmin: Boolean(isAdmin),
+    isOwner,
+    isMember,
+    canJoin: Boolean(isAdmin) || isMember,
+    canHost: Boolean(isAdmin) || isOwner || Boolean(isTeacher),
+  };
+}
 
 export const authorizeStudioRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { tenantId: string; roomCode: string }) => input)
+  .inputValidator((input: { tenantId: string; roomCode: string; join?: boolean }) => input)
   .handler(async ({ data, context }) => {
-    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const { supabase, userId } = context;
+    if (!UUID_RE.test(data.tenantId)) throw new Error("Escola inválida para iniciar a transmissão.");
+    const code = normalizeRoom(data.roomCode);
+    const acc = await resolveAccess(context as Ctx, data.tenantId);
 
-    if (!UUID_RE.test(data.tenantId)) {
-      throw new Error("Escola inválida para iniciar a transmissão.");
-    }
-    const code =
-      data.roomCode
-        .replace(/[^a-z0-9-]/gi, "-")
-        .toLowerCase()
-        .slice(0, 48) || "room-1";
+    const deny = async (reason: string) => {
+      await logAccessDenied(context.supabase, {
+        reason,
+        role: acc.role,
+        tenantId: data.tenantId,
+        room: code,
+        route: "/studio",
+        endpoint: "authorizeStudioRoom",
+        details: { join: Boolean(data.join) },
+      });
+      throw new Error(reason);
+    };
 
-    const [{ data: isAdmin }, { data: isTeacher }] = await Promise.all([
-      supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
-      supabase.rpc("has_role", { _user_id: userId, _role: "teacher" }),
-    ]);
+    if (!acc.canJoin) await deny("Você não tem permissão para acessar as salas desta escola.");
+    // Joining as viewer is allowed for members; hosting requires teacher/admin/owner.
+    if (!data.join && !acc.canHost)
+      await deny("Apenas professores e administradores podem transmitir ao vivo.");
 
-    // RLS-scoped reads: the caller only sees tenants/memberships they may see.
-    const { data: tenant } = await supabase
-      .from("tenants")
-      .select("id, owner_id")
-      .eq("id", data.tenantId)
-      .maybeSingle();
-    const { data: member } = await supabase
-      .from("tenant_members")
-      .select("id")
-      .eq("tenant_id", data.tenantId)
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    const isOwner = tenant?.owner_id === userId;
-    const canJoin = Boolean(isAdmin) || isOwner || Boolean(member);
-    if (!canJoin) {
-      throw new Error("Você não tem permissão para acessar as salas desta escola.");
-    }
-    const canHost = Boolean(isAdmin) || isOwner || Boolean(isTeacher);
-    if (!canHost) {
-      throw new Error("Apenas professores e administradores podem transmitir ao vivo.");
-    }
-
-    // Topic is tenant-prefixed so the realtime RLS policy can validate membership.
     return {
       topic: `${data.tenantId}:studio:${code}`,
-      canHost,
-      role: isAdmin ? "admin" : isTeacher || isOwner ? "teacher" : "student",
+      canHost: acc.canHost,
+      role: acc.role,
+    };
+  });
+
+/** Validates chat/message publication inside a studio room. */
+export const sendStudioMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { tenantId: string; roomCode: string; text: string }) => input)
+  .handler(async ({ data, context }) => {
+    if (!UUID_RE.test(data.tenantId)) throw new Error("Escola inválida.");
+    const code = normalizeRoom(data.roomCode);
+    const text = String(data.text ?? "").trim().slice(0, 1000);
+    if (!text) throw new Error("Mensagem vazia.");
+
+    const acc = await resolveAccess(context as Ctx, data.tenantId);
+    if (!acc.canJoin) {
+      const reason = "Você não participa desta escola e não pode enviar mensagens na sala.";
+      await logAccessDenied(context.supabase, {
+        reason,
+        role: acc.role,
+        tenantId: data.tenantId,
+        room: code,
+        route: "/studio",
+        endpoint: "sendStudioMessage",
+      });
+      throw new Error(reason);
+    }
+
+    const { data: profile } = await context.supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", context.userId)
+      .maybeSingle();
+
+    return {
+      topic: `${data.tenantId}:studio:${code}`,
+      payload: {
+        user: profile?.display_name || "Usuário",
+        text,
+        role: acc.role,
+        time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      },
     };
   });
