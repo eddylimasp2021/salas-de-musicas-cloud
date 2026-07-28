@@ -125,12 +125,59 @@ function StudioPage() {
       toast.error("Informe o nome da sala.");
       return;
     }
-    setShowSetup(false);
-    await initStream(musicMode);
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    if (session) {
+    if (!session) {
+      toast.error("Faça login para iniciar uma sala.");
+      return;
+    }
+
+    // Resolve the active school (owned first, then membership).
+    let tenantId: string | null = null;
+    if (search.school) {
+      const { data: bySlug } = await supabase
+        .from("tenants")
+        .select("id")
+        .eq("slug", search.school)
+        .maybeSingle();
+      tenantId = bySlug?.id ?? null;
+    }
+    if (!tenantId) {
+      const { data: owned } = await supabase
+        .from("tenants")
+        .select("id")
+        .eq("owner_id", session.user.id)
+        .limit(1)
+        .maybeSingle();
+      tenantId = owned?.id ?? null;
+    }
+    if (!tenantId) {
+      const { data: membership } = await supabase
+        .from("tenant_members")
+        .select("tenant_id")
+        .eq("user_id", session.user.id)
+        .limit(1)
+        .maybeSingle();
+      tenantId = membership?.tenant_id ?? null;
+    }
+    if (!tenantId) {
+      toast.error("Selecione uma escola ativa antes de iniciar a transmissão.");
+      return;
+    }
+
+    // Server-side permission check before opening any realtime connection.
+    let auth: { topic: string; canHost: boolean; role: string };
+    try {
+      auth = await authorizeRoom({ data: { tenantId, roomCode } });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Acesso negado à sala ao vivo.");
+      return;
+    }
+
+    setShowSetup(false);
+    await initStream(musicMode);
+    {
       const { data: profile } = await supabase
         .from("profiles")
         .select("display_name")
@@ -138,13 +185,18 @@ function StudioPage() {
         .maybeSingle();
       if (profile?.display_name) setUserName(profile.display_name);
     }
-    const safeCode = roomCode.replace(/[^a-z0-9-]/gi, "-").toLowerCase() || "room-1";
-    const channel = supabase.channel(safeCode, { config: { broadcast: { self: true } } });
+    const channel = supabase.channel(auth.topic, {
+      config: { broadcast: { self: true }, private: true },
+    });
     channel
       .on("broadcast", { event: "chat" }, (payload) => {
         setChatMessages((prev) => [...prev, payload.payload]);
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR") {
+          toast.error("Conexão de transmissão negada pelas permissões da escola.");
+        }
+      });
     channelRef.current = channel;
     toast.success(`🎵 Sala "${roomName}" iniciada!`);
   };
