@@ -24,7 +24,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { RequireAuth } from "@/components/RequireAuth";
 import { useServerFn } from "@tanstack/react-start";
-import { authorizeStudioRoom } from "@/lib/studio.functions";
+import { authorizeStudioRoom, sendStudioMessage } from "@/lib/studio.functions";
 
 export const Route = createFileRoute("/studio")({
   validateSearch: (s: Record<string, unknown>): { school?: string } => ({
@@ -55,6 +55,7 @@ const SUBJECT_OPTIONS = [
 function StudioPage() {
   const search = Route.useSearch();
   const authorizeRoom = useServerFn(authorizeStudioRoom);
+  const sendMessage = useServerFn(sendStudioMessage);
   // ── Setup / room config ───────────────────────────
   const [showSetup, setShowSetup] = useState(true);
   const [roomName, setRoomName] = useState("Sala Principal");
@@ -76,6 +77,7 @@ function StudioPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<any>(null);
+  const roomAuthRef = useRef<{ tenantId: string; roomCode: string } | null>(null);
   const streamRef = useRef<MediaStream | null>(null); // always tracks current stream to avoid stale closure
 
   const initStream = async (enableMusicMode: boolean) => {
@@ -176,6 +178,7 @@ function StudioPage() {
     }
 
     setShowSetup(false);
+    roomAuthRef.current = { tenantId, roomCode };
     await initStream(musicMode);
     {
       const { data: profile } = await supabase
@@ -213,25 +216,19 @@ function StudioPage() {
     if (chatScrollRef.current) chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
   }, [chatMessages]);
 
-  const sendChatMessage = (e: React.FormEvent) => {
+  const sendChatMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentMessage.trim() || !channelRef.current) return;
+    const text = currentMessage.trim();
+    if (!text || !channelRef.current || !roomAuthRef.current) return;
 
-    const payload = {
-      user: userName,
-      text: currentMessage,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    };
-
-    channelRef.current.send({
-      type: "broadcast",
-      event: "chat",
-      payload: payload,
-    });
-
-    // Self-broadcast true already handles appending, but let's be safe
-    // Actually, self: true means we get the event back. So we don't need to append manually.
-    setCurrentMessage("");
+    try {
+      // Server-side permission + validation before publishing to the room.
+      const res = await sendMessage({ data: { ...roomAuthRef.current, text } });
+      channelRef.current.send({ type: "broadcast", event: "chat", payload: res.payload });
+      setCurrentMessage("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Mensagem bloqueada pelas permissões.");
+    }
   };
 
   const toggleMusicMode = async () => {
