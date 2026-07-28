@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ShieldAlert, LogIn, Building2, ArrowLeft } from "lucide-react";
+import { ShieldAlert, LogIn, KeyRound, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export type AccessDeniedVariant = "unauthenticated" | "role" | "school";
@@ -69,8 +69,8 @@ export function AccessDenied({
           </Button>
         ) : (
           <Button asChild className="w-full sm:w-auto">
-            <Link to="/schools">
-              <Building2 className="mr-2 h-4 w-4" /> Solicitar acesso / trocar escola
+            <Link to="/access-requests">
+              <KeyRound className="mr-2 h-4 w-4" /> Solicitar acesso
             </Link>
           </Button>
         )}
