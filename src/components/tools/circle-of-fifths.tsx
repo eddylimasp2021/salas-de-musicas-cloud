@@ -137,19 +137,22 @@ const noteToMidi: Record<string, number> = {
   "E#": 65,
 };
 
+// Arredonda para 3 casas: evita divergência de ponto flutuante entre SSR e cliente
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+
 function getWedgePath(rIn: number, rOut: number, startAngle: number, endAngle: number) {
   const start = ((startAngle - 90) * Math.PI) / 180;
   const end = ((endAngle - 90) * Math.PI) / 180;
 
-  const x1In = rIn * Math.cos(start);
-  const y1In = rIn * Math.sin(start);
-  const x1Out = rOut * Math.cos(start);
-  const y1Out = rOut * Math.sin(start);
+  const x1In = r3(rIn * Math.cos(start));
+  const y1In = r3(rIn * Math.sin(start));
+  const x1Out = r3(rOut * Math.cos(start));
+  const y1Out = r3(rOut * Math.sin(start));
 
-  const x2Out = rOut * Math.cos(end);
-  const y2Out = rOut * Math.sin(end);
-  const x2In = rIn * Math.cos(end);
-  const y2In = rIn * Math.sin(end);
+  const x2Out = r3(rOut * Math.cos(end));
+  const y2Out = r3(rOut * Math.sin(end));
+  const x2In = r3(rIn * Math.cos(end));
+  const y2In = r3(rIn * Math.sin(end));
 
   const largeArcFlag = endAngle - startAngle <= 180 ? 0 : 1;
 
@@ -222,15 +225,15 @@ export function CircleOfFifths() {
             const outerWedge = getWedgePath(140, 240, start, end);
             const innerWedge = getWedgePath(70, 140, start, end);
 
-            const ox = 190 * Math.sin(theta);
-            const oy = -190 * Math.cos(theta);
+            const ox = r3(190 * Math.sin(theta));
+            const oy = r3(-190 * Math.cos(theta));
 
-            const ix = 105 * Math.sin(theta);
-            const iy = -105 * Math.cos(theta);
+            const ix = r3(105 * Math.sin(theta));
+            const iy = r3(-105 * Math.cos(theta));
 
             // Armadura de clave no anel externo? Não, podemos pôr fora do círculo (raio 250)
-            const sx = 250 * Math.sin(theta);
-            const sy = -250 * Math.cos(theta);
+            const sx = r3(250 * Math.sin(theta));
+            const sy = r3(-250 * Math.cos(theta));
 
             return (
               <g key={item.major}>
