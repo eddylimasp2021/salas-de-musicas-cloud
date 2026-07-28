@@ -24,7 +24,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { RequireAuth } from "@/components/RequireAuth";
 import { useServerFn } from "@tanstack/react-start";
-import { authorizeStudioRoom, sendStudioMessage } from "@/lib/studio.functions";
+import {
+  authorizeStudioRoom,
+  sendStudioMessage,
+  getStudioBlockState,
+  reportStreamDenied,
+} from "@/lib/studio.functions";
 
 export const Route = createFileRoute("/studio")({
   validateSearch: (s: Record<string, unknown>): { school?: string } => ({
@@ -56,6 +61,10 @@ function StudioPage() {
   const search = Route.useSearch();
   const authorizeRoom = useServerFn(authorizeStudioRoom);
   const sendMessage = useServerFn(sendStudioMessage);
+  const fetchBlockState = useServerFn(getStudioBlockState);
+  const reportStream = useServerFn(reportStreamDenied);
+  // Remaining seconds of the progressive block, shown as a live countdown.
+  const [blockSeconds, setBlockSeconds] = useState(0);
   // ── Setup / room config ───────────────────────────
   const [showSetup, setShowSetup] = useState(true);
   const [roomName, setRoomName] = useState("Sala Principal");
@@ -79,6 +88,26 @@ function StudioPage() {
   const channelRef = useRef<any>(null);
   const roomAuthRef = useRef<{ tenantId: string; roomCode: string } | null>(null);
   const streamRef = useRef<MediaStream | null>(null); // always tracks current stream to avoid stale closure
+
+  const refreshBlockState = async () => {
+    try {
+      const s: any = await fetchBlockState({ data: undefined as any });
+      setBlockSeconds(Math.max(0, Number(s?.retry_after_seconds ?? 0)));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  useEffect(() => {
+    refreshBlockState();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (blockSeconds <= 0) return;
+    const id = setInterval(() => setBlockSeconds((s) => (s > 1 ? s - 1 : 0)), 1000);
+    return () => clearInterval(id);
+  }, [blockSeconds > 0]);
 
   const initStream = async (enableMusicMode: boolean) => {
     try {
@@ -125,6 +154,10 @@ function StudioPage() {
   const enterRoom = async () => {
     if (!roomName.trim()) {
       toast.error("Informe o nome da sala.");
+      return;
+    }
+    if (blockSeconds > 0) {
+      toast.error(`Acesso temporariamente bloqueado. Aguarde ${formatWait(blockSeconds)}.`);
       return;
     }
     const {
@@ -174,6 +207,7 @@ function StudioPage() {
       auth = await authorizeRoom({ data: { tenantId, roomCode } });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Acesso negado à sala ao vivo.");
+      await refreshBlockState();
       return;
     }
 
@@ -198,6 +232,12 @@ function StudioPage() {
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR") {
           toast.error("Conexão de transmissão negada pelas permissões da escola.");
+          // The refused realtime handshake also feeds the progressive throttle.
+          reportStream({
+            data: { tenantId, roomCode, reason: "Handshake de transmissão recusado" },
+          })
+            .then((s: any) => setBlockSeconds(Math.max(0, Number(s?.retry_after_seconds ?? 0))))
+            .catch(() => {});
         }
       });
     channelRef.current = channel;
@@ -228,6 +268,7 @@ function StudioPage() {
       setCurrentMessage("");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Mensagem bloqueada pelas permissões.");
+      await refreshBlockState();
     }
   };
 
