@@ -58,6 +58,12 @@ const SUBJECT_OPTIONS = [
 ];
 
 function StudioPage() {
+  // 90 -> "1m 30s"
+  const formatWait = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return m > 0 ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
+  };
   const search = Route.useSearch();
   const authorizeRoom = useServerFn(authorizeStudioRoom);
   const sendMessage = useServerFn(sendStudioMessage);
