@@ -292,6 +292,8 @@ function NotificationSettingsPage() {
                   <th className="py-2 pr-4">Evento</th>
                   <th className="py-2 pr-4">Canal</th>
                   <th className="py-2 pr-4">Status</th>
+                  <th className="py-2 pr-4">Tentativas</th>
+                  <th className="py-2 pr-4">Próxima tentativa</th>
                   <th className="py-2">Detalhe</th>
                 </tr>
               </thead>
@@ -304,6 +306,12 @@ function NotificationSettingsPage() {
                     <td className="py-2 pr-4">{EVENT_LABELS[d.event] ?? d.event}</td>
                     <td className="py-2 pr-4">{d.channel === "email" ? "E-mail" : "Push"}</td>
                     <td className="py-2 pr-4">{d.status}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {d.channel === "email" ? `${d.attempts ?? 0}/${d.max_attempts ?? 5}` : "—"}
+                    </td>
+                    <td className="py-2 pr-4 whitespace-nowrap text-muted-foreground">
+                      {d.next_attempt_at ? new Date(d.next_attempt_at).toLocaleString("pt-BR") : "—"}
+                    </td>
                     <td className="py-2 text-muted-foreground">{d.error ?? d.to_email ?? "—"}</td>
                   </tr>
                 ))}
