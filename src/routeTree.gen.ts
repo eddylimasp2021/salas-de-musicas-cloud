@@ -32,6 +32,7 @@ import { Route as AuditRouteImport } from './routes/audit'
 import { Route as AiRouteImport } from './routes/ai'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AccessRequestsRouteImport } from './routes/access-requests'
+import { Route as AccessPoliciesRouteImport } from './routes/access-policies'
 import { Route as AccessLogsRouteImport } from './routes/access-logs'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsTunerRouteImport } from './routes/tools/tuner'
@@ -163,6 +164,11 @@ const AccessRequestsRoute = AccessRequestsRouteImport.update({
   path: '/access-requests',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccessPoliciesRoute = AccessPoliciesRouteImport.update({
+  id: '/access-policies',
+  path: '/access-policies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccessLogsRoute = AccessLogsRouteImport.update({
   id: '/access-logs',
   path: '/access-logs',
@@ -242,6 +248,7 @@ const AdminSchoolSlugRoute = AdminSchoolSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/access-logs': typeof AccessLogsRoute
+  '/access-policies': typeof AccessPoliciesRoute
   '/access-requests': typeof AccessRequestsRoute
   '/admin': typeof AdminRouteWithChildren
   '/ai': typeof AiRoute
@@ -282,6 +289,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/access-logs': typeof AccessLogsRoute
+  '/access-policies': typeof AccessPoliciesRoute
   '/access-requests': typeof AccessRequestsRoute
   '/admin': typeof AdminRouteWithChildren
   '/ai': typeof AiRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/access-logs': typeof AccessLogsRoute
+  '/access-policies': typeof AccessPoliciesRoute
   '/access-requests': typeof AccessRequestsRoute
   '/admin': typeof AdminRouteWithChildren
   '/ai': typeof AiRoute
@@ -365,6 +374,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/access-logs'
+    | '/access-policies'
     | '/access-requests'
     | '/admin'
     | '/ai'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/access-logs'
+    | '/access-policies'
     | '/access-requests'
     | '/admin'
     | '/ai'
@@ -445,6 +456,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/access-logs'
+    | '/access-policies'
     | '/access-requests'
     | '/admin'
     | '/ai'
@@ -486,6 +498,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccessLogsRoute: typeof AccessLogsRoute
+  AccessPoliciesRoute: typeof AccessPoliciesRoute
   AccessRequestsRoute: typeof AccessRequestsRoute
   AdminRoute: typeof AdminRouteWithChildren
   AiRoute: typeof AiRoute
@@ -686,6 +699,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccessRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/access-policies': {
+      id: '/access-policies'
+      path: '/access-policies'
+      fullPath: '/access-policies'
+      preLoaderRoute: typeof AccessPoliciesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/access-logs': {
       id: '/access-logs'
       path: '/access-logs'
@@ -807,6 +827,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccessLogsRoute: AccessLogsRoute,
+  AccessPoliciesRoute: AccessPoliciesRoute,
   AccessRequestsRoute: AccessRequestsRoute,
   AdminRoute: AdminRouteWithChildren,
   AiRoute: AiRoute,
