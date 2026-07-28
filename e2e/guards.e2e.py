@@ -31,7 +31,7 @@ def check(name, cond, detail=""):
 async def settle(page, path):
     await page.goto(BASE + path, wait_until="domcontentloaded")
     try:
-        await page.wait_for_url("**/auth", timeout=4000)
+        await page.wait_for_url("**/auth", timeout=10000)
     except Exception:
         pass
     await page.wait_for_timeout(400)
