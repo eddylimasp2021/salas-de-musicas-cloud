@@ -235,6 +235,16 @@ export const MENU_ITEMS: MenuItem[] = [
   },
 ];
 
+MENU_ITEMS.push({
+  icon: ShieldAlert,
+  title: "Acessos Negados",
+  desc: "Auditoria de tentativas bloqueadas",
+  path: "/access-logs",
+  color: "bg-red-500/10 text-red-400",
+  badge: "NOVO",
+  roles: ["admin"],
+});
+
 export function canAccess(item: MenuItem, role: Role): boolean {
   return item.roles.includes(role);
 }
