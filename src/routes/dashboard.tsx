@@ -1,3 +1,4 @@
+import { RequireAuth } from "@/components/RequireAuth";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,7 +33,11 @@ export const Route = createFileRoute("/dashboard")({
     return { school: search.school as string | undefined };
   },
   head: () => ({ meta: [{ title: "Dashboard · Sonata" }] }),
-  component: Dashboard,
+  component: () => (
+    <RequireAuth>
+      <Dashboard />
+    </RequireAuth>
+  ),
 });
 
 type Profile = { display_name: string | null; avatar_url: string | null };

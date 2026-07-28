@@ -44,7 +44,19 @@ async def main():
         ctx = await browser.new_context(viewport={"width": 1280, "height": 1800})
         page = await ctx.new_page()
         for path in PROTECTED:
-            await settle(page, path)
+            # First: the "Acesso restrito" screen must render before the redirect.
+            await page.goto(BASE + path, wait_until="domcontentloaded")
+            try:
+                await page.wait_for_selector("[data-testid=access-denied]", timeout=12000)
+                variant = await page.locator("[data-testid=access-denied]").get_attribute("data-variant")
+            except Exception:
+                variant = None
+            check(f"logged-out {path} shows Acesso restrito", variant == "unauthenticated", str(variant))
+            # Then: it must land on /auth.
+            try:
+                await page.wait_for_url("**/auth", timeout=10000)
+            except Exception:
+                pass
             check(f"logged-out {path} -> /auth", "/auth" in page.url, page.url)
         for path in PUBLIC:
             await settle(page, path)
@@ -105,6 +117,12 @@ async def main():
                 check(f"{role} {path} {'allowed' if allowed else 'blocked'}",
                       got == allowed,
                       f"denied={denied} url={page.url}")
+                if not allowed:
+                    variant = await page.locator("[data-testid=access-denied]").first.get_attribute(
+                        "data-variant") if denied else None
+                    check(f"{role} {path} shows role Acesso restrito", variant == "role", str(variant))
+                    link = await page.get_by_role("link", name="Solicitar acesso").count()
+                    check(f"{role} {path} offers Solicitar acesso", link > 0)
             await ctx.close()
 
         await browser.close()

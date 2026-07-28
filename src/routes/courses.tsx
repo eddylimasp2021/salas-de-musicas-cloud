@@ -1,3 +1,4 @@
+import { RequireAuth } from "@/components/RequireAuth";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   BookOpen,
@@ -30,7 +31,11 @@ export const Route = createFileRoute("/courses")({
   validateSearch: (search: Record<string, unknown>): { school?: string } => {
     return { school: search.school as string | undefined };
   },
-  component: CoursesPage,
+  component: () => (
+    <RequireAuth>
+      <CoursesPage />
+    </RequireAuth>
+  ),
 });
 
 // ── YouTube helpers ───────────────────────────────────────────────

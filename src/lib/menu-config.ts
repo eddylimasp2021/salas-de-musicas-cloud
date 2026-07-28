@@ -13,6 +13,7 @@ import {
   Send,
   ShieldAlert,
   Users,
+  KeyRound,
   Building2,
   Wallet,
   Settings,
@@ -241,6 +242,15 @@ export const MENU_ITEMS: MenuItem[] = [
     color: "bg-red-500/10 text-red-400",
     badge: "NOVO",
     roles: ["admin"],
+  },
+  {
+    icon: KeyRound,
+    title: "Solicitar Acesso",
+    desc: "Pedir entrada em uma escola e aprovar pedidos",
+    path: "/access-requests",
+    color: "bg-lime-500/10 text-lime-300",
+    badge: "NOVO",
+    roles: ["student", "teacher", "admin"],
   },
 ];
 

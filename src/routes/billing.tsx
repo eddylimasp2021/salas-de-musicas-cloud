@@ -1,3 +1,4 @@
+import { RequireAuth } from "@/components/RequireAuth";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +36,11 @@ export const Route = createFileRoute("/billing")({
     return { school: search.school as string | undefined };
   },
   head: () => ({ meta: [{ title: "Planos e Assinaturas · Sonata" }] }),
-  component: BillingPage,
+  component: () => (
+    <RequireAuth>
+      <BillingPage />
+    </RequireAuth>
+  ),
 });
 
 // ── Plan features by tier ────────────────────────────────────────────────────
