@@ -346,6 +346,18 @@ function StudioPage() {
           </div>
 
           <div className="space-y-5">
+            {blockSeconds > 0 && (
+              <div
+                data-testid="studio-block-banner"
+                className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm"
+              >
+                <p className="font-semibold text-destructive">Acesso temporariamente bloqueado</p>
+                <p className="text-muted-foreground">
+                  Muitas tentativas de acesso negado. Tente novamente em{" "}
+                  <span className="font-mono text-foreground">{formatWait(blockSeconds)}</span>.
+                </p>
+              </div>
+            )}
             <div>
               <label className="text-sm font-medium text-muted-foreground block mb-1.5">
                 Nome da Sala *
