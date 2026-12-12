@@ -1,0 +1,96 @@
+import { createServerFn } from "@tanstack/react-start";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/** Looks up an invite by code on the server (bypasses tenants RLS when service role is configured). */
+export const lookupSchoolInvite = createServerFn({ method: "POST" })
+  .inputValidator((input: { code: string }) => input)
+  .handler(async ({ data }) => {
+    const code = String(data.code ?? "").trim();
+    if (!code) return { status: "invalid" as const, invite: null, school: null };
+
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.SUPABASE_URL) {
+      return { status: "fallback" as const, invite: null, school: null };
+    }
+
+    try {
+      const { data: inv, error } = await (supabaseAdmin as any)
+        .from("school_invites")
+        .select("id, tenant_id, code, email, role, status, max_uses, used_count, expires_at")
+        .eq("code", code)
+        .maybeSingle();
+
+      if (error || !inv) {
+        return { status: "invalid" as const, invite: null, school: null };
+      }
+
+      const { data: school } = await (supabaseAdmin as any)
+        .from("tenants")
+        .select("id, name, slug, theme_color")
+        .eq("id", inv.tenant_id)
+        .maybeSingle();
+
+      return { status: "found" as const, invite: inv, school: school ?? null };
+    } catch {
+      return { status: "fallback" as const, invite: null, school: null };
+    }
+  });
+
+/** Accepts an invite for the authenticated user, updating membership and invite usage. */
+export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { code: string }) => input)
+  .handler(async ({ data, context }) => {
+    const code = String(data.code ?? "").trim();
+    if (!code) throw new Error("Código de convite inválido.");
+
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.SUPABASE_URL) {
+      return { fallback: true as const };
+    }
+
+    const { data: inv, error } = await (supabaseAdmin as any)
+      .from("school_invites")
+      .select("*")
+      .eq("code", code)
+      .maybeSingle();
+
+    if (error || !inv) throw new Error("Convite inválido.");
+    if (inv.status === "revoked") throw new Error("Convite revogado.");
+    if (new Date(inv.expires_at) < new Date()) throw new Error("Convite expirado.");
+    if ((inv.used_count || 0) >= (inv.max_uses || 1)) throw new Error("Convite esgotado.");
+
+    const { error: memberError } = await (supabaseAdmin as any)
+      .from("tenant_members")
+      .insert([{ tenant_id: inv.tenant_id, user_id: context.userId }]);
+
+    if (memberError && memberError.code !== "23505") {
+      throw new Error("Erro ao vincular aluno à escola.");
+    }
+
+    if (!memberError) {
+      await (supabaseAdmin as any)
+        .from("user_roles")
+        .upsert([{ user_id: context.userId, role: inv.role || "student" }], {
+          onConflict: "user_id",
+        });
+
+      const nextUsed = (inv.used_count || 0) + 1;
+      await (supabaseAdmin as any)
+        .from("school_invites")
+        .update({
+          used_count: nextUsed,
+          used_by: context.userId,
+          used_at: new Date().toISOString(),
+          status: nextUsed >= (inv.max_uses || 1) ? "used" : "active",
+        })
+        .eq("id", inv.id);
+    }
+
+    const { data: school } = await (supabaseAdmin as any)
+      .from("tenants")
+      .select("id, name, slug, theme_color")
+      .eq("id", inv.tenant_id)
+      .maybeSingle();
+
+    return { fallback: false as const, school: school ?? null };
+  });

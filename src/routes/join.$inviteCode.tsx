@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { acceptSchoolInviteServer, lookupSchoolInvite } from "@/lib/invites.functions";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Music2, CheckCircle2, XCircle, Clock, Loader2, PartyPopper } from "lucide-react";
@@ -12,6 +14,8 @@ export const Route = createFileRoute("/join/$inviteCode")({
 function JoinPage() {
   const { inviteCode } = Route.useParams();
   const navigate = useNavigate();
+  const lookupInviteFn = useServerFn(lookupSchoolInvite);
+  const acceptInviteFn = useServerFn(acceptSchoolInviteServer);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
   const [invite, setInvite] = useState<any>(null);
@@ -32,17 +36,47 @@ function JoinPage() {
     } = await supabase.auth.getSession();
     setSession(s);
 
-    const { data: inv, error } = await (supabase as any)
-      .from("school_invites")
-      .select("*, tenants(*)")
-      .eq("code", inviteCode)
-      .maybeSingle();
+    const cleanCode = inviteCode.trim();
+    let inv: any = null;
+    let schoolData: any = null;
 
-    if (error || !inv) {
-      setStatus("invalid");
-      setLoading(false);
-      return;
+    try {
+      const serverRes: any = await lookupInviteFn({ data: { code: cleanCode } });
+      if (serverRes?.status === "found") {
+        inv = serverRes.invite;
+        schoolData = serverRes.school;
+      } else if (serverRes?.status === "invalid") {
+        setStatus("invalid");
+        setLoading(false);
+        return;
+      }
+    } catch {
+      // Fallback to client query if server lookup is unavailable
     }
+
+    if (!inv) {
+      // Query school_invites without embedding tenants(*) so RLS on tenants never breaks anon/non-member reads
+      const { data: clientInv, error } = await (supabase as any)
+        .from("school_invites")
+        .select("id, tenant_id, code, email, role, status, max_uses, used_count, expires_at")
+        .eq("code", cleanCode)
+        .maybeSingle();
+
+      if (error || !clientInv) {
+        setStatus("invalid");
+        setLoading(false);
+        return;
+      }
+      inv = clientInv;
+
+      const { data: t } = await supabase
+        .from("tenants")
+        .select("id, name, slug, theme_color")
+        .eq("id", inv.tenant_id)
+        .maybeSingle();
+      schoolData = t ?? null;
+    }
+
     if (new Date(inv.expires_at) < new Date()) {
       setStatus("expired");
       setLoading(false);
@@ -60,7 +94,7 @@ function JoinPage() {
     }
 
     setInvite(inv);
-    setSchool(inv.tenants);
+    setSchool(schoolData);
 
     // Check if already member
     if (s) {
@@ -86,13 +120,43 @@ function JoinPage() {
     }
     setJoining(true);
     try {
-      // Add to tenant_members
+      const serverAccept: any = await acceptInviteFn({ data: { code: inviteCode.trim() } }).catch(
+        () => ({ fallback: true }),
+      );
+
+      if (serverAccept && serverAccept.fallback === false) {
+        const joinedSchool = serverAccept.school || school;
+        if (joinedSchool) setSchool(joinedSchool);
+        setStatus("joined");
+        toast.success(`Bem-vindo(a) à ${joinedSchool?.name || "escola"}! 🎉`);
+        setTimeout(
+          () => navigate({ to: "/dashboard", search: { school: joinedSchool?.slug } }),
+          2500,
+        );
+        setJoining(false);
+        return;
+      }
+
+      // Add to tenant_members (client fallback)
       const { error: memberError } = await supabase.from("tenant_members").insert([
         {
           tenant_id: invite.tenant_id,
           user_id: session.user.id,
         },
       ]);
+
+      let joinedSchool = school;
+      if (!joinedSchool) {
+        const { data: t } = await supabase
+          .from("tenants")
+          .select("id, name, slug, theme_color")
+          .eq("id", invite.tenant_id)
+          .maybeSingle();
+        if (t) {
+          joinedSchool = t;
+          setSchool(t);
+        }
+      }
 
       // Set role
       if (!memberError) {
@@ -111,19 +175,25 @@ function JoinPage() {
           .eq("id", invite.id);
 
         setStatus("joined");
-        toast.success(`Bem-vindo(a) à ${school?.name}! 🎉`);
-        setTimeout(() => navigate({ to: "/dashboard", search: { school: school?.slug } }), 2500);
+        toast.success(`Bem-vindo(a) à ${joinedSchool?.name || "escola"}! 🎉`);
+        setTimeout(
+          () => navigate({ to: "/dashboard", search: { school: joinedSchool?.slug } }),
+          2500,
+        );
       } else {
         if (memberError.code === "23505") {
           // Already member
           setStatus("joined");
-          setTimeout(() => navigate({ to: "/dashboard", search: { school: school?.slug } }), 1500);
+          setTimeout(
+            () => navigate({ to: "/dashboard", search: { school: joinedSchool?.slug } }),
+            1500,
+          );
         } else {
           toast.error("Erro ao aceitar convite.");
         }
       }
-    } catch {
-      toast.error("Erro ao processar convite.");
+    } catch (err: any) {
+      toast.error(err?.message || "Erro ao processar convite.");
     }
     setJoining(false);
   };
