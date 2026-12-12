@@ -26,14 +26,22 @@ function Auth() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const getPostAuthPath = () => {
+    if (typeof window !== "undefined") {
+      const pendingInvite = window.localStorage.getItem("pending_invite");
+      if (pendingInvite) return `/join/${pendingInvite}`;
+    }
+    return "/dashboard";
+  };
+
   useEffect(() => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: "/dashboard" });
+      if (session) navigate({ to: getPostAuthPath() as any });
     });
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard" });
+      if (data.session) navigate({ to: getPostAuthPath() as any });
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -47,7 +55,7 @@ function Auth() {
           email,
           password,
           options: {
-            emailRedirectTo: window.location.origin + "/dashboard",
+            emailRedirectTo: window.location.origin + getPostAuthPath(),
             data: { full_name: name },
           },
         });
@@ -67,7 +75,7 @@ function Auth() {
   const handleGoogle = async () => {
     setLoading(true);
     const r = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + "/dashboard",
+      redirect_uri: window.location.origin + getPostAuthPath(),
     });
     if (r.error) {
       toast.error("Falha ao entrar com Google");

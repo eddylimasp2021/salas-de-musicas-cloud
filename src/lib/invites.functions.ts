@@ -7,10 +7,22 @@ export const lookupSchoolInvite = createServerFn({ method: "POST" })
   .inputValidator((input: { code: string }) => input)
   .handler(async ({ data }) => {
     const code = String(data.code ?? "").trim();
-    if (!code) return { status: "invalid" as const, invite: null, school: null };
+    if (!code) {
+      return {
+        status: "invalid" as const,
+        invite: null,
+        school: null,
+        isExpired: false,
+      };
+    }
 
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.SUPABASE_URL) {
-      return { status: "fallback" as const, invite: null, school: null };
+      return {
+        status: "fallback" as const,
+        invite: null,
+        school: null,
+        isExpired: false,
+      };
     }
 
     try {
@@ -21,8 +33,15 @@ export const lookupSchoolInvite = createServerFn({ method: "POST" })
         .maybeSingle();
 
       if (error || !inv) {
-        return { status: "invalid" as const, invite: null, school: null };
+        return {
+          status: "invalid" as const,
+          invite: null,
+          school: null,
+          isExpired: false,
+        };
       }
+
+      const isExpired = inv.expires_at ? new Date(inv.expires_at).getTime() < Date.now() : false;
 
       const { data: school } = await (supabaseAdmin as any)
         .from("tenants")
@@ -30,9 +49,19 @@ export const lookupSchoolInvite = createServerFn({ method: "POST" })
         .eq("id", inv.tenant_id)
         .maybeSingle();
 
-      return { status: "found" as const, invite: inv, school: school ?? null };
+      return {
+        status: "found" as const,
+        invite: inv,
+        school: school ?? null,
+        isExpired,
+      };
     } catch {
-      return { status: "fallback" as const, invite: null, school: null };
+      return {
+        status: "fallback" as const,
+        invite: null,
+        school: null,
+        isExpired: false,
+      };
     }
   });
 
@@ -56,7 +85,9 @@ export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
 
     if (error || !inv) throw new Error("Convite inválido.");
     if (inv.status === "revoked") throw new Error("Convite revogado.");
-    if (new Date(inv.expires_at) < new Date()) throw new Error("Convite expirado.");
+    if (inv.expires_at && new Date(inv.expires_at).getTime() < Date.now()) {
+      throw new Error("Convite expirado.");
+    }
     if ((inv.used_count || 0) >= (inv.max_uses || 1)) throw new Error("Convite esgotado.");
 
     const { error: memberError } = await (supabaseAdmin as any)
@@ -92,5 +123,9 @@ export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
       .eq("id", inv.tenant_id)
       .maybeSingle();
 
-    return { fallback: false as const, school: school ?? null };
+    return {
+      fallback: false as const,
+      school: school ?? null,
+      role: inv.role || "student",
+    };
   });

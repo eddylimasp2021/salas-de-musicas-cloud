@@ -39,12 +39,14 @@ function JoinPage() {
     const cleanCode = inviteCode.trim();
     let inv: any = null;
     let schoolData: any = null;
+    let serverExpired = false;
 
     try {
       const serverRes: any = await lookupInviteFn({ data: { code: cleanCode } });
       if (serverRes?.status === "found") {
         inv = serverRes.invite;
         schoolData = serverRes.school;
+        serverExpired = Boolean(serverRes.isExpired);
       } else if (serverRes?.status === "invalid") {
         setStatus("invalid");
         setLoading(false);
@@ -55,7 +57,8 @@ function JoinPage() {
     }
 
     if (!inv) {
-      // Query school_invites without embedding tenants(*) so RLS on tenants never breaks anon/non-member reads
+      // Query school_invites without embedding tenants(*) so RLS on tenants never breaks anon/non-member reads.
+      // Note: Postgres RLS policy public_read_invite_by_code already checks (status = 'active' AND expires_at > now()).
       const { data: clientInv, error } = await (supabase as any)
         .from("school_invites")
         .select("id, tenant_id, code, email, role, status, max_uses, used_count, expires_at")
@@ -77,7 +80,7 @@ function JoinPage() {
       schoolData = t ?? null;
     }
 
-    if (new Date(inv.expires_at) < new Date()) {
+    if (serverExpired) {
       setStatus("expired");
       setLoading(false);
       return;
@@ -127,11 +130,12 @@ function JoinPage() {
       if (serverAccept && serverAccept.fallback === false) {
         const joinedSchool = serverAccept.school || school;
         if (joinedSchool) setSchool(joinedSchool);
+        const dest = (serverAccept.role || invite.role) === "student" ? "/student" : "/dashboard";
         setStatus("joined");
         toast.success(`Bem-vindo(a) à ${joinedSchool?.name || "escola"}! 🎉`);
         setTimeout(
-          () => navigate({ to: "/dashboard", search: { school: joinedSchool?.slug } }),
-          2500,
+          () => navigate({ to: dest, search: { school: joinedSchool?.slug } }),
+          1800,
         );
         setJoining(false);
         return;
@@ -174,18 +178,20 @@ function JoinPage() {
           })
           .eq("id", invite.id);
 
+        const dest = invite.role === "student" ? "/student" : "/dashboard";
         setStatus("joined");
         toast.success(`Bem-vindo(a) à ${joinedSchool?.name || "escola"}! 🎉`);
         setTimeout(
-          () => navigate({ to: "/dashboard", search: { school: joinedSchool?.slug } }),
-          2500,
+          () => navigate({ to: dest, search: { school: joinedSchool?.slug } }),
+          1800,
         );
       } else {
         if (memberError.code === "23505") {
           // Already member
+          const dest = invite.role === "student" ? "/student" : "/dashboard";
           setStatus("joined");
           setTimeout(
-            () => navigate({ to: "/dashboard", search: { school: joinedSchool?.slug } }),
+            () => navigate({ to: dest, search: { school: joinedSchool?.slug } }),
             1500,
           );
         } else {
@@ -201,11 +207,11 @@ function JoinPage() {
   // Handle redirect back from auth with pending invite
   useEffect(() => {
     const pending = localStorage.getItem("pending_invite");
-    if (pending === inviteCode && session) {
+    if (pending === inviteCode && session && invite) {
       localStorage.removeItem("pending_invite");
       acceptInvite();
     }
-  }, [session]);
+  }, [session, invite]);
 
   if (loading)
     return (
@@ -278,31 +284,42 @@ function JoinPage() {
                 {school ? `Você é membro da escola ${school.name}.` : "Bem-vindo(a)!"}
               </p>
               <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground mb-4">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Redirecionando para o dashboard...
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />{" "}
+                {invite?.role === "student"
+                  ? "Redirecionando para a Área do Aluno..."
+                  : "Redirecionando para o dashboard..."}
               </div>
               <Button
                 className="rounded-full w-full shadow-glow"
-                onClick={() => navigate({ to: "/dashboard", search: { school: school?.slug } })}
+                onClick={() =>
+                  navigate({
+                    to: invite?.role === "student" ? "/student" : "/dashboard",
+                    search: { school: school?.slug },
+                  })
+                }
               >
-                Ir para o Dashboard agora
+                {invite?.role === "student"
+                  ? "Ir para Área do Aluno agora"
+                  : "Ir para o Dashboard agora"}
               </Button>
             </div>
           )}
 
           {/* VALID */}
-          {status === "valid" && invite && school && (
+          {status === "valid" && invite && (
             <div>
               {/* School info */}
               <div className="text-center mb-8">
                 <div
                   className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center text-2xl font-bold text-white"
-                  style={{ backgroundColor: school.theme_color || "#8B5CF6" }}
+                  style={{ backgroundColor: school?.theme_color || "#8B5CF6" }}
                 >
-                  {school.name?.charAt(0)}
+                  {(school?.name || "E").charAt(0)}
                 </div>
                 <h2 className="font-display text-2xl font-bold mb-1">Você foi convidado!</h2>
                 <p className="text-muted-foreground text-sm">
-                  Para entrar na escola <strong className="text-foreground">{school.name}</strong>{" "}
+                  Para entrar na escola{" "}
+                  <strong className="text-foreground">{school?.name || "da plataforma Sonata"}</strong>{" "}
                   como{" "}
                   <span className="text-primary font-medium">
                     {invite.role === "teacher" ? "Professor" : "Aluno"}
@@ -314,7 +331,7 @@ function JoinPage() {
               {/* Details */}
               <div className="space-y-2 mb-8">
                 {[
-                  { label: "Escola", value: school.name },
+                  { label: "Escola", value: school?.name || "Escola Sonata" },
                   { label: "Sua função", value: invite.role === "teacher" ? "Professor" : "Aluno" },
                   {
                     label: "Expira em",
