@@ -106,6 +106,12 @@ function Dashboard() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [role, setRole] = useState<string>("student");
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [viewRole, setViewRole] = useState<Role | null>(() => {
+    if (typeof window === "undefined") return null;
+    const saved = window.sessionStorage.getItem("sonata_superadmin_view_role");
+    return saved === "admin" || saved === "teacher" || saved === "student" ? saved : null;
+  });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -151,10 +157,12 @@ function Dashboard() {
       ]);
 
       let currentRole = r?.role || "student";
-      if (session.user.email === "eddylimainformatica@gmail.com") currentRole = "admin";
+      const superAdmin = session.user.email === "eddylimainformatica@gmail.com";
+      if (superAdmin) currentRole = "admin";
       if (mounted) {
         setProfile(p);
         setRole(currentRole);
+        setIsSuperAdmin(superAdmin);
       }
 
       let currentTenant = null;
@@ -433,7 +441,18 @@ function Dashboard() {
     },
   ];
 
-  const tools = visibleMenu(role as Role).filter(
+  const effectiveRole: Role = (
+    isSuperAdmin && viewRole ? viewRole : role
+  ) as Role;
+
+  const handleSwitchViewRole = (nextRole: Role) => {
+    setViewRole(nextRole);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("sonata_superadmin_view_role", nextRole);
+    }
+  };
+
+  const tools = visibleMenu(effectiveRole).filter(
     (t) => !["/student", "/admin", "/schools"].includes(t.path),
   );
   const handleNavClick = (e: React.MouseEvent, item: (typeof tools)[number]) => {
@@ -459,7 +478,37 @@ function Dashboard() {
             <span className="font-display text-lg font-bold">Sonata</span>
           </Link>
           <div className="flex items-center gap-2">
-            {role === "admin" && (
+            {isSuperAdmin && (
+              <div
+                className="flex items-center rounded-lg border border-primary/20 bg-primary/5 p-0.5"
+                title="Alternar visão (exclusivo Super Admin)"
+              >
+                {(
+                  [
+                    ["admin", "Admin"],
+                    ["teacher", "Professor"],
+                    ["student", "Aluno"],
+                  ] as const
+                ).map(([rKey, rLabel]) => {
+                  const active = effectiveRole === rKey;
+                  return (
+                    <button
+                      key={rKey}
+                      type="button"
+                      onClick={() => handleSwitchViewRole(rKey)}
+                      className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors ${
+                        active
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {rLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {effectiveRole === "admin" && (
               <>
                 <Link to="/audit">
                   <Button variant="outline" size="sm" className="flex gap-2 h-8">
@@ -479,7 +528,7 @@ function Dashboard() {
                 </Link>
               </>
             )}
-            {(role === "teacher" || role === "admin") && (
+            {(effectiveRole === "teacher" || effectiveRole === "admin") && (
               <Button
                 variant="outline"
                 size="sm"
@@ -490,7 +539,7 @@ function Dashboard() {
                 <span className="text-xs">Exportar CSV</span>
               </Button>
             )}
-            {(role === "student" || role === "teacher") && (
+            {(effectiveRole === "student" || effectiveRole === "teacher" || isSuperAdmin) && (
               <Link to="/student" search={{ school: tenant?.slug }}>
                 <Button
                   variant="outline"
@@ -503,7 +552,7 @@ function Dashboard() {
               </Link>
             )}
             <span className="hidden sm:inline text-xs px-3 py-1 rounded-full glass capitalize">
-              {role}
+              {effectiveRole}
             </span>
             <span className="text-sm text-muted-foreground hidden sm:inline">
               {profile?.display_name}
@@ -552,7 +601,7 @@ function Dashboard() {
                 <strong className="text-foreground">{tenant?.name}</strong> hoje.
               </p>
             </div>
-            {(role === "teacher" || role === "admin") && (
+            {(effectiveRole === "teacher" || effectiveRole === "admin") && (
               <Button
                 variant="outline"
                 size="sm"
@@ -596,7 +645,7 @@ function Dashboard() {
         </div>
 
         {/* CHARTS ROW */}
-        {(role === "teacher" || role === "admin") && (
+        {(effectiveRole === "teacher" || effectiveRole === "admin") && (
           <div
             className="grid md:grid-cols-2 gap-6 mb-8 animate-slide-up"
             style={{ animationDelay: "0.15s" }}
@@ -840,7 +889,7 @@ function Dashboard() {
 
           {/* Pending payments OR recent activity */}
           <div className="glass-panel rounded-2xl p-6 border border-primary/10">
-            {(role === "teacher" || role === "admin") && pendingPayments.length > 0 ? (
+            {(effectiveRole === "teacher" || effectiveRole === "admin") && pendingPayments.length > 0 ? (
               <>
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold text-sm flex items-center gap-2">
@@ -945,7 +994,7 @@ function Dashboard() {
                   Alternar Escola
                 </Button>
               </Link>
-              {(role === "teacher" || role === "admin") && (
+              {(effectiveRole === "teacher" || effectiveRole === "admin") && (
                 <Button
                   variant="outline"
                   size="sm"

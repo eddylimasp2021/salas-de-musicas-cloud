@@ -59,6 +59,7 @@ const mockApprovals = [
 function AdminDashboard() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [approvals, setApprovals] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
@@ -84,9 +85,11 @@ function AdminDashboard() {
       }
 
       const email = session.user.email;
+      const superAdmin = email === "eddylimainformatica@gmail.com";
+      if (mounted) setIsSuperAdmin(superAdmin);
 
       // Fluxo de verificação: Promover super admin automaticamente
-      if (email === "eddylimainformatica@gmail.com") {
+      if (superAdmin) {
         try {
           await supabase.rpc("ensure_super_admin", { target_email: email });
         } catch (e) {
@@ -362,15 +365,28 @@ function AdminDashboard() {
               <p className="text-xs text-muted-foreground mt-1">Centro de Comando Sonata</p>
             </div>
           </div>
-          <Link to="/dashboard">
-            <Button
-              variant="outline"
-              size="sm"
-              className="glass border-primary/20 hover:bg-primary/10 transition-colors"
-            >
-              Voltar ao Dashboard
-            </Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            {isSuperAdmin && (
+              <Link to="/student">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="glass border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                >
+                  Visão de Aluno
+                </Button>
+              </Link>
+            )}
+            <Link to="/dashboard">
+              <Button
+                variant="outline"
+                size="sm"
+                className="glass border-primary/20 hover:bg-primary/10 transition-colors"
+              >
+                Voltar ao Dashboard
+              </Button>
+            </Link>
+          </div>
         </div>
       </header>
 
