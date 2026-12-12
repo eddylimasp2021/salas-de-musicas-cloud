@@ -37,6 +37,11 @@ function JoinPage() {
     setSession(s);
 
     const cleanCode = inviteCode.trim();
+    if (!cleanCode || cleanCode === "undefined" || cleanCode === "null") {
+      setStatus("invalid");
+      setLoading(false);
+      return;
+    }
     let inv: any = null;
     let schoolData: any = null;
     let serverExpired = false;

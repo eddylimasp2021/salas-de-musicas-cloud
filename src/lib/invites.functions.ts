@@ -7,7 +7,7 @@ export const lookupSchoolInvite = createServerFn({ method: "POST" })
   .inputValidator((input: { code: string }) => input)
   .handler(async ({ data }) => {
     const code = String(data.code ?? "").trim();
-    if (!code) {
+    if (!code || code === "undefined" || code === "null") {
       return {
         status: "invalid" as const,
         invite: null,

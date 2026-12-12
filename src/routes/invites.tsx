@@ -107,6 +107,10 @@ function InvitesPage() {
     } = await supabase.auth.getSession();
     const expires = new Date();
     expires.setDate(expires.getDate() + parseInt(form.days));
+    const generatedCode =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+        : Math.random().toString(36).slice(2, 14);
 
     const { data, error } = await (supabase as any)
       .from("school_invites")
@@ -114,6 +118,7 @@ function InvitesPage() {
         {
           tenant_id: tenant.id,
           created_by: session?.user.id,
+          code: generatedCode,
           email: form.email || null,
           role: form.role,
           max_uses: parseInt(form.maxUses),
@@ -148,14 +153,34 @@ function InvitesPage() {
     toast.success("Convite excluído.");
   };
 
+  const getInviteCode = (codeOrInv: any): string | null => {
+    const raw =
+      typeof codeOrInv === "string"
+        ? codeOrInv
+        : codeOrInv?.code || codeOrInv?.invite_code || codeOrInv?.id;
+    const clean = String(raw ?? "").trim();
+    if (!clean || clean === "undefined" || clean === "null") return null;
+    return clean;
+  };
+
   const copyLink = (code: string) => {
-    const url = `${window.location.origin}/join/${code}`;
+    const clean = getInviteCode(code);
+    if (!clean) {
+      toast.error("Código do convite indisponível. Gere um novo convite.");
+      return;
+    }
+    const url = `${window.location.origin}/join/${clean}`;
     navigator.clipboard.writeText(url);
     toast.success("Link copiado para a área de transferência!");
   };
 
   const shareWhatsApp = (code: string, schoolName: string) => {
-    const url = `${window.location.origin}/join/${code}`;
+    const clean = getInviteCode(code);
+    if (!clean) {
+      toast.error("Código do convite indisponível. Gere um novo convite.");
+      return;
+    }
+    const url = `${window.location.origin}/join/${clean}`;
     const msg = encodeURIComponent(
       `🎵 Você foi convidado para a escola *${schoolName}* na plataforma Sonata!\n\nClique no link para aceitar o convite:\n${url}`,
     );
@@ -163,7 +188,12 @@ function InvitesPage() {
   };
 
   const shareEmail = (code: string, email: string, schoolName: string) => {
-    const url = `${window.location.origin}/join/${code}`;
+    const clean = getInviteCode(code);
+    if (!clean) {
+      toast.error("Código do convite indisponível. Gere um novo convite.");
+      return;
+    }
+    const url = `${window.location.origin}/join/${clean}`;
     const sub = encodeURIComponent(`Convite para ${schoolName} - Sonata`);
     const body = encodeURIComponent(
       `Olá!\n\nVocê foi convidado para participar da escola ${schoolName} na plataforma Sonata de ensino musical.\n\nClique no link para aceitar:\n${url}\n\nO convite expira em 7 dias.\n\nAté logo!`,
