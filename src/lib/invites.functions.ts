@@ -2,6 +2,28 @@ import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+type InviteRow = {
+  id: string;
+  tenant_id: string;
+  code: string;
+  email: string | null;
+  role: string;
+  status: string;
+  max_uses: number | null;
+  used_count: number | null;
+  expires_at: string | null;
+};
+
+type SchoolSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  theme_color: string | null;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const adminDb = supabaseAdmin as unknown as { from: (table: string) => any };
+
 /** Looks up an invite by code on the server (bypasses tenants RLS when service role is configured). */
 export const lookupSchoolInvite = createServerFn({ method: "POST" })
   .inputValidator((input: { code: string }) => input)
@@ -26,11 +48,11 @@ export const lookupSchoolInvite = createServerFn({ method: "POST" })
     }
 
     try {
-      const { data: inv, error } = await (supabaseAdmin as any)
+      const { data: inv, error } = (await adminDb
         .from("school_invites")
         .select("id, tenant_id, code, email, role, status, max_uses, used_count, expires_at")
         .eq("code", code)
-        .maybeSingle();
+        .maybeSingle()) as { data: InviteRow | null; error: unknown };
 
       if (error || !inv) {
         return {
@@ -43,11 +65,11 @@ export const lookupSchoolInvite = createServerFn({ method: "POST" })
 
       const isExpired = inv.expires_at ? new Date(inv.expires_at).getTime() < Date.now() : false;
 
-      const { data: school } = await (supabaseAdmin as any)
+      const { data: school } = (await adminDb
         .from("tenants")
         .select("id, name, slug, theme_color")
         .eq("id", inv.tenant_id)
-        .maybeSingle();
+        .maybeSingle()) as { data: SchoolSummary | null };
 
       return {
         status: "found" as const,
@@ -71,17 +93,19 @@ export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
   .inputValidator((input: { code: string }) => input)
   .handler(async ({ data, context }) => {
     const code = String(data.code ?? "").trim();
-    if (!code) throw new Error("Código de convite inválido.");
+    if (!code || code === "undefined" || code === "null") {
+      throw new Error("Código de convite inválido.");
+    }
 
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.SUPABASE_URL) {
       return { fallback: true as const };
     }
 
-    const { data: inv, error } = await (supabaseAdmin as any)
+    const { data: inv, error } = (await adminDb
       .from("school_invites")
       .select("*")
       .eq("code", code)
-      .maybeSingle();
+      .maybeSingle()) as { data: InviteRow | null; error: unknown };
 
     if (error || !inv) throw new Error("Convite inválido.");
     if (inv.status === "revoked") throw new Error("Convite revogado.");
@@ -90,23 +114,25 @@ export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
     }
     if ((inv.used_count || 0) >= (inv.max_uses || 1)) throw new Error("Convite esgotado.");
 
-    const { error: memberError } = await (supabaseAdmin as any)
+    const { error: memberError } = (await adminDb
       .from("tenant_members")
-      .insert([{ tenant_id: inv.tenant_id, user_id: context.userId }]);
+      .insert([{ tenant_id: inv.tenant_id, user_id: context.userId }])) as {
+      error: { code?: string } | null;
+    };
 
     if (memberError && memberError.code !== "23505") {
       throw new Error("Erro ao vincular aluno à escola.");
     }
 
     if (!memberError) {
-      await (supabaseAdmin as any)
+      await adminDb
         .from("user_roles")
         .upsert([{ user_id: context.userId, role: inv.role || "student" }], {
           onConflict: "user_id",
         });
 
       const nextUsed = (inv.used_count || 0) + 1;
-      await (supabaseAdmin as any)
+      await adminDb
         .from("school_invites")
         .update({
           used_count: nextUsed,
@@ -117,11 +143,11 @@ export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
         .eq("id", inv.id);
     }
 
-    const { data: school } = await (supabaseAdmin as any)
+    const { data: school } = (await adminDb
       .from("tenants")
       .select("id, name, slug, theme_color")
       .eq("id", inv.tenant_id)
-      .maybeSingle();
+      .maybeSingle()) as { data: SchoolSummary | null };
 
     return {
       fallback: false as const,

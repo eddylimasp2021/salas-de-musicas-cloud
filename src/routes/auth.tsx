@@ -38,10 +38,10 @@ function Auth() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: getPostAuthPath() as any });
+      if (session) navigate({ to: getPostAuthPath() as never });
     });
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: getPostAuthPath() as any });
+      if (data.session) navigate({ to: getPostAuthPath() as never });
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
