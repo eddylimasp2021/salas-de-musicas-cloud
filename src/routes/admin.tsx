@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -33,6 +34,8 @@ import {
   DatabaseBackup,
   CheckCheck,
   AlertTriangle,
+  Plus,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -60,6 +63,13 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
+  const [showCreateSchool, setShowCreateSchool] = useState(false);
+  const [newSchoolName, setNewSchoolName] = useState("");
+  const [newSchoolSlug, setNewSchoolSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [newSchoolColor, setNewSchoolColor] = useState("#1E40AF");
+  const [creatingSchool, setCreatingSchool] = useState(false);
   const [approvals, setApprovals] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
@@ -86,7 +96,10 @@ function AdminDashboard() {
 
       const email = session.user.email;
       const superAdmin = email === "eddylimainformatica@gmail.com";
-      if (mounted) setIsSuperAdmin(superAdmin);
+      if (mounted) {
+        setIsSuperAdmin(superAdmin);
+        setAdminUserId(session.user.id);
+      }
 
       // Fluxo de verificação: Promover super admin automaticamente
       if (superAdmin) {
@@ -342,6 +355,72 @@ function AdminDashboard() {
     setLocalBackupRunning(false);
   };
 
+  const toSchoolSlug = (v: string) =>
+    v
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+  const handleAdminCreateSchool = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = newSchoolName.trim();
+    if (!trimmedName || !adminUserId) return;
+    setCreatingSchool(true);
+    const baseSlug =
+      toSchoolSlug(newSchoolSlug) ||
+      toSchoolSlug(trimmedName) ||
+      `escola-${Date.now().toString(36)}`;
+
+    let { data, error } = await supabase
+      .from("tenants")
+      .insert([
+        {
+          name: trimmedName,
+          slug: baseSlug,
+          owner_id: adminUserId,
+          theme_color: newSchoolColor,
+        },
+      ])
+      .select()
+      .single();
+
+    if (error && (error.message?.includes("unique") || error.code === "23505") && !slugTouched) {
+      const uniqueSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+      ({ data, error } = await supabase
+        .from("tenants")
+        .insert([
+          {
+            name: trimmedName,
+            slug: uniqueSlug,
+            owner_id: adminUserId,
+            theme_color: newSchoolColor,
+          },
+        ])
+        .select()
+        .single());
+    }
+
+    if (error) {
+      toast.error(
+        error.message?.includes("unique") || error.code === "23505"
+          ? "Esse slug já está em uso! Tente outro."
+          : `Erro ao criar escola: ${error.message}`,
+      );
+    } else if (data) {
+      await supabase.from("tenant_members").insert([{ tenant_id: data.id, user_id: adminUserId }]);
+      setSchools((prev) => [data, ...prev]);
+      toast.success(`Escola "${data.name}" criada com sucesso!`);
+      setNewSchoolName("");
+      setNewSchoolSlug("");
+      setSlugTouched(false);
+      setNewSchoolColor("#1E40AF");
+      setShowCreateSchool(false);
+    }
+    setCreatingSchool(false);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -523,7 +602,7 @@ function AdminDashboard() {
             style={{ animationDelay: "0.2s" }}
           >
             <div className="glass-panel rounded-3xl overflow-hidden">
-              <div className="p-8 border-b border-white/5 flex justify-between items-center">
+              <div className="p-8 border-b border-white/5 flex flex-wrap justify-between items-center gap-4">
                 <div>
                   <h3 className="font-display text-xl font-bold flex items-center gap-2">
                     <Building2 className="w-5 h-5 text-primary" /> Todas as Escolas
@@ -533,7 +612,69 @@ function AdminDashboard() {
                     {schools.length !== 1 ? "s" : ""} na plataforma.
                   </p>
                 </div>
+                <Button
+                  size="sm"
+                  onClick={() => setShowCreateSchool((v) => !v)}
+                  className="gap-2 rounded-xl"
+                >
+                  {showCreateSchool ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                  {showCreateSchool ? "Cancelar" : "Nova Escola"}
+                </Button>
               </div>
+              {showCreateSchool && (
+                <form
+                  onSubmit={handleAdminCreateSchool}
+                  className="p-6 border-b border-white/5 bg-muted/10 space-y-4"
+                >
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                        Nome da Escola
+                      </label>
+                      <Input
+                        required
+                        placeholder="Ex: Conservatório Sonata"
+                        value={newSchoolName}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setNewSchoolName(v);
+                          if (!slugTouched) setNewSchoolSlug(toSchoolSlug(v));
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                        Link público (slug)
+                      </label>
+                      <Input
+                        placeholder="minha-escola (opcional)"
+                        value={newSchoolSlug}
+                        onChange={(e) => {
+                          setSlugTouched(true);
+                          setNewSchoolSlug(e.target.value);
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                        Cor
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={newSchoolColor}
+                          onChange={(e) => setNewSchoolColor(e.target.value)}
+                          className="h-9 w-12 rounded cursor-pointer border-0 bg-transparent"
+                        />
+                        <Button type="submit" disabled={creatingSchool} className="flex-1 gap-2">
+                          <Plus className="w-4 h-4" />
+                          {creatingSchool ? "Criando..." : "Criar Escola"}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              )}
               <Table>
                 <TableHeader className="bg-muted/20">
                   <TableRow className="border-border/50 hover:bg-transparent">

@@ -69,6 +69,7 @@ function SchoolsPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [newColor, setNewColor] = useState("#1E40AF");
   const [showCreate, setShowCreate] = useState(false);
 
@@ -163,37 +164,58 @@ function SchoolsPage() {
   }, [fetchSchools]);
 
   // ── Auto-generate slug from name ──────────────────────────────────────────
+  const toSlug = (v: string) =>
+    v
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
   const handleNameChange = (v: string) => {
     setNewName(v);
-    setNewSlug(
-      v
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, ""),
-    );
+    if (!slugTouched) {
+      setNewSlug(toSlug(v));
+    }
   };
 
   // ── Create school ──────────────────────────────────────────────────────────
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName || !newSlug || !userId) return;
+    const trimmedName = newName.trim();
+    if (!trimmedName || !userId) return;
     setIsCreating(true);
-    const safeSlug = newSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    const baseSlug =
+      toSlug(newSlug) || toSlug(trimmedName) || `escola-${Date.now().toString(36)}`;
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("tenants")
       .insert([
         {
-          name: newName,
-          slug: safeSlug,
+          name: trimmedName,
+          slug: baseSlug,
           owner_id: userId,
           theme_color: newColor,
         },
       ])
       .select()
       .single();
+
+    if (error && (error.message?.includes("unique") || error.code === "23505") && !slugTouched) {
+      const uniqueSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+      ({ data, error } = await supabase
+        .from("tenants")
+        .insert([
+          {
+            name: trimmedName,
+            slug: uniqueSlug,
+            owner_id: userId,
+            theme_color: newColor,
+          },
+        ])
+        .select()
+        .single());
+    }
 
     if (error) {
       toast.error(
@@ -206,6 +228,7 @@ function SchoolsPage() {
       toast.success("Escola criada com sucesso!");
       setNewName("");
       setNewSlug("");
+      setSlugTouched(false);
       setNewColor("#1E40AF");
       setShowCreate(false);
       fetchSchools();
@@ -393,11 +416,13 @@ function SchoolsPage() {
                       sonata.app/
                     </span>
                     <Input
-                      required
                       className="rounded-l-none rounded-r-xl border-border/50"
-                      placeholder="minha-escola"
+                      placeholder="minha-escola (opcional)"
                       value={newSlug}
-                      onChange={(e) => setNewSlug(e.target.value)}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setNewSlug(e.target.value);
+                      }}
                     />
                   </div>
                 </div>
