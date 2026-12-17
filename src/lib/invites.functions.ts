@@ -107,12 +107,26 @@ export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
       .eq("code", code)
       .maybeSingle()) as { data: InviteRow | null; error: unknown };
 
-    if (error || !inv) throw new Error("Convite inválido.");
-    if (inv.status === "revoked") throw new Error("Convite revogado.");
+    if (error || !inv) return { fallback: false as const, error: "Convite inválido." };
+    if (inv.status === "revoked") return { fallback: false as const, error: "Convite revogado." };
     if (inv.expires_at && new Date(inv.expires_at).getTime() < Date.now()) {
-      throw new Error("Convite expirado.");
+      return { fallback: false as const, error: "Convite expirado." };
     }
-    if ((inv.used_count || 0) >= (inv.max_uses || 1)) throw new Error("Convite esgotado.");
+    if ((inv.used_count || 0) >= (inv.max_uses || 1)) {
+      return { fallback: false as const, error: "Convite esgotado." };
+    }
+
+    if (inv.email) {
+      const claimEmail =
+        typeof context.claims?.email === "string" ? context.claims.email : undefined;
+      const userEmail = claimEmail ?? (await context.supabase.auth.getUser()).data.user?.email;
+      if (!userEmail || userEmail.toLowerCase() !== inv.email.trim().toLowerCase()) {
+        return {
+          fallback: false as const,
+          error: `Este convite é exclusivo para o e-mail ${inv.email}.`,
+        };
+      }
+    }
 
     const { error: memberError } = (await adminDb
       .from("tenant_members")
@@ -151,6 +165,7 @@ export const acceptSchoolInviteServer = createServerFn({ method: "POST" })
 
     return {
       fallback: false as const,
+      error: null,
       school: school ?? null,
       role: inv.role || "student",
     };

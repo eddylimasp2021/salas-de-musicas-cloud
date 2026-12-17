@@ -133,15 +133,24 @@ function JoinPage() {
       );
 
       if (serverAccept && serverAccept.fallback === false) {
+        if (serverAccept.error) {
+          toast.error(serverAccept.error);
+          setJoining(false);
+          return;
+        }
         const joinedSchool = serverAccept.school || school;
         if (joinedSchool) setSchool(joinedSchool);
-        const dest = (serverAccept.role || invite.role) === "student" ? "/student" : "/dashboard";
         setStatus("joined");
         toast.success(`Bem-vindo(a) à ${joinedSchool?.name || "escola"}! 🎉`);
-        setTimeout(
-          () => navigate({ to: dest, search: { school: joinedSchool?.slug } }),
-          1800,
-        );
+        setJoining(false);
+        return;
+      }
+
+      if (
+        invite.email &&
+        session.user?.email?.toLowerCase() !== String(invite.email).trim().toLowerCase()
+      ) {
+        toast.error(`Este convite é exclusivo para o e-mail ${invite.email}.`);
         setJoining(false);
         return;
       }
@@ -183,22 +192,12 @@ function JoinPage() {
           })
           .eq("id", invite.id);
 
-        const dest = invite.role === "student" ? "/student" : "/dashboard";
         setStatus("joined");
         toast.success(`Bem-vindo(a) à ${joinedSchool?.name || "escola"}! 🎉`);
-        setTimeout(
-          () => navigate({ to: dest, search: { school: joinedSchool?.slug } }),
-          1800,
-        );
       } else {
         if (memberError.code === "23505") {
           // Already member
-          const dest = invite.role === "student" ? "/student" : "/dashboard";
           setStatus("joined");
-          setTimeout(
-            () => navigate({ to: dest, search: { school: joinedSchool?.slug } }),
-            1500,
-          );
         } else {
           toast.error("Erro ao aceitar convite.");
         }
@@ -217,6 +216,17 @@ function JoinPage() {
       acceptInvite();
     }
   }, [session, invite]);
+
+  // Auto-redirect whenever status transitions to "joined" (including returning members)
+  useEffect(() => {
+    if (status !== "joined") return;
+    const dest = invite?.role === "student" ? "/student" : "/dashboard";
+    const timer = setTimeout(
+      () => navigate({ to: dest, search: { school: school?.slug } }),
+      1800,
+    );
+    return () => clearTimeout(timer);
+  }, [status, invite?.role, school?.slug, navigate]);
 
   if (loading)
     return (
